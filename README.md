@@ -323,28 +323,33 @@ GET    /dashboard/performance
 
 # Roadmap
 
-## MVP
+## MVP (Escopo Ativo)
 
-* Autenticação
-* Cadastro de pacientes
-* Agenda
-* Prontuário
-* Financeiro básico
-* Dashboard inicial
+* **Autenticação e Segurança**: Login, logout, refresh token e recuperação de senha.
+* **Gestão de Pacientes**: Cadastro, listagem, ficha clínica e anexação de **Anamnese (PDF)** e documentos.
+* **Agenda Inteligente**: Grade de horários por dentista, bloqueios e agendamento/reagendamento/cancelamento.
+* **Tratamentos & Odontograma**: Criação de planos de tratamento, aprovação interna, odontograma interativo e histórico visual.
+* **Prontuário Clínico (PEP)**: Evolução clínica (padrão SOAP), histórico clínico integrado e templates rápidos.
+* **Prescrições e Receitas**: Emissão com assinatura digital (e-CPF/ICP-Brasil), histórico de receitas e envio de link via WhatsApp/SMS.
+* **Termos de Consentimento**: Configuração de modelos e upload de termos assinados.
+* **Financeiro Básico**: Faturamento/cobranças (boleto/Pix/link), controle de despesas e regras simples de comissão (repasse) de dentistas.
+* **Relatórios & Administração**: Indicadores básicos de faturamento e agenda, controle de permissões de acesso (RBAC).
 
-## Fase 2
+## Fase 2 (Expansões e Escalar)
 
-* Odontograma
-* Prescrições
-* WhatsApp
-* Assinatura digital
+* **Multiunidades**: Suporte para múltiplas filiais sob o mesmo tenant corporativo.
+* **Controle de Estoque**: Gestão de insumos, materiais odontológicos, lotes e validade.
+* **Controle Protético**: Rastreamento de ordens de serviço enviadas a laboratórios de prótese externos.
+* **Sala de Espera (Fila)**: Painel de check-in e fila de atendimento em tempo real para os dentistas.
+* **Repasse Avançado**: Comissões escalonadas e deduções automáticas de custos de laboratório/insumos.
+* **Integração WhatsApp**: Disparo automático e inteligente de mensagens ativas de lembretes e confirmações.
 
-## Fase 3
+## Fase 3 (Maturação e Novos Canais)
 
-* Multiunidade
-* Business Intelligence
-* Automações
-* Aplicativo Mobile
+* **Business Intelligence**: Dashboards analíticos profundos de performance e projeções de DRE.
+* **Automações de Marketing**: Campanhas de reengajamento de pacientes inativos.
+* **Aplicativo Mobile**: Aplicativo para os profissionais acessarem agenda e ficha clínica de forma ágil no celular.
+
 
 ---
 
