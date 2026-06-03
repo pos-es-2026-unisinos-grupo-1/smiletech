@@ -4,11 +4,11 @@ Sistema completo para gestão de clínicas odontológicas desenvolvido com **Nes
 
 ---
 
-## ✨ Funcionalidades
+## Funcionalidades
 
 ### Para Dentistas e Equipe
 
-#### 👥 Gestão de Pacientes
+#### Gestão de Pacientes
 
 * Cadastro centralizado de pacientes
 * Histórico clínico completo
@@ -16,7 +16,7 @@ Sistema completo para gestão de clínicas odontológicas desenvolvido com **Nes
 * Agrupamento familiar
 * Upload de documentos e exames
 
-#### 📅 Agenda Inteligente
+#### Agenda Inteligente
 
 * Calendário visual
 * Drag-and-drop para reagendamento
@@ -24,7 +24,7 @@ Sistema completo para gestão de clínicas odontológicas desenvolvido com **Nes
 * Confirmação automática
 * Lembretes via WhatsApp, SMS e E-mail
 
-#### 🦷 Planos de Tratamento
+#### Planos de Tratamento
 
 * Criação de orçamentos e propostas
 * Tratamentos em múltiplas etapas
@@ -32,7 +32,7 @@ Sistema completo para gestão de clínicas odontológicas desenvolvido com **Nes
 * Aprovação digital
 * Geração automática de cobranças
 
-#### 💰 Financeiro
+#### Financeiro
 
 * Emissão de cobranças
 * Integração com gateways de pagamento
@@ -40,14 +40,14 @@ Sistema completo para gestão de clínicas odontológicas desenvolvido com **Nes
 * Controle de inadimplência
 * Envio automático de links de pagamento
 
-#### 💊 Prescrições Digitais
+#### Prescrições Digitais
 
 * Catálogo de medicamentos
 * Modelos de receituário
 * Assinatura digital
 * Exportação em PDF
 
-#### 📝 Prontuário Eletrônico
+#### Prontuário Eletrônico
 
 * Modelo SOAP
 * Evoluções clínicas
@@ -55,14 +55,14 @@ Sistema completo para gestão de clínicas odontológicas desenvolvido com **Nes
 * Templates reutilizáveis
 * Histórico completo de atendimentos
 
-#### 🦷 Odontograma Digital
+#### Odontograma Digital
 
 * Mapa interativo dos dentes
 * Registro de procedimentos
 * Histórico visual de tratamentos
 * Notação odontológica padrão
 
-#### ✍️ Termos de Consentimento
+#### Termos de Consentimento
 
 * Assinatura eletrônica
 * Armazenamento automático
@@ -73,7 +73,7 @@ Sistema completo para gestão de clínicas odontológicas desenvolvido com **Nes
 
 ### Para Proprietários e Gestores
 
-#### 📊 Dashboard Executivo
+#### Dashboard Executivo
 
 * Receita em tempo real
 * Taxa de conversão de orçamentos
@@ -81,41 +81,41 @@ Sistema completo para gestão de clínicas odontológicas desenvolvido com **Nes
 * Evolução de faturamento
 * Ticket médio
 
-#### 📈 Relatórios Financeiros
+#### Relatórios Financeiros
 
 * Fluxo de caixa
 * Receitas e despesas
 * Relatórios mensais e anuais
 * Exportação para Excel e PDF
 
-#### 👨‍⚕️ Performance da Equipe
+#### Performance da Equipe
 
 * Produção por dentista
 * Conversão de tratamentos
 * Receita gerada
 * Metas e indicadores
 
-#### 💸 Gestão de Despesas
+#### Gestão de Despesas
 
 * Cadastro de custos operacionais
 * Categorias de despesas
 * Relatórios comparativos
 
-#### 📣 Marketing e Relacionamento
+#### Marketing e Relacionamento
 
 * Origem dos pacientes
 * Conversão de campanhas
 * Retenção e recorrência
 * Indicadores de engajamento
 
-#### 🏢 Gestão Multiunidade
+#### Gestão Multiunidade
 
 * Suporte a múltiplas clínicas
 * Controle de acesso por unidade
 * Gestão de equipes
 * Perfis e permissões
 
-#### 📄 Compliance e Auditoria
+#### Compliance e Auditoria
 
 * Exportação de dados
 * Histórico de alterações
@@ -124,9 +124,9 @@ Sistema completo para gestão de clínicas odontológicas desenvolvido com **Nes
 
 ---
 
-# 🚀 Stack Tecnológica
+## Stack Tecnológica
 
-## Backend
+### Backend
 
 * Node.js 22+
 * NestJS 11
@@ -169,7 +169,7 @@ Sistema completo para gestão de clínicas odontológicas desenvolvido com **Nes
 
 ---
 
-# 📂 Estrutura do Projeto
+# Estrutura do Projeto
 
 ```text
 smiletech/
@@ -219,7 +219,7 @@ smiletech/
 
 ---
 
-# 🏛️ Arquitetura
+# Arquitetura
 
 ## Backend (Arquitetura Modular)
 
@@ -248,7 +248,7 @@ Exemplos:
 
 ---
 
-# 🔐 Segurança
+# Segurança
 
 * JWT Authentication
 * Refresh Tokens
@@ -261,7 +261,7 @@ Exemplos:
 
 ---
 
-# 📡 Principais Endpoints
+# Principais Endpoints
 
 ## Autenticação
 
@@ -321,7 +321,7 @@ GET    /dashboard/performance
 
 ---
 
-# 📊 Roadmap
+# Roadmap
 
 ## MVP
 
@@ -348,7 +348,7 @@ GET    /dashboard/performance
 
 ---
 
-# 📄 Licença
+# Licença
 
 Proprietário - SmileTech
 
