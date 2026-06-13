@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   app:
-    image: mcr.microsoft.com/devcontainers/javascript-node:23-bookworm
+    image: mcr.microsoft.com/devcontainers/javascript-node:22-bookworm
     container_name: smiletech-devcontainer
     restart: unless-stopped
     volumes:
