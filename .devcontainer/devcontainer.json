@@ -1,0 +1,52 @@
+{
+  "name": "SmileTech Dev Container",
+  "dockerComposeFile": [
+    "../docker-compose.yml",
+    "docker-compose.yml"
+  ],
+  "service": "app",
+  "workspaceFolder": "/workspace",
+  
+  // Customizações para o ambiente VS Code
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "zsh"
+      },
+      "extensions": [
+        "Prisma.prisma",
+        "bradlc.vscode-tailwindcss",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "eamodio.gitlens",
+        "usernamehw.errorlens",
+        "ms-azuretools.vscode-docker"
+      ]
+    }
+  },
+
+  // Overrides de variáveis de ambiente dentro do Container
+  "containerEnv": {
+    "DATABASE_URL": "postgresql://postgres:postgres@postgres:5432/smiletech?schema=public",
+    "REDIS_HOST": "redis",
+    "REDIS_PORT": "6379",
+    "RABBITMQ_HOST": "rabbitmq",
+    "RABBITMQ_PORT": "5672",
+    "SUPABASE_JWT_SECRET": "sua-jwt-secret-do-supabase",
+    "PORT": "3000",
+    "API_PREFIX": "api"
+  },
+
+  // Portas expostas para a máquina hospedeira
+  "forwardPorts": [
+    3000,   // NestJS Backend API
+    5173,   // Vite Frontend
+    15672   // RabbitMQ Dashboard
+  ],
+
+  // Roda comandos após a montagem do container (opcional)
+  "postCreateCommand": "echo 'SmileTech Dev Container initialized successfully! Ready for coding.'",
+
+  // Define o usuário padrão no container (não-root por segurança)
+  "remoteUser": "node"
+}
