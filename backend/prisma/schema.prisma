@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Clinic {
+  id        String    @id @default(uuid())
+  name      String
+  cnpj      String?   @unique
+  phone     String?
+  email     String?
+  address   String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  users     User[]
+  patients  Patient[]
+}
+
+model User {
+  id         String   @id @default(uuid())
+  supabaseId String   @unique // ID do usuário gerenciado pelo Supabase Auth
+  email      String   @unique
+  name       String
+  role       String   // "ADMIN" | "DENTIST" | "RECEPTIONIST" (ou combinações se fizermos array de roles, mas string atende simplificação inicial)
+  clinicId   String
+  clinic     Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Patient {
+  id        String    @id @default(uuid())
+  name      String
+  email     String?
+  phone     String?
+  cpf       String?
+  birthDate DateTime?
+  active    Boolean   @default(true)
+  clinicId  String
+  clinic    Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
