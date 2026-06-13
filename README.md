@@ -353,6 +353,91 @@ GET    /dashboard/performance
 
 ---
 
+## Desenvolvimento Local
+
+Esta seção descreve os passos necessários para configurar e rodar o ambiente de desenvolvimento local do SmileTech.
+
+### Pré-requisitos
+* **Docker** & **Docker Compose** instalados na máquina física.
+* **VS Code** com a extensão **Dev Containers** (altamente recomendado).
+* *Caso não utilize Dev Container*: Node.js `v22+` ou `v23+` instalado no host.
+
+---
+
+### Método 1: Usando VS Code Dev Container (Recomendado)
+
+O Dev Container padroniza as ferramentas e o runtime, configurando portas, variáveis de ambiente e extensões automaticamente.
+
+1. Abra a pasta raiz do projeto no VS Code.
+2. Quando solicitado pela notificação no canto inferior direito, clique em **Reopen in Container** (ou execute o comando no prompt `Ctrl+Shift+P` -> `Dev Containers: Reopen in Container`).
+3. O Docker baixará a imagem padrão de desenvolvimento (Node.js 23) e subirá todos os serviços de banco e mensageria (`PostgreSQL`, `Redis` e `RabbitMQ`) de forma automatizada.
+4. **Abrir e Iniciar os Serviços**:
+   * **Backend (NestJS)**:
+     ```bash
+     cd backend
+     npm run start:dev
+     ```
+   * **Frontend (React/Vite)**:
+     Em outro terminal no container:
+     ```bash
+     cd frontend
+     npm run dev
+     ```
+
+*Nota: Dentro do Dev Container, as chaves `DATABASE_URL` e `REDIS_HOST` já são direcionadas automaticamente para os containers internos da rede docker, dispensando configuração manual de endereços.*
+
+---
+
+### Método 2: Execução Manual (Máquina Hospedeira)
+
+Caso prefira rodar os binários do Node.js diretamente na sua máquina física:
+
+1. **Subir Serviços Docker (Infraestrutura)**:
+   Na raiz do projeto, inicie os containers auxiliares:
+   ```bash
+   docker compose up -d
+   ```
+2. **Configurar Variáveis**:
+   * Copie o arquivo `.env.example` para `.env` na raiz do projeto e ajuste as chaves necessárias.
+   * Copie o arquivo `backend/.env` do backend e configure o `DATABASE_URL` apontando para o seu postgres local (`localhost:5432`).
+3. **Executar o Backend**:
+   ```bash
+   cd backend
+   # Sincronizar o schema com o PostgreSQL local
+   npx prisma db push
+   # Instalar dependências e rodar
+   npm install
+   npm run start:dev
+   ```
+4. **Executar o Frontend**:
+   Em outro terminal:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+---
+
+### Simulador de Autenticação (Offline)
+
+Durante o desenvolvimento local, você não precisa de uma conexão ativa com o Supabase na nuvem. O backend conta com um simulador local de JWT:
+* Chame o endpoint `POST http://localhost:3000/api/auth/simulate` com um JSON no body contendo `{ "email": "dev@smiletech.com", "name": "Dev", "role": "DENTIST" }`.
+* Exemplo de comando `curl` para gerar o token:
+  ```bash
+  curl -s -X POST http://localhost:3000/api/auth/simulate \
+    -H "Content-Type: application/json" \
+    -d '{"email": "dev@smiletech.com", "name": "Dr. Cassio Fiuza", "role": "DENTIST"}'
+  ```
+* A API retornará um token JWT simulado assinado com a sua chave local do `.env` (`SUPABASE_JWT_SECRET`).
+* Use esse token no cabeçalho `Authorization: Bearer <token>` para acessar as rotas protegidas (exemplo com `GET /api/auth/me`):
+  ```bash
+  curl -s -X GET http://localhost:3000/api/auth/me \
+    -H "Authorization: Bearer <SEU_TOKEN_AQUI>"
+  ```
+
+---
+
 # Licença
 
 Proprietário - SmileTech
