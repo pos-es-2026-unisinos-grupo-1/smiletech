@@ -29,7 +29,6 @@ export class SupabaseStrategy extends PassportStrategy(Strategy, 'supabase') {
     if (!payload || !payload.sub) {
       throw new UnauthorizedException('Invalid token payload');
     }
-    // O payload do JWT do Supabase contém 'sub' (ID do usuário no Supabase) e 'email'
     return {
       userId: payload.sub,
       email: payload.email,

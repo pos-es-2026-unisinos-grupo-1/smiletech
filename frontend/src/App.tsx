@@ -21,19 +21,16 @@ function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   
-  // States for Backend API testing
   const [apiUrl, setApiUrl] = useState(import.meta.env.VITE_API_URL || 'http://localhost:3000/api');
   const [apiToken, setApiToken] = useState('');
   const [apiResult, setApiResult] = useState<unknown>(null);
   const [apiLoading, setApiLoading] = useState(false);
   
-  // Real Supabase Connection Check
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
   const supabaseConfigured = !(supabaseUrl.includes('your-project-ref') || supabaseUrl === '');
 
   useEffect(() => {
 
-    // Get active session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       if (session?.access_token) {
@@ -42,7 +39,6 @@ function App() {
       setLoading(false);
     });
 
-    // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       if (session?.access_token) {
@@ -54,11 +50,9 @@ function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Helper to generate a Simulated Token from the backend (useful for local offline testing)
   const handleSimulateLogin = async () => {
     setApiLoading(true);
     try {
-      // Chama o endpoint de simulação do backend para obter um token assinado de teste
       const response = await fetch(`${apiUrl}/auth/simulate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -87,7 +81,6 @@ function App() {
     }
   };
 
-  // Test the protected route /auth/me
   const testProtectedRoute = async () => {
     setApiLoading(true);
     setApiResult(null);
@@ -116,7 +109,6 @@ function App() {
 
   return (
     <div className="min-h-screen bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(13,148,136,0.15),rgba(255,255,255,0))] text-white font-sans flex flex-col items-center py-10 px-4 md:px-8">
-      {/* HEADER */}
       <div className="w-full max-w-5xl flex flex-col items-center text-center mb-10">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/30 text-teal-400 text-xs font-semibold mb-4 animate-pulse">
           <Activity size={12} />
@@ -131,9 +123,7 @@ function App() {
       </div>
 
       <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-8">
-        {/* LEFT COLUMN: AUTHENTICATION SOURCE */}
         <div className="space-y-8">
-          {/* SUPABASE CONFIG CARD */}
           <Card className="bg-zinc-900/50 border-zinc-800 backdrop-blur-sm">
             <CardHeader>
               <div className="flex justify-between items-start">
@@ -217,7 +207,6 @@ function App() {
             </CardContent>
           </Card>
 
-          {/* LOCAL SIMULATOR */}
           <Card className="bg-zinc-900/50 border-zinc-800 backdrop-blur-sm">
             <CardHeader>
               <CardTitle className="text-xl flex items-center gap-2">
@@ -244,7 +233,6 @@ function App() {
           </Card>
         </div>
 
-        {/* RIGHT COLUMN: BACKEND API CONNECTION TESTER */}
         <div className="space-y-8">
           <Card className="bg-zinc-900/50 border-zinc-800 backdrop-blur-sm h-full flex flex-col">
             <CardHeader>
@@ -298,7 +286,6 @@ function App() {
         </div>
       </div>
 
-      {/* SYSTEM CHECKLISTFOOTER */}
       <div className="w-full max-w-5xl mt-12 p-6 bg-zinc-900/30 border border-zinc-800 rounded-xl backdrop-blur-sm">
         <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-teal-300">
           <CheckCircle size={18} />

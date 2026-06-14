@@ -7,7 +7,6 @@
   "service": "app",
   "workspaceFolder": "/workspace",
   
-  // Customizações para o ambiente VS Code
   "customizations": {
     "vscode": {
       "settings": {
@@ -25,7 +24,6 @@
     }
   },
 
-  // Overrides de variáveis de ambiente dentro do Container
   "containerEnv": {
     "DATABASE_URL": "postgresql://postgres:postgres@postgres:5432/smiletech?schema=public",
     "REDIS_HOST": "redis",
@@ -37,16 +35,13 @@
     "API_PREFIX": "api"
   },
 
-  // Portas expostas para a máquina hospedeira
   "forwardPorts": [
-    3000,   // NestJS Backend API
-    5173,   // Vite Frontend
-    15672   // RabbitMQ Dashboard
+    3000,
+    5173,
+    15672
   ],
 
-  // Roda comandos após a montagem do container (opcional)
   "postCreateCommand": "echo 'SmileTech Dev Container initialized successfully! Ready for coding.'",
 
-  // Define o usuário padrão no container (não-root por segurança)
   "remoteUser": "node"
 }

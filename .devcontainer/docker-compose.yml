@@ -5,11 +5,6 @@ services:
     image: mcr.microsoft.com/devcontainers/javascript-node:22-bookworm
     container_name: smiletech-devcontainer
     volumes:
-      # Monta a raiz do projeto (resolvida de forma absoluta pelo VS Code) em /workspace
       - ${LOCAL_WORKSPACE_FOLDER:-.}:/workspace:cached
-    
-    # Mantém o container de desenvolvimento rodando
     command: sleep infinity
 
-    # Permite acesso à rede interna de serviços do Docker Compose
-    # Todos os containers no mesmo compose compartilham a rede default automaticamente
