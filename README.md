@@ -353,6 +353,90 @@ GET    /dashboard/performance
 
 ---
 
+## Desenvolvimento Local
+
+Esta seção descreve os passos necessários para configurar e rodar o ambiente de desenvolvimento local do SmileTech utilizando **NPM Workspaces**.
+
+### Pré-requisitos
+* **Docker** & **Docker Compose** instalados na máquina física.
+* **VS Code** com a extensão **Dev Containers** (altamente recomendado).
+* *Caso não utilize Dev Container*: Node.js `v22+` ou `v23+` e npm `10+` instalados no host.
+
+---
+
+### Passo 1: Inicialização e Dependências
+
+Na raiz do projeto (seja dentro do Dev Container ou no host), instale todas as dependências de uma vez:
+```bash
+npm install
+```
+Isso instalará os pacotes do backend e frontend de forma unificada e criará as referências cruzadas corretas do Workspace.
+
+---
+
+### Passo 2: Execução do Projeto
+
+#### Método A: Usando VS Code Dev Container (Recomendado)
+1. Abra a pasta raiz do projeto no VS Code.
+2. Quando solicitado, clique em **Reopen in Container** (ou via menu `Ctrl+Shift+P` -> `Dev Containers: Reopen in Container`).
+3. O Dev Container iniciará automaticamente os serviços do Docker Compose (PostgreSQL, Redis, RabbitMQ).
+4. No terminal do Dev Container na raiz, execute o comando para subir ambos os apps simultaneamente:
+   ```bash
+   npm run dev
+   ```
+
+#### Método B: Execução Manual (No Host/Máquina Física)
+1. Suba os serviços auxiliares na raiz do projeto:
+   ```bash
+   docker compose up -d
+   ```
+2. Configure as variáveis de ambiente copiando o `.env.example` para `.env` na raiz.
+3. Se necessário, sincronize o schema do banco rodando o prisma de dentro do workspace do backend:
+   ```bash
+   npx prisma db push -w backend
+   ```
+4. Execute o comando para subir os apps na raiz:
+   ```bash
+   npm run dev
+   ```
+
+---
+
+### Comandos do Monorepo (NPM Workspaces)
+
+Todos os comandos abaixo devem ser rodados a partir da **raiz do projeto**:
+
+| Comando | Descrição |
+|---|---|
+| `npm run dev` | Inicia o Backend (NestJS watch) e o Frontend (Vite) de forma paralela. |
+| `npm run dev:backend` | Inicia apenas o servidor do Backend. |
+| `npm run dev:frontend` | Inicia apenas o servidor do Frontend. |
+| `npm run build` | Compila o Backend e o Frontend para produção de forma sequencial. |
+| `npm run build:backend` | Compila o Backend individualmente. |
+| `npm run build:frontend` | Compila o Frontend individualmente. |
+
+
+---
+
+### Simulador de Autenticação (Offline)
+
+Durante o desenvolvimento local, você não precisa de uma conexão ativa com o Supabase na nuvem. O backend conta com um simulador local de JWT:
+* Chame o endpoint `POST http://localhost:3000/api/auth/simulate` com um JSON no body contendo `{ "email": "dev@smiletech.com", "name": "Dev", "role": "DENTIST" }`.
+* Exemplo de comando `curl` para gerar o token:
+  ```bash
+  curl -s -X POST http://localhost:3000/api/auth/simulate \
+    -H "Content-Type: application/json" \
+    -d '{"email": "dev@smiletech.com", "name": "Dr. Cassio Fiuza", "role": "DENTIST"}'
+  ```
+* A API retornará um token JWT simulado assinado com a sua chave local do `.env` (`SUPABASE_JWT_SECRET`).
+* Use esse token no cabeçalho `Authorization: Bearer <token>` para acessar as rotas protegidas (exemplo com `GET /api/auth/me`):
+  ```bash
+  curl -s -X GET http://localhost:3000/api/auth/me \
+    -H "Authorization: Bearer <SEU_TOKEN_AQUI>"
+  ```
+
+---
+
 # Licença
 
 Proprietário - SmileTech
