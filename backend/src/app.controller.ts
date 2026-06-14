@@ -19,12 +19,12 @@ export class AppController {
 
   @Get('auth/me')
   @UseGuards(SupabaseAuthGuard)
-  getMe(@GetUser() user: any) {
+  getMe(@GetUser() user: Record<string, unknown>) {
     return user;
   }
 
   @Post('auth/simulate')
-  async simulate(@Body() body: { email: string; name: string; role: string }) {
+  simulate(@Body() body: { email: string; name: string; role: string }) {
     const payload = {
       sub: 'simulated-supabase-uid-123456789',
       email: body.email,
@@ -35,10 +35,12 @@ export class AppController {
       iss: 'supabase',
       aud: 'authenticated',
     };
-    
-    const secret = this.configService.get<string>('SUPABASE_JWT_SECRET') || 'sua-jwt-secret-do-supabase';
+
+    const secret =
+      this.configService.get<string>('SUPABASE_JWT_SECRET') ||
+      'sua-jwt-secret-do-supabase';
     const token = jwt.sign(payload, secret, { expiresIn: '1h' });
-    
+
     return { token, user: payload };
   }
 }

@@ -3,6 +3,13 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 
+interface SupabaseJwtPayload {
+  sub: string;
+  email?: string;
+  role?: string;
+  user_metadata?: Record<string, unknown>;
+}
+
 @Injectable()
 export class SupabaseStrategy extends PassportStrategy(Strategy, 'supabase') {
   constructor(configService: ConfigService) {
@@ -18,8 +25,8 @@ export class SupabaseStrategy extends PassportStrategy(Strategy, 'supabase') {
     });
   }
 
-  async validate(payload: any) {
-    if (!payload) {
+  validate(payload: SupabaseJwtPayload) {
+    if (!payload || !payload.sub) {
       throw new UnauthorizedException('Invalid token payload');
     }
     // O payload do JWT do Supabase contém 'sub' (ID do usuário no Supabase) e 'email'

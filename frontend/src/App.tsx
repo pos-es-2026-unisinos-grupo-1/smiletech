@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { ChangeEvent } from 'react';
 import { supabase } from './lib/supabase';
+import type { Session } from '@supabase/supabase-js';
 import { 
   Shield, 
   Database, 
@@ -17,23 +18,20 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Input } from '@/components/ui/input';
 
 function App() {
-  const [session, setSession] = useState<any>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   
   // States for Backend API testing
   const [apiUrl, setApiUrl] = useState(import.meta.env.VITE_API_URL || 'http://localhost:3000/api');
   const [apiToken, setApiToken] = useState('');
-  const [apiResult, setApiResult] = useState<any>(null);
+  const [apiResult, setApiResult] = useState<unknown>(null);
   const [apiLoading, setApiLoading] = useState(false);
   
   // Real Supabase Connection Check
-  const [supabaseConfigured, setSupabaseConfigured] = useState(false);
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
+  const supabaseConfigured = !(supabaseUrl.includes('your-project-ref') || supabaseUrl === '');
 
   useEffect(() => {
-    // Check if Supabase keys are configured (not placeholders)
-    const url = import.meta.env.VITE_SUPABASE_URL || '';
-    const isPlaceholder = url.includes('your-project-ref') || url === '';
-    setSupabaseConfigured(!isPlaceholder);
 
     // Get active session
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -81,8 +79,9 @@ function App() {
       } else {
         setApiResult({ error: 'Erro ao gerar token simulado. Certifique-se de que o backend está rodando.', details: data });
       }
-    } catch (err: any) {
-      setApiResult({ error: 'Falha de conexão com o backend.', message: err.message });
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      setApiResult({ error: 'Falha de conexão com o backend.', message: errorMessage });
     } finally {
       setApiLoading(false);
     }
@@ -107,8 +106,9 @@ function App() {
         ok: response.ok,
         response_body: data
       });
-    } catch (err: any) {
-      setApiResult({ error: 'Falha de conexão ao enviar requisição.', message: err.message });
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      setApiResult({ error: 'Falha de conexão ao enviar requisição.', message: errorMessage });
     } finally {
       setApiLoading(false);
     }
@@ -285,7 +285,7 @@ function App() {
                 Enviar GET para /auth/me
               </Button>
 
-              {apiResult && (
+              {!!apiResult && (
                 <div className="space-y-2 mt-4">
                   <label className="text-xs text-gray-400 block font-medium">Resultado da Requisição:</label>
                   <pre className="p-3 bg-zinc-950 rounded border border-zinc-800 text-xs font-mono text-emerald-400 overflow-x-auto max-h-60">
