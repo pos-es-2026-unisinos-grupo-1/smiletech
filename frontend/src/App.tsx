@@ -115,14 +115,14 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(120,119,198,0.2),rgba(255,255,255,0))] text-white font-sans flex flex-col items-center py-10 px-4 md:px-8">
+    <div className="min-h-screen bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(13,148,136,0.15),rgba(255,255,255,0))] text-white font-sans flex flex-col items-center py-10 px-4 md:px-8">
       {/* HEADER */}
       <div className="w-full max-w-5xl flex flex-col items-center text-center mb-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400 text-xs font-semibold mb-4 animate-pulse">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/30 text-teal-400 text-xs font-semibold mb-4 animate-pulse">
           <Activity size={12} />
           BASE DO PROJETO CONFIGURADA
         </div>
-        <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-violet-300 to-indigo-400 mb-3">
+        <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-teal-400 via-cyan-300 to-sky-400 mb-3">
           SmileTech
         </h1>
         <p className="text-gray-400 text-lg max-w-2xl">
@@ -138,7 +138,7 @@ function App() {
             <CardHeader>
               <div className="flex justify-between items-start">
                 <CardTitle className="text-xl flex items-center gap-2">
-                  <Database className="text-purple-400" size={20} />
+                  <Database className="text-teal-400" size={20} />
                   Supabase Client
                 </CardTitle>
                 <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -155,13 +155,13 @@ function App() {
               <div className="p-3 bg-zinc-950/60 rounded border border-zinc-800 space-y-2">
                 <div className="flex justify-between">
                   <span className="text-gray-500">URL do Projeto:</span>
-                  <code className="text-xs text-purple-300 max-w-[200px] truncate">
+                  <code className="text-xs text-teal-300 max-w-[200px] truncate">
                     {import.meta.env.VITE_SUPABASE_URL || 'Não definida'}
                   </code>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">Anon Key:</span>
-                  <code className="text-xs text-purple-300 max-w-[200px] truncate">
+                  <code className="text-xs text-teal-300 max-w-[200px] truncate">
                     {import.meta.env.VITE_SUPABASE_ANON_KEY || 'Não definida'}
                   </code>
                 </div>
@@ -221,7 +221,7 @@ function App() {
           <Card className="bg-zinc-900/50 border-zinc-800 backdrop-blur-sm">
             <CardHeader>
               <CardTitle className="text-xl flex items-center gap-2">
-                <Key className="text-indigo-400" size={20} />
+                <Key className="text-cyan-400" size={20} />
                 Simulador de Autenticação Local
               </CardTitle>
               <CardDescription>
@@ -234,7 +234,7 @@ function App() {
               </p>
               <Button 
                 onClick={handleSimulateLogin} 
-                className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 border border-indigo-400/20"
+                className="w-full bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-500 hover:to-cyan-500 border border-teal-500/20"
                 disabled={apiLoading}
               >
                 {apiLoading ? <RefreshCw className="animate-spin mr-2" size={16} /> : <Unlock size={16} className="mr-2" />}
@@ -249,7 +249,7 @@ function App() {
           <Card className="bg-zinc-900/50 border-zinc-800 backdrop-blur-sm h-full flex flex-col">
             <CardHeader>
               <CardTitle className="text-xl flex items-center gap-2">
-                <Shield className="text-violet-400" size={20} />
+                <Shield className="text-teal-400" size={20} />
                 Testador de API (Backend NestJS)
               </CardTitle>
               <CardDescription>
@@ -272,14 +272,14 @@ function App() {
                   value={apiToken}
                   onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setApiToken(e.target.value)}
                   placeholder="Cole um token JWT ou use o botão 'Simular Login' ao lado para gerar um"
-                  className="w-full h-24 bg-zinc-950 border border-zinc-800 rounded p-2 text-xs font-mono text-purple-300 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                  className="w-full h-24 bg-zinc-950 border border-zinc-800 rounded p-2 text-xs font-mono text-teal-300 focus:outline-none focus:ring-1 focus:ring-teal-500"
                 />
               </div>
 
               <Button 
                 onClick={testProtectedRoute}
                 disabled={apiLoading || !apiToken}
-                className="w-full bg-purple-600 hover:bg-purple-500 text-white font-medium"
+                className="w-full bg-teal-600 hover:bg-teal-500 text-white font-medium"
               >
                 {apiLoading ? <RefreshCw className="animate-spin mr-2" size={16} /> : <CheckCircle size={16} className="mr-2" />}
                 Enviar GET para /auth/me
@@ -300,7 +300,7 @@ function App() {
 
       {/* SYSTEM CHECKLISTFOOTER */}
       <div className="w-full max-w-5xl mt-12 p-6 bg-zinc-900/30 border border-zinc-800 rounded-xl backdrop-blur-sm">
-        <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-purple-300">
+        <h3 className="text-lg font-bold mb-4 flex items-center gap-2 text-teal-300">
           <CheckCircle size={18} />
           Checklist Estrutural da Aplicação
         </h3>

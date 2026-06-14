@@ -355,67 +355,66 @@ GET    /dashboard/performance
 
 ## Desenvolvimento Local
 
-Esta seção descreve os passos necessários para configurar e rodar o ambiente de desenvolvimento local do SmileTech.
+Esta seção descreve os passos necessários para configurar e rodar o ambiente de desenvolvimento local do SmileTech utilizando **NPM Workspaces**.
 
 ### Pré-requisitos
 * **Docker** & **Docker Compose** instalados na máquina física.
 * **VS Code** com a extensão **Dev Containers** (altamente recomendado).
-* *Caso não utilize Dev Container*: Node.js `v22+` ou `v23+` instalado no host.
+* *Caso não utilize Dev Container*: Node.js `v22+` ou `v23+` e npm `10+` instalados no host.
 
 ---
 
-### Método 1: Usando VS Code Dev Container (Recomendado)
+### Passo 1: Inicialização e Dependências
 
-O Dev Container padroniza as ferramentas e o runtime, configurando portas, variáveis de ambiente e extensões automaticamente.
+Na raiz do projeto (seja dentro do Dev Container ou no host), instale todas as dependências de uma vez:
+```bash
+npm install
+```
+Isso instalará os pacotes do backend e frontend de forma unificada e criará as referências cruzadas corretas do Workspace.
 
+---
+
+### Passo 2: Execução do Projeto
+
+#### Método A: Usando VS Code Dev Container (Recomendado)
 1. Abra a pasta raiz do projeto no VS Code.
-2. Quando solicitado pela notificação no canto inferior direito, clique em **Reopen in Container** (ou execute o comando no prompt `Ctrl+Shift+P` -> `Dev Containers: Reopen in Container`).
-3. O Docker baixará a imagem padrão de desenvolvimento (Node.js 23) e subirá todos os serviços de banco e mensageria (`PostgreSQL`, `Redis` e `RabbitMQ`) de forma automatizada.
-4. **Abrir e Iniciar os Serviços**:
-   * **Backend (NestJS)**:
-     ```bash
-     cd backend
-     npm run start:dev
-     ```
-   * **Frontend (React/Vite)**:
-     Em outro terminal no container:
-     ```bash
-     cd frontend
-     npm run dev
-     ```
+2. Quando solicitado, clique em **Reopen in Container** (ou via menu `Ctrl+Shift+P` -> `Dev Containers: Reopen in Container`).
+3. O Dev Container iniciará automaticamente os serviços do Docker Compose (PostgreSQL, Redis, RabbitMQ).
+4. No terminal do Dev Container na raiz, execute o comando para subir ambos os apps simultaneamente:
+   ```bash
+   npm run dev
+   ```
 
-*Nota: Dentro do Dev Container, as chaves `DATABASE_URL` e `REDIS_HOST` já são direcionadas automaticamente para os containers internos da rede docker, dispensando configuração manual de endereços.*
-
----
-
-### Método 2: Execução Manual (Máquina Hospedeira)
-
-Caso prefira rodar os binários do Node.js diretamente na sua máquina física:
-
-1. **Subir Serviços Docker (Infraestrutura)**:
-   Na raiz do projeto, inicie os containers auxiliares:
+#### Método B: Execução Manual (No Host/Máquina Física)
+1. Suba os serviços auxiliares na raiz do projeto:
    ```bash
    docker compose up -d
    ```
-2. **Configurar Variáveis**:
-   * Copie o arquivo `.env.example` para `.env` na raiz do projeto e ajuste as chaves necessárias.
-   * Copie o arquivo `backend/.env` do backend e configure o `DATABASE_URL` apontando para o seu postgres local (`localhost:5432`).
-3. **Executar o Backend**:
+2. Configure as variáveis de ambiente copiando o `.env.example` para `.env` na raiz.
+3. Se necessário, sincronize o schema do banco rodando o prisma de dentro do workspace do backend:
    ```bash
-   cd backend
-   # Sincronizar o schema com o PostgreSQL local
-   npx prisma db push
-   # Instalar dependências e rodar
-   npm install
-   npm run start:dev
+   npx prisma db push -w backend
    ```
-4. **Executar o Frontend**:
-   Em outro terminal:
+4. Execute o comando para subir os apps na raiz:
    ```bash
-   cd frontend
-   npm install
    npm run dev
    ```
+
+---
+
+### Comandos do Monorepo (NPM Workspaces)
+
+Todos os comandos abaixo devem ser rodados a partir da **raiz do projeto**:
+
+| Comando | Descrição |
+|---|---|
+| `npm run dev` | Inicia o Backend (NestJS watch) e o Frontend (Vite) de forma paralela. |
+| `npm run dev:backend` | Inicia apenas o servidor do Backend. |
+| `npm run dev:frontend` | Inicia apenas o servidor do Frontend. |
+| `npm run build` | Compila o Backend e o Frontend para produção de forma sequencial. |
+| `npm run build:backend` | Compila o Backend individualmente. |
+| `npm run build:frontend` | Compila o Frontend individualmente. |
+
 
 ---
 
