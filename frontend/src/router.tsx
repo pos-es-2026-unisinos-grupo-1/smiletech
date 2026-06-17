@@ -5,6 +5,7 @@ import { ForgotPassword } from './components/auth/ForgotPassword';
 import { ResetPassword } from './components/auth/ResetPassword';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { DashboardLayout } from './components/layout/DashboardLayout';
+import { UserManagement } from './components/users/UserManagement';
 
 function isAuthenticated(): boolean {
   return !!localStorage.getItem('smiletech_token');
@@ -116,6 +117,27 @@ export const dashboardRoute = createRoute({
   component: Dashboard,
 });
 
+function getStoredUserRole(): string {
+  const user = localStorage.getItem('smiletech_user');
+  if (!user) return '';
+  try {
+    return JSON.parse(user).role || '';
+  } catch {
+    return '';
+  }
+}
+
+export const usersRoute = createRoute({
+  getParentRoute: () => dashboardLayoutRoute,
+  path: '/settings/users',
+  beforeLoad: () => {
+    if (getStoredUserRole() !== 'ADMIN') {
+      throw redirect({ to: '/dashboard' });
+    }
+  },
+  component: UserManagement,
+});
+
 // ====== ROUTE TREE ======
 
 const routeTree = rootRoute.addChildren([
@@ -125,6 +147,7 @@ const routeTree = rootRoute.addChildren([
   resetPasswordRoute,
   dashboardLayoutRoute.addChildren([
     dashboardRoute,
+    usersRoute,
   ]),
 ]);
 

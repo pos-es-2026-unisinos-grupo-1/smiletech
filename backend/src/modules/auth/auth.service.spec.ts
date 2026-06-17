@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unused-vars */
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -218,7 +219,9 @@ describe('AuthService', () => {
         email: 'dentista@smiletech.com',
       };
 
-      mockPrismaService.passwordRecoveryToken.findFirst.mockResolvedValue(mockToken);
+      mockPrismaService.passwordRecoveryToken.findFirst.mockResolvedValue(
+        mockToken,
+      );
       mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
 
       const result = await service.resetPassword({

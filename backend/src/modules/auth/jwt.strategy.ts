@@ -45,7 +45,9 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     }
 
     if (!user.active) {
-      throw new UnauthorizedException('Conta desativada. Contate o administrador da clínica.');
+      throw new UnauthorizedException(
+        'Conta desativada. Contate o administrador da clínica.',
+      );
     }
 
     if (user.blockedUntil && user.blockedUntil > new Date()) {

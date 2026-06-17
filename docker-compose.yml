@@ -36,6 +36,14 @@ services:
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: smiletech-mailpit
+    restart: always
+    ports:
+      - "1025:1025" # SMTP port
+      - "8025:8025" # Web UI port
+
 volumes:
   postgres_data:
   redis_data:

@@ -1,0 +1,80 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import * as nodemailer from 'nodemailer';
+
+@Injectable()
+export class MailService {
+  private transporter: nodemailer.Transporter;
+  private readonly logger = new Logger(MailService.name);
+
+  constructor(private readonly configService: ConfigService) {
+    const host = this.configService.get<string>('SMTP_HOST') || 'localhost';
+    const port = Number(this.configService.get<number>('SMTP_PORT')) || 1025;
+    const user = this.configService.get<string>('SMTP_USER') || '';
+    const pass = this.configService.get<string>('SMTP_PASS') || '';
+
+    this.transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure: false, // false for 1025 (local Mailpit/development)
+      auth: user || pass ? { user, pass } : undefined,
+    });
+  }
+
+  /**
+   * Envia um e-mail de boas-vindas com o link de definição de senha.
+   * @param email E-mail de destino do usuário.
+   * @param name Nome do usuário.
+   * @param token Token de redefinição de senha.
+   */
+  async sendWelcomeEmail(
+    email: string,
+    name: string,
+    token: string,
+  ): Promise<boolean> {
+    const frontendUrl =
+      this.configService.get<string>('FRONTEND_URL') || 'http://localhost:5173';
+    const resetLink = `${frontendUrl}/reset-password?token=${token}`;
+
+    const mailOptions = {
+      from: '"SmileTech" <noreply@smiletech.com.br>',
+      to: email,
+      subject: 'Bem-vindo ao SmileTech! Defina sua senha de acesso',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; rounded-lg">
+          <h2 style="color: #0d9488; text-align: center;">Bem-vindo ao SmileTech, ${name}!</h2>
+          <p style="font-size: 16px; color: #334155; line-height: 1.5;">
+            Sua conta de acesso à clínica foi criada pelo administrador. Para começar a utilizar o sistema, é necessário definir sua senha clicando no botão abaixo:
+          </p>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${resetLink}" style="background-color: #0d9488; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Definir Minha Senha</a>
+          </div>
+          <p style="font-size: 14px; color: #64748b; line-height: 1.5;">
+            Se o botão acima não funcionar, copie e cole o link a seguir no seu navegador:
+          </p>
+          <p style="font-size: 14px; color: #0d9488; word-break: break-all;">
+            ${resetLink}
+          </p>
+          <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
+          <p style="font-size: 12px; color: #94a3b8; text-align: center;">
+            Este é um e-mail automático. Por favor, não responda a esta mensagem.
+          </p>
+        </div>
+      `,
+    };
+
+    try {
+      await this.transporter.sendMail(mailOptions);
+      this.logger.log(
+        `E-mail de boas-vindas enviado com sucesso para: ${email}`,
+      );
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `Falha ao enviar e-mail de boas-vindas para: ${email}`,
+        error,
+      );
+      return false;
+    }
+  }
+}

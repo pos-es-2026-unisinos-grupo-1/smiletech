@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useRouter } from '@tanstack/react-router';
+import { useState, useEffect } from 'react';
+import { useLocation, useRouter } from '@tanstack/react-router';
 import {
   LayoutDashboard,
   Users,
@@ -8,7 +8,6 @@ import {
   Calendar,
   DollarSign,
   Settings,
-  User,
   ChevronDown,
   Stethoscope,
   X,
@@ -23,33 +22,6 @@ interface MenuItem {
   badge?: { text: string; variant: 'info' | 'danger' | 'warning' | 'success' };
 }
 
-const menuItems: MenuItem[] = [
-  { label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
-  {
-    label: 'Pacientes',
-    icon: Users,
-    children: [
-      { label: 'Listar Todos', icon: List, path: '/patients' },
-      { label: 'Novo Paciente', icon: UserPlus, path: '/patients/new' },
-    ],
-  },
-  {
-    label: 'Agenda',
-    icon: Calendar,
-    path: '/appointments',
-    badge: { text: '5', variant: 'danger' },
-  },
-  { label: 'Financeiro', icon: DollarSign, path: '/financial' },
-  {
-    label: 'Configurações',
-    icon: Settings,
-    children: [
-      { label: 'Geral', icon: Settings, path: '/settings' },
-      { label: 'Perfil', icon: User, path: '/settings/profile' },
-    ],
-  },
-];
-
 const badgeColors: Record<string, string> = {
   info: 'bg-sky-500',
   danger: 'bg-red-500',
@@ -61,11 +33,40 @@ interface AppSidebarProps {
   collapsed: boolean;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  user: Record<string, unknown>;
 }
 
-export function AppSidebar({ collapsed, mobileOpen, onCloseMobile }: AppSidebarProps) {
-  const router = useRouter();
-  const currentPath = router.state.location.pathname;
+export function AppSidebar({ collapsed, mobileOpen, onCloseMobile, user }: AppSidebarProps) {
+  const location = useLocation();
+  const currentPath = location.pathname;
+  const role = (user?.role as string) || '';
+
+  const menuItems: MenuItem[] = [
+    { label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
+    {
+      label: 'Pacientes',
+      icon: Users,
+      children: [
+        { label: 'Listar Todos', icon: List, path: '/patients' },
+        { label: 'Novo Paciente', icon: UserPlus, path: '/patients/new' },
+      ],
+    },
+    {
+      label: 'Agenda',
+      icon: Calendar,
+      path: '/appointments',
+      badge: { text: '5', variant: 'danger' },
+    },
+    { label: 'Financeiro', icon: DollarSign, path: '/financial' },
+    {
+      label: 'Configurações',
+      icon: Settings,
+      children: [
+        { label: 'Geral', icon: Settings, path: '/settings' },
+        ...(role === 'ADMIN' ? [{ label: 'Usuários', icon: Users, path: '/settings/users' }] : []),
+      ],
+    },
+  ];
 
   return (
     <>
@@ -149,6 +150,15 @@ function SidebarItem({ item, collapsed, currentPath, depth = 0, onNavigate }: Si
   const hasChildren = item.children && item.children.length > 0;
   const isChildActive = hasChildren && item.children!.some((c) => c.path === currentPath);
   const [open, setOpen] = useState(isChildActive);
+ 
+  useEffect(() => {
+    if (isChildActive) {
+      const timer = setTimeout(() => {
+        setOpen(true);
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, [isChildActive]);
 
   const router = useRouter();
 

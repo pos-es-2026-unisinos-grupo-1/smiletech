@@ -15,9 +15,10 @@ interface AppHeaderProps {
   onToggleMobileSidebar: () => void;
   user: Record<string, unknown>;
   onLogout: () => void;
+  onOpenProfile: () => void;
 }
 
-export function AppHeader({ onToggleSidebar, onToggleMobileSidebar, user, onLogout }: AppHeaderProps) {
+export function AppHeader({ onToggleSidebar, onToggleMobileSidebar, user, onLogout, onOpenProfile }: AppHeaderProps) {
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
       return document.documentElement.getAttribute('data-theme') === 'dark'
@@ -155,7 +156,9 @@ export function AppHeader({ onToggleSidebar, onToggleMobileSidebar, user, onLogo
                 </p>
                 <p className="text-xs opacity-50">{user.email as string}</p>
               </div>
-              <button className="w-full text-left px-3 py-2 text-sm hover:bg-black/5 flex items-center gap-2 transition-colors"
+              <button
+                onClick={() => { setUserMenuOpen(false); onOpenProfile(); }}
+                className="w-full text-left px-3 py-2 text-sm hover:bg-black/5 flex items-center gap-2 transition-colors"
                 style={{ color: 'var(--st-header-color)' }}
               >
                 <User size={14} /> Perfil

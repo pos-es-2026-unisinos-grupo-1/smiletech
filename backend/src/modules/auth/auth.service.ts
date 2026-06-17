@@ -1,4 +1,9 @@
-import { Injectable, UnauthorizedException, BadRequestException, HttpStatus } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  BadRequestException,
+  HttpStatus,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { verifyPassword, hashPassword } from '../../common/utils/crypto';
@@ -41,7 +46,8 @@ export class AuthService {
     if (user && user.blockedUntil && user.blockedUntil > new Date()) {
       throw new UnauthorizedException({
         statusCode: HttpStatus.UNAUTHORIZED,
-        message: 'Conta bloqueada por excesso de tentativas. Contate o administrador da clínica.',
+        message:
+          'Conta bloqueada por excesso de tentativas. Contate o administrador da clínica.',
         error: 'LockedAccount',
       });
     }
@@ -77,7 +83,8 @@ export class AuthService {
 
           throw new UnauthorizedException({
             statusCode: HttpStatus.UNAUTHORIZED,
-            message: 'Conta bloqueada por excesso de tentativas. Contate o administrador da clínica.',
+            message:
+              'Conta bloqueada por excesso de tentativas. Contate o administrador da clínica.',
             error: 'LockedAccount',
           });
         }
@@ -154,7 +161,8 @@ export class AuthService {
 
     // Resposta padrão genérica para segurança (FA_01)
     const genericResponse = {
-      message: 'Se o e-mail estiver cadastrado, as instruções de redefinição foram enviadas.',
+      message:
+        'Se o e-mail estiver cadastrado, as instruções de redefinição foram enviadas.',
     };
 
     if (!user) {
@@ -225,12 +233,13 @@ export class AuthService {
     // Hash da nova senha
     const newPasswordHash = hashPassword(password);
 
-    // Atualizar senha do usuário e marcar token como usado
+    // Atualizar senha do usuário, marcar como ativo (validação de e-mail) e marcar token como usado
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: user.id },
         data: {
           passwordHash: newPasswordHash,
+          active: true, // Ativa a conta (validação por e-mail no primeiro acesso)
           blockedUntil: null, // Desbloquear conta caso estivesse bloqueada
         },
       }),
