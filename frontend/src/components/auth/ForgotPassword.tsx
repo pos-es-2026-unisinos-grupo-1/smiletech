@@ -9,13 +9,14 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useApi } from '@/contexts/ApiContext';
 
 interface ForgotPasswordProps {
-  apiUrl: string;
   onNavigateToLogin: () => void;
 }
 
-export function ForgotPassword({ apiUrl, onNavigateToLogin }: ForgotPasswordProps) {
+export function ForgotPassword({ onNavigateToLogin }: ForgotPasswordProps) {
+  const { apiUrl } = useApi();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);

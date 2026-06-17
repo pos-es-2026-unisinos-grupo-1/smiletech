@@ -10,14 +10,15 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useApi } from '@/contexts/ApiContext';
 
 interface ResetPasswordProps {
-  apiUrl: string;
   token: string;
   onNavigateToLogin: () => void;
 }
 
-export function ResetPassword({ apiUrl, token, onNavigateToLogin }: ResetPasswordProps) {
+export function ResetPassword({ token, onNavigateToLogin }: ResetPasswordProps) {
+  const { apiUrl } = useApi();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);

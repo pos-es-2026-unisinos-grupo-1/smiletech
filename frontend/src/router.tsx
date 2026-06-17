@@ -6,8 +6,6 @@ import { ResetPassword } from './components/auth/ResetPassword';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 
-const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
-
 function isAuthenticated(): boolean {
   return !!localStorage.getItem('smiletech_token');
 }
@@ -39,7 +37,6 @@ function LoginRouteComponent() {
 
   return (
     <Login
-      apiUrl={apiUrl}
       onLoginSuccess={handleLoginSuccess}
       onNavigateToForgotPassword={() => navigate({ to: '/forgot-password' })}
     />
@@ -61,7 +58,6 @@ function ForgotPasswordRouteComponent() {
   const navigate = useNavigate();
   return (
     <ForgotPassword
-      apiUrl={apiUrl}
       onNavigateToLogin={() => navigate({ to: '/login' })}
     />
   );
@@ -83,7 +79,6 @@ function ResetPasswordRouteComponent() {
 
   return (
     <ResetPassword
-      apiUrl={apiUrl}
       token={token}
       onNavigateToLogin={() => navigate({ to: '/login' })}
     />

@@ -10,14 +10,15 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useApi } from '@/contexts/ApiContext';
 
 interface LoginProps {
-  apiUrl: string;
   onLoginSuccess: (token: string, user: Record<string, unknown>) => void;
   onNavigateToForgotPassword: () => void;
 }
 
-export function Login({ apiUrl, onLoginSuccess, onNavigateToForgotPassword }: LoginProps) {
+export function Login({ onLoginSuccess, onNavigateToForgotPassword }: LoginProps) {
+  const { apiUrl } = useApi();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
