@@ -1,176 +1,242 @@
-import { useState } from 'react';
-import { 
-  Shield, 
-  Activity, 
-  CheckCircle,
-  User as UserIcon,
-  LogOut,
-  FileText
+import {
+  Calendar,
+  Users,
+  CheckCircle2,
+  DollarSign,
+  Plus,
+  ArrowRight,
+  Clock,
+  Settings,
+  ClipboardList,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { ContentHeader } from '@/components/layout/ContentHeader';
+import { InfoBox } from '@/components/widgets/InfoBox';
 
-interface DashboardProps {
-  apiUrl: string;
-  user: Record<string, unknown>;
-  token: string;
-  onLogout: () => void;
+function getStoredUser(): Record<string, unknown> {
+  const raw = localStorage.getItem('smiletech_user');
+  return raw ? JSON.parse(raw) : {};
 }
 
-export function Dashboard({ apiUrl, user, token, onLogout }: DashboardProps) {
-  const [apiResult, setApiResult] = useState<unknown>(null);
-  const [apiLoading, setApiLoading] = useState(false);
-  const [customApiUrl, setCustomApiUrl] = useState(apiUrl);
+export function Dashboard() {
+  const user = getStoredUser();
 
-  // Acessa rota protegida no backend (/auth/me)
-  const testProtectedRoute = async () => {
-    setApiLoading(true);
-    setApiResult(null);
-    try {
-      const response = await fetch(`${customApiUrl}/auth/me`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
-      const status = response.status;
-      const data = await response.json();
-      setApiResult({
-        http_status: status,
-        ok: response.ok,
-        response_body: data
-      });
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : String(err);
-      setApiResult({ error: 'Falha de conexão ao enviar requisição.', message: errorMessage });
-    } finally {
-      setApiLoading(false);
-    }
-  };
+  const appointments = [
+    { id: 1, time: '09:00', patient: 'Carlos Eduardo', procedure: 'Limpeza / Profilaxia', status: 'Confirmado', statusColor: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+    { id: 2, time: '10:30', patient: 'Mariana Vasconcelos', procedure: 'Restauração Resina', status: 'Confirmado', statusColor: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+    { id: 3, time: '14:00', patient: 'Julio Cezar', procedure: 'Canal Molar', status: 'Aguardando', statusColor: 'bg-amber-100 text-amber-700 border-amber-200' },
+    { id: 4, time: '15:30', patient: 'Ana Beatriz', procedure: 'Avaliação Geral', status: 'Pendente', statusColor: 'bg-gray-100 text-gray-600 border-gray-200' },
+    { id: 5, time: '17:00', patient: 'Roberto Carlos', procedure: 'Aplicação Flúor', status: 'Confirmado', statusColor: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+  ];
 
   return (
-    <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-8 items-start animate-fade-in">
-      {/* Informações do Usuário & Logout */}
-      <div className="space-y-6 md:col-span-1">
-        <Card className="bg-zinc-900/60 border-zinc-800 backdrop-blur-sm relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-[2px] bg-emerald-500" />
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <UserIcon className="text-emerald-400" size={18} />
-              Sessão do Profissional
-            </CardTitle>
-            <CardDescription>
-              Detalhes do usuário logado via JWT.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4 text-sm text-zinc-300">
-            <div className="p-3 bg-zinc-950/60 rounded border border-zinc-800 space-y-2.5">
-              <div className="flex justify-between items-center">
-                <span className="text-zinc-500 text-xs">Profissional:</span>
-                <span className="text-zinc-100 font-semibold">{user.name as string}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-zinc-500 text-xs">E-mail:</span>
-                <span className="text-zinc-300 font-mono text-xs">{user.email as string}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-zinc-500 text-xs">Perfil (Role):</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-500/10 text-teal-400 border border-teal-500/20">
-                  {user.role as string}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-zinc-500 text-xs">Clínica ID:</span>
-                <code className="text-[10px] text-zinc-400 truncate max-w-[130px]" title={user.clinicId as string}>
-                  {user.clinicId as string}
-                </code>
+    <>
+      <ContentHeader
+        title="Dashboard"
+        breadcrumbs={[
+          { label: 'Home', href: '/dashboard' },
+          { label: 'Dashboard' },
+        ]}
+      />
+
+      <div className="p-6 space-y-6">
+        {/* Welcome */}
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--st-header-color)' }}>
+            Olá, {user.name as string} 👋
+          </h2>
+          <p className="text-sm opacity-50 mt-0.5">
+            Gerencie seus atendimentos e compromissos clínicos para o dia de hoje.
+          </p>
+        </div>
+
+        {/* Stats Grid — Info Boxes */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <InfoBox
+            icon={Calendar}
+            iconBg="rgba(13,148,136,0.1)"
+            iconColor="var(--st-primary)"
+            title="Consultas Hoje"
+            value={12}
+            subtitle="3 concluídas · 9 pendentes"
+          />
+          <InfoBox
+            icon={Users}
+            iconBg="rgba(14,165,233,0.1)"
+            iconColor="var(--st-info)"
+            title="Pacientes Ativos"
+            value={148}
+            subtitle="+6 novos esta semana"
+          />
+          <InfoBox
+            icon={CheckCircle2}
+            iconBg="rgba(245,158,11,0.1)"
+            iconColor="var(--st-warning)"
+            title="Presença Geral"
+            value="94%"
+            subtitle="Taxa semanal de presença"
+          />
+          <InfoBox
+            icon={DollarSign}
+            iconBg="rgba(34,197,94,0.1)"
+            iconColor="var(--st-success)"
+            title="Faturamento (Est)"
+            value="R$ 24,5K"
+            subtitle="Metas mensais atingidas"
+          />
+        </div>
+
+        {/* Main Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          {/* Appointments Table */}
+          <div
+            className="lg:col-span-2 rounded-lg border overflow-hidden"
+            style={{
+              backgroundColor: 'var(--st-card-bg)',
+              borderColor: 'var(--st-card-border)',
+              boxShadow: 'var(--st-card-shadow)',
+            }}
+          >
+            <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--st-card-border)' }}>
+              <Clock size={16} className="opacity-40" />
+              <div>
+                <h3 className="text-sm font-semibold" style={{ color: 'var(--st-header-color)' }}>
+                  Próximas Consultas do Dia
+                </h3>
+                <p className="text-[11px] opacity-40 mt-0.5">
+                  Lista ordenada de atendimentos agendados para hoje.
+                </p>
               </div>
             </div>
 
-            <Button 
-              variant="destructive" 
-              className="w-full mt-2 bg-red-950/40 hover:bg-red-900/50 border border-red-500/20 text-red-300 flex items-center justify-center gap-2"
-              onClick={onLogout}
-              disabled={apiLoading}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b text-[11px] uppercase tracking-wider font-semibold opacity-40"
+                    style={{ borderColor: 'var(--st-card-border)' }}
+                  >
+                    <th className="py-3 px-5">Horário</th>
+                    <th className="py-3 px-4">Paciente</th>
+                    <th className="py-3 px-4">Procedimento</th>
+                    <th className="py-3 px-5 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="text-sm">
+                  {appointments.map((apt) => (
+                    <tr
+                      key={apt.id}
+                      className="border-b last:border-b-0 hover:bg-black/[0.02] transition-colors"
+                      style={{ borderColor: 'var(--st-card-border)' }}
+                    >
+                      <td className="py-3 px-5 font-mono font-semibold opacity-60 text-sm">{apt.time}</td>
+                      <td className="py-3 px-4 font-medium" style={{ color: 'var(--st-header-color)' }}>{apt.patient}</td>
+                      <td className="py-3 px-4 opacity-60">{apt.procedure}</td>
+                      <td className="py-3 px-5 text-right">
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full border text-[11px] font-medium ${apt.statusColor}`}>
+                          {apt.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Quick Actions + Profile */}
+          <div className="space-y-6">
+            {/* Quick Actions */}
+            <div
+              className="rounded-lg border overflow-hidden"
+              style={{
+                backgroundColor: 'var(--st-card-bg)',
+                borderColor: 'var(--st-card-border)',
+                boxShadow: 'var(--st-card-shadow)',
+              }}
             >
-              <LogOut size={16} />
-              Fazer Logout (UC_002)
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Informações dos Arquivos de Especificação */}
-        <Card className="bg-zinc-900/40 border-zinc-800/60 backdrop-blur-sm">
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-semibold text-teal-400">
-              <FileText size={14} />
-              <span>Artefatos de Requisitos</span>
-            </div>
-            <p className="text-[11px] text-zinc-400 leading-relaxed">
-              Você pode ler a especificação técnica dos requisitos e o roteiro detalhado de testes de aceitação em:
-            </p>
-            <ul className="text-[10px] font-mono text-zinc-500 space-y-1">
-              <li>docs/prd.md</li>
-              <li>ADR/003-arquitetura-autenticacao...</li>
-            </ul>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Testador de API Protegida */}
-      <div className="md:col-span-2 space-y-6">
-        <Card className="bg-zinc-900/60 border-zinc-800 backdrop-blur-sm h-full flex flex-col">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Shield className="text-teal-400" size={18} />
-              Auditoria e Validação de Rota Protegida
-            </CardTitle>
-            <CardDescription>
-              Testa se o token JWT armazenado localmente é aceito e decodificado pelo backend.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4 flex-grow">
-            <div className="space-y-2">
-              <label className="text-xs text-zinc-400 block font-medium">URL da API:</label>
-              <Input 
-                value={customApiUrl} 
-                onChange={(e) => setCustomApiUrl(e.target.value)} 
-                className="bg-zinc-950 border-zinc-800 text-zinc-200"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-xs text-zinc-400 block font-medium">Token JWT Atual (Bearer Token):</label>
-              <textarea 
-                value={token}
-                readOnly
-                className="w-full h-20 bg-zinc-950 border border-zinc-800 rounded p-2 text-xs font-mono text-teal-400 focus:outline-none select-all resize-none cursor-pointer"
-                title="Clique duas vezes para selecionar o token completo"
-              />
-            </div>
-
-            <Button 
-              onClick={testProtectedRoute}
-              disabled={apiLoading || !token}
-              className="w-full bg-teal-600 hover:bg-teal-500 text-white font-medium"
-            >
-              {apiLoading ? <Activity className="animate-spin mr-2" size={16} /> : <CheckCircle size={16} className="mr-2" />}
-              Enviar requisição (GET /auth/me)
-            </Button>
-
-            {apiResult !== null && (
-              <div className="space-y-2 mt-4 animate-fade-in">
-                <label className="text-xs text-zinc-400 block font-medium">Resposta do Servidor:</label>
-                <pre className="p-3 bg-zinc-950 rounded border border-zinc-800 text-xs font-mono text-emerald-400 overflow-x-auto max-h-60 leading-relaxed">
-                  {JSON.stringify(apiResult, null, 2)}
-                </pre>
+              <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--st-card-border)' }}>
+                <ClipboardList size={16} className="opacity-40" />
+                <h3 className="text-sm font-semibold" style={{ color: 'var(--st-header-color)' }}>
+                  Ações Clínicas Rápidas
+                </h3>
               </div>
-            )}
-          </CardContent>
-        </Card>
+              <div className="p-4 space-y-2">
+                <Button variant="teal" className="w-full justify-between text-sm h-10">
+                  <span className="flex items-center gap-2">
+                    <Plus size={15} />
+                    Novo Agendamento
+                  </span>
+                  <ArrowRight size={13} className="opacity-60" />
+                </Button>
+
+                <Button variant="outline" className="w-full justify-between text-sm h-10">
+                  <span>Cadastrar Paciente</span>
+                  <ArrowRight size={13} className="opacity-40" />
+                </Button>
+
+                <Button variant="outline" className="w-full justify-between text-sm h-10">
+                  <span>Visualizar Prontuário</span>
+                  <ArrowRight size={13} className="opacity-40" />
+                </Button>
+
+                <Button variant="outline" className="w-full justify-between text-sm h-10">
+                  <span className="flex items-center gap-2">
+                    <Settings size={14} />
+                    Configurações Clínica
+                  </span>
+                  <ArrowRight size={13} className="opacity-40" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Profile Info */}
+            <div
+              className="rounded-lg border overflow-hidden"
+              style={{
+                backgroundColor: 'var(--st-card-bg)',
+                borderColor: 'var(--st-card-border)',
+                boxShadow: 'var(--st-card-shadow)',
+              }}
+            >
+              <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: 'var(--st-card-border)' }}>
+                <Users size={16} className="opacity-40" />
+                <h3 className="text-sm font-semibold" style={{ color: 'var(--st-header-color)' }}>
+                  Perfil do Profissional
+                </h3>
+              </div>
+              <div className="p-4 space-y-3 text-sm">
+                <div className="flex justify-between items-center">
+                  <span className="opacity-50">Profissional:</span>
+                  <span className="font-medium" style={{ color: 'var(--st-header-color)' }}>{user.name as string}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="opacity-50">E-mail:</span>
+                  <span className="font-mono text-xs" style={{ color: 'var(--st-header-color)' }}>{user.email as string}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="opacity-50">Cargo:</span>
+                  <span
+                    className="px-2 py-0.5 rounded-full text-[11px] font-medium border"
+                    style={{
+                      backgroundColor: 'rgba(13,148,136,0.08)',
+                      color: 'var(--st-primary)',
+                      borderColor: 'rgba(13,148,136,0.2)',
+                    }}
+                  >
+                    {user.role as string}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="opacity-50">Clínica ID:</span>
+                  <span className="font-mono text-[11px] opacity-60 truncate max-w-[130px]" title={user.clinicId as string}>
+                    {user.clinicId as string}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
