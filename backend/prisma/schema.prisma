@@ -22,15 +22,34 @@ model Clinic {
 }
 
 model User {
-  id         String   @id @default(uuid())
-  supabaseId String   @unique // ID do usuário gerenciado pelo Supabase Auth
-  email      String   @unique
-  name       String
-  role       String   // "ADMIN" | "DENTIST" | "RECEPTIONIST" (ou combinações se fizermos array de roles, mas string atende simplificação inicial)
-  clinicId   String
-  clinic     Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String    // Hash da senha gerado com crypto PBKDF2
+  name         String
+  role         String    // "ADMIN" | "DENTIST" | "RECEPTIONIST"
+  active       Boolean   @default(true)
+  blockedUntil DateTime? // Bloqueio temporário por excesso de tentativas falhas
+  clinicId     String
+  clinic       Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model LoginAttempt {
+  id          String   @id @default(uuid())
+  email       String
+  attemptedAt DateTime @default(now())
+  success     Boolean
+  ipAddress   String?
+}
+
+model PasswordRecoveryToken {
+  id        String   @id @default(uuid())
+  email     String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
 }
 
 model Patient {

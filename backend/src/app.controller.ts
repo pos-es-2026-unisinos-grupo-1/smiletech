@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, UseGuards } from '@nestjs/common';
 import { AppService } from './app.service';
-import { SupabaseAuthGuard } from './modules/auth/guards/supabase-auth.guard';
+import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { GetUser } from './common/decorators/get-user.decorator';
 import { ConfigService } from '@nestjs/config';
 import * as jwt from 'jsonwebtoken';
@@ -18,7 +18,7 @@ export class AppController {
   }
 
   @Get('auth/me')
-  @UseGuards(SupabaseAuthGuard)
+  @UseGuards(JwtAuthGuard)
   getMe(@GetUser() user: Record<string, unknown>) {
     return user;
   }
