@@ -1,6 +1,6 @@
-# PRD - Documento de Requisitos do Produto: Autenticação e Segurança (UC_001, UC_002, UC_003)
+# PRD - Documento de Requisitos do Produto: Autenticação, Segurança e Gestão de Usuários (UC_001, UC_002, UC_003, UC_024)
 
-Este documento descreve os requisitos funcionais, regras de negócio e o roteiro de testes de aceitação para o módulo de Autenticação e Segurança do **SmileTech**. A autenticação é realizada localmente por meio de JSON Web Tokens (JWT) e o roteamento é gerenciado declarativamente através do **TanStack Router**.
+Este documento descreve os requisitos funcionais, regras de negócio e o roteiro de testes de aceitação para os módulos de Autenticação, Segurança e Gestão de Usuários do **SmileTech**. A autenticação é realizada localmente por meio de JSON Web Tokens (JWT), e a gestão de usuários é realizada sob o isolamento de clinica (multi-tenant) e regras de controle de acesso (RBAC).
 
 ---
 
@@ -24,6 +24,15 @@ Este documento descreve os requisitos funcionais, regras de negócio e o roteiro
   * Solicitação envia um token único com validade de 1 hora.
   * Por segurança, a API retorna uma mensagem de sucesso genérica mesmo se o e-mail não existir (FA_01).
   * A redefinição de senha exige que a nova senha possua no mínimo 8 caracteres, contendo pelo menos uma letra e um número (FE_02).
+
+### UC_024 – Gerenciar Usuários
+* **Objetivo:** Permitir ao Administrador da clínica gerenciar de forma completa (listar, criar, atualizar e ativar/desativar) as contas dos usuários pertencentes à sua clínica.
+* **Regras:**
+  * **RG_01 (Isolamento Multi-tenant):** Toda operação de listagem, criação, edição e desativação é obrigatoriamente filtrada e isolada pelo `clinicId` do Administrador logado.
+  * **RG_02 (Perfil Inativo na Criação):** Novos usuários criados iniciam obrigatoriamente com o status `active = false` (pendente).
+  * **RG_03 (E-mail de Boas-vindas):** O cadastro de um usuário gera uma senha temporária segura, cria um token de ativação na tabela `PasswordRecoveryToken` válido por 24 horas e dispara um e-mail de boas-vindas com o link de ativação.
+  * **RG_04 (Bloqueio de Auto-desativação):** O Administrador logado não pode desativar seu próprio cadastro (`currentUserId !== id`), prevenindo a perda total de acesso (lockout) da clínica.
+  * **RG_05 (Permissão de Edição):** Usuários comuns (Dentistas/Recepcionistas) só podem alterar seu próprio nome. O cargo (`role`) e o status ativo de qualquer usuário só podem ser modificados por Administradores.
 
 ---
 
@@ -75,3 +84,37 @@ Para validar a correta implementação visual e lógica no navegador, utilize o 
 5. Insira uma nova senha válida (ex: `NovaSenha123`), confirme a senha e clique em "Salvar Nova Senha".
 6. **Resultado esperado:** O sistema exibe `"Senha Alterada!"` e redireciona de volta para `/login`.
 7. Faça o login com a nova senha para confirmar que a alteração foi persistida no banco e que o login funciona normalmente na rota `/dashboard`.
+
+### Cenário 8: Listagem de Usuários da Clínica (UC_024 - Variante "listar")
+1. Logado como Administrador, navegue até a tela de Gestão de Usuários (ex: `http://localhost:5173/dashboard/users`).
+2. **Resultado esperado:** A tela carrega a tabela exibindo todos os usuários vinculados à sua clínica contendo Nome, E-mail, Papel/Função e Status. Usuários criados recentemente exibem status "Pendente" com animação indicativa. O usuário atual logado exibe a tag `(Você)`.
+
+### Cenário 9: Criação de Usuário (UC_024 - Variante "inserir")
+1. Na tela de Gestão de Usuários, clique em "Novo Usuário".
+2. Preencha o formulário informando Nome, E-mail (não utilizado) e selecione a Função (Dentista, Recepcionista ou Administrador).
+3. Clique em "Criar Usuário".
+4. **Resultado esperado:** O usuário é inserido no banco com status `active = false` e a tabela atualiza adicionando o novo registro. Um aviso de sucesso informa que o e-mail com as instruções de definição de senha foi disparado.
+
+### Cenário 10: Recebimento do Convite e Ativação do Novo Usuário
+1. Acesse o painel de visualização de e-mails locais do Mailpit em `http://localhost:8025`.
+2. Localize o e-mail de boas-vindas enviado para o endereço cadastrado no cenário 9.
+3. Copie o token ou clique no link fornecido na mensagem.
+4. Acesse a rota de redefinição utilizando o token obtido. Defina uma senha de acesso válida.
+5. **Resultado esperado:** O sistema redefine a senha, marca o usuário como `active = true` e permite o login do novo usuário com a senha cadastrada.
+
+### Cenário 11: Edição de Usuário (UC_024 - Variante "alterar")
+1. Na lista de usuários, clique no botão de edição (ícone de lápis) correspondente a um dos membros.
+2. Modifique o Nome ou mude sua Função. Observe que o campo E-mail está desabilitado para edição.
+3. Confirme as alterações.
+4. **Resultado esperado:** Os dados atualizados aparecem instantaneamente na listagem. Se você modificou a função, o badge com o papel do usuário exibe a nova cor e descrição correspondentes.
+
+### Cenário 12: Prevenção de Auto-desativação (UC_024 - Variante "desativar" / FE_02)
+1. Na listagem de usuários, identifique a linha correspondente ao usuário administrador logado (marcado com a tag `(Você)`).
+2. **Resultado esperado:** O botão de alternância de status ativo/inativo (ícone de Power) para o usuário administrador logado deve estar desabilitado (opacidade reduzida e cursor não permitido).
+3. Se houver tentativa de contornar a interface e fazer a requisição direta de desativação ao backend para o próprio ID, a API deve recusar a operação e retornar erro `BadRequestException` com a mensagem `"Não é possível desativar sua própria conta."`.
+
+### Cenário 13: Desativação de Outro Usuário (UC_024 - Variante "desativar" / Fluxo Principal)
+1. Na listagem de usuários, clique no botão de Power de outro usuário ativo.
+2. No modal de confirmação, clique em "Desativar".
+3. **Resultado esperado:** O status do usuário é atualizado na listagem para "Pendente" ou "Inativo", e caso ele tente realizar login, o acesso será negado (Cenário 4).
+
