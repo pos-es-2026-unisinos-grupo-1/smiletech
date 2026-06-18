@@ -18,6 +18,7 @@ interface MenuItem {
   label: string;
   icon: LucideIcon;
   path?: string;
+  search?: Record<string, unknown>;
   children?: MenuItem[];
   badge?: { text: string; variant: 'info' | 'danger' | 'warning' | 'success' };
 }
@@ -48,7 +49,7 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile, user }: AppSi
       icon: Users,
       children: [
         { label: 'Listar Todos', icon: List, path: '/patients' },
-        { label: 'Novo Paciente', icon: UserPlus, path: '/patients/new' },
+        { label: 'Novo Paciente', icon: UserPlus, path: '/patients', search: { create: 'true' } },
       ],
     },
     {
@@ -166,7 +167,7 @@ function SidebarItem({ item, collapsed, currentPath, depth = 0, onNavigate }: Si
     if (hasChildren) {
       setOpen((prev) => !prev);
     } else if (item.path) {
-      router.navigate({ to: item.path });
+      router.navigate({ to: item.path, search: item.search });
       onNavigate();
     }
   };

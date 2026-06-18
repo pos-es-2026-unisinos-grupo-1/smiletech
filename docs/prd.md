@@ -1,6 +1,6 @@
-# PRD - Documento de Requisitos do Produto: Autenticação, Segurança e Gestão de Usuários (UC_001, UC_002, UC_003, UC_024)
+# PRD - Documento de Requisitos do Produto: Módulos do SmileTech (MVP)
 
-Este documento descreve os requisitos funcionais, regras de negócio e o roteiro de testes de aceitação para os módulos de Autenticação, Segurança e Gestão de Usuários do **SmileTech**. A autenticação é realizada localmente por meio de JSON Web Tokens (JWT), e a gestão de usuários é realizada sob o isolamento de clinica (multi-tenant) e regras de controle de acesso (RBAC).
+Este documento descreve os requisitos funcionais, regras de negócio e o roteiro de testes de aceitação para os módulos do **SmileTech** (Autenticação, Segurança, Gestão de Usuários e Gestão de Pacientes). A autenticação é realizada localmente por meio de JSON Web Tokens (JWT), e todas as demais operações (usuários, pacientes, anamnese e documentos) são executadas sob isolamento de clínica (multi-tenant) e regras de controle de acesso (RBAC).
 
 ---
 
@@ -117,4 +117,88 @@ Para validar a correta implementação visual e lógica no navegador, utilize o 
 1. Na listagem de usuários, clique no botão de Power de outro usuário ativo.
 2. No modal de confirmação, clique em "Desativar".
 3. **Resultado esperado:** O status do usuário é atualizado na listagem para "Pendente" ou "Inativo", e caso ele tente realizar login, o acesso será negado (Cenário 4).
+
+---
+
+## 3. Gestão de Pacientes (UC_004, UC_005, UC_006)
+
+Este módulo trata do ciclo de vida dos dados cadastrais dos pacientes, do upload e histórico de fichas de anamnese, e do gerenciamento de arquivos de exames e radiografias vinculados aos prontuários.
+
+### UC_004 – Gerenciar Pacientes
+* **Objetivo:** Listar, cadastrar, consultar, atualizar e inativar (soft delete) pacientes em conformidade com o isolamento multi-tenant da clínica.
+* **Regras de Negócio:**
+  - **RG_01 (Multi-tenancy):** Toda listagem e mutação de pacientes deve ser estritamente filtrada pelo `clinicId` obtido da sessão do usuário autenticado.
+  - **RG_02 (Unicidade de CPF Ativo):** Um CPF só pode ser registrado uma única vez para pacientes *ativos* (`active = true`) na mesma clínica. CPFs duplicados são permitidos caso os registros anteriores estejam desativados (`active = false`).
+  - **RG_03 (Validação de CPF):** CPFs informados na criação ou edição devem passar pelo algoritmo brasileiro de validação de dígitos verificadores (módulo 11).
+  - **RG_04 (Inativação Lógica):** A remoção de pacientes é lógica (`active = false`). O histórico clínico, financeiro e documentos são preservados intactos no banco de dados.
+
+### UC_005 – Registrar Anamnese
+* **Objetivo:** Permitir ao profissional clínico registrar e manter o histórico de anamnese de um paciente por meio do upload de arquivos em PDF.
+* **Regras de Negócio:**
+  - **RG_01 (Histórico e Versão Ativa):** O paciente possui no máximo uma anamnese ativa (`active = true`) por vez. Ao fazer o upload de uma nova anamnese, a atual é alterada para `active = false` (histórico) e o novo registro é persistido como ativo.
+  - **RG_02 (Limites de Arquivo):** Apenas arquivos no formato PDF e com tamanho máximo de 10 MB são aceitos.
+  - **RG_03 (Controle de Acesso - RBAC):** Apenas usuários com papel `DENTIST` ou `ADMIN` podem enviar/substituir anamneses. Usuários com papel `RECEPTIONIST` têm acesso estritamente de download e visualização.
+  - **RG_04 (Registro de Autoria):** Todo upload armazena automaticamente o ID do usuário que realizou a operação e a data/hora exata.
+
+### UC_006 – Anexar Documentos/Exames
+* **Objetivo:** Anexar exames, radiografias e documentos gerais ao prontuário do paciente.
+* **Regras de Negócio:**
+  - **RG_01 (Limites de Arquivo):** Formatos suportados: PDF, JPG, PNG. O tamanho máximo por arquivo é de 10 MB.
+  - **RG_02 (Tipagem e Metadados):** O documento deve possuir obrigatoriamente um tipo definido (`EXAME`, `RADIOGRAFIA`, `DOCUMENTO_PESSOAL`, `OUTRO`) e uma descrição opcional.
+  - **RG_03 (Gerenciamento Geral):** Recepcionistas, Dentistas e Administradores podem anexar, visualizar, baixar e excluir documentos. Ao excluir no banco, o arquivo físico no disco também deve ser removido.
+
+---
+
+## 4. Roteiro de Testes de Aceitação - Gestão de Pacientes
+
+### Cenário 14: Listagem e Filtro de Pacientes (UC_004 - Variante "listar")
+1. Logado no sistema, navegue até a tela de Pacientes (`http://localhost:5173/patients`).
+2. A tela deve exibir uma tabela com os pacientes cadastrados na clínica atual, com paginação e campos de busca.
+3. Digite um nome parcial no campo de busca.
+4. **Resultado esperado:** A listagem é filtrada instantaneamente exibindo apenas os pacientes correspondentes ao nome digitado.
+5. Limpe o campo e digite um CPF ou telefone de teste.
+6. **Resultado esperado:** O filtro funciona de forma análoga.
+
+### Cenário 15: Cadastro de Paciente com Validação de CPF (UC_004 - Variante "inserir")
+1. Na tela de Pacientes, clique no botão "Novo Paciente" (abre o modal de cadastro na mesma tela).
+2. Tente preencher o formulário informando um CPF inválido (ex: `111.111.111-11` ou com dígitos errados).
+3. Preencha os outros campos obrigatórios e clique em "Salvar".
+4. **Resultado esperado:** O formulário exibe um erro visual de validação informando `"CPF inválido."` e impede a submissão.
+5. Corrija para um CPF válido (ex: gerado por algoritmo oficial) e envie.
+6. **Resultado esperado:** O paciente é cadastrado com sucesso, o modal se fecha automaticamente, a lista de pacientes é atualizada e exibe o novo registro cadastrado.
+
+### Cenário 16: Impedimento de CPF Duplicado Ativo (UC_004 - FE_01)
+1. Tente cadastrar um novo paciente utilizando o mesmo CPF de um paciente ativo existente na mesma clínica.
+2. Clique em "Salvar".
+3. **Resultado esperado:** O backend rejeita a transação e o frontend exibe a mensagem de erro: `"Já existe um paciente cadastrado com este CPF."`
+4. Desative o primeiro paciente (soft delete), retorne e tente cadastrar o novo paciente com o mesmo CPF novamente.
+5. **Resultado esperado:** O cadastro ocorre com sucesso, permitindo o CPF pois o registro anterior está inativo.
+
+### Cenário 17: Upload e Histórico de Anamnese (UC_005)
+1. Na tela de detalhes do paciente (`/patients/:id`), selecione a aba **Anamnese**.
+2. Estando logado como `DENTIST` ou `ADMIN`, localize a área de upload de Anamnese.
+3. Tente enviar um arquivo `.txt` ou `.png`.
+4. **Resultado esperado:** O sistema exibe um erro informando que apenas arquivos PDF são aceitos.
+5. Selecione um arquivo PDF válido de anamnese e clique em "Enviar Anamnese".
+6. **Resultado esperado:** O arquivo é carregado, a lista de histórico de anamneses é atualizada exibindo o novo arquivo com o badge de status **"Atual (Ativa)"** e o nome do dentista responsável pelo upload.
+7. Faça o upload de um segundo PDF de anamnese para o mesmo paciente.
+8. **Resultado esperado:** O segundo PDF torna-se o **"Atual (Ativa)"**, e o primeiro é mantido na listagem com o status **"Histórico (Inativo)"**.
+
+### Cenário 18: Restrição de Perfil de Recepcionista na Anamnese (UC_005 - RBAC)
+1. Logue com uma conta de papel `RECEPTIONIST`.
+2. Acesse a rota de detalhes de um paciente e selecione a aba **Anamnese**.
+3. **Resultado esperado:** A área de upload de anamnese/substituição de arquivo deve estar totalmente oculta ou desabilitada. O histórico de anamneses deve exibir apenas o botão de baixar/visualizar as anamneses já existentes.
+4. Se o usuário recepcionista tentar fazer uma requisição POST direta de upload de anamnese para a API do backend, a requisição deve ser bloqueada retornando erro `403 Forbidden`.
+
+### Cenário 19: Anexar e Gerenciar Documentos/Exames (UC_006)
+1. Na tela de detalhes do paciente, selecione a aba **Documentos**.
+2. Clique em "Anexar Novo Documento".
+3. O modal de envio deve abrir. Selecione um arquivo JPG ou PDF de exames e selecione a categoria correspondente (ex: `RADIOGRAFIA`). Digite uma descrição (ex: "Radiografia panorâmica - pré-tratamento").
+4. Clique em "Salvar".
+5. **Resultado esperado:** O documento é listado na tabela de documentos anexados com a categoria correspondente, descrição e data de upload.
+6. Clique no botão de download na linha do documento inserido.
+7. **Resultado esperado:** O download do arquivo original inicia.
+8. Clique no botão de excluir (ícone de lixeira) do documento.
+9. **Resultado esperado:** Após confirmação no modal, o documento é removido da lista e o arquivo físico é deletado do servidor.
+
 

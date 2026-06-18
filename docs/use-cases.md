@@ -343,13 +343,15 @@ Retorna ao passo 11 do fluxo principal.
 Fim da variante.
 
 **2) Variante "inserir"**
-2.1) Usuário solicita a criação de um novo paciente.
-2.2) Sistema apresenta formulário de cadastro (nome*, e-mail, telefone, CPF, data de nascimento).
-2.3) Usuário preenche os dados obrigatórios e opcionais, e confirma.
+2.1) Usuário solicita a criação de um novo paciente (através de um Modal na tela de listagem).
+2.2) Sistema apresenta formulário de cadastro contendo dados pessoais (nome*, e-mail, telefone, CPF, data de nascimento) e dados de endereço (CEP, logradouro, número, complemento, bairro, cidade, estado).
+2.3) Usuário preenche os dados obrigatórios e opcionais.
+2.3a) Ao preencher o campo de CEP com 8 dígitos, o sistema realiza uma consulta assíncrona ao serviço OpenCEP e preenche automaticamente os campos de Logradouro, Bairro, Cidade e Estado. O usuário insere apenas o Número e o Complemento.
+2.3b) Usuário confirma o cadastro.
 2.4) Sistema valida os dados (formato de CPF, e-mail, etc.).
 2.5) Sistema verifica que não existe paciente ativo com o mesmo CPF na clínica.
-2.6) Sistema persiste o paciente vinculado à clínica do usuário.
-2.7) Sistema apresenta mensagem "Paciente cadastrado com sucesso."
+2.6) Sistema persiste o paciente com endereço completo e vinculado à clínica do usuário.
+2.7) Sistema apresenta mensagem "Paciente cadastrado com sucesso." e fecha o modal.
 
 Fim da variante.
 
