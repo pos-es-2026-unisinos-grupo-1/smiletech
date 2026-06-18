@@ -9,6 +9,9 @@ async function main() {
   // Limpar dados antigos
   await prisma.loginAttempt.deleteMany({});
   await prisma.passwordRecoveryToken.deleteMany({});
+  await prisma.document.deleteMany({});
+  await prisma.anamnese.deleteMany({});
+  await prisma.patient.deleteMany({});
   await prisma.user.deleteMany({});
   await prisma.clinic.deleteMany({});
 
@@ -78,6 +81,145 @@ async function main() {
     },
   });
   console.log(`Usuário INATIVO criado: ${inactiveUser.email}`);
+
+  // 6. Criar Clientes/Pacientes de Teste
+  console.log('Criando pacientes de teste...');
+
+  // Paciente 1: Completo com endereço, anamnese histórica e ativa, e documentos
+  const patient1 = await prisma.patient.create({
+    data: {
+      name: 'Carlos Alberto Silva',
+      email: 'carlos.alberto@gmail.com',
+      phone: '51988888888',
+      cpf: '12345678909',
+      birthDate: new Date('1985-05-14'),
+      cep: '90010000',
+      street: 'Rua dos Andradas',
+      number: '1234',
+      complement: 'Apto 502',
+      neighborhood: 'Centro Histórico',
+      city: 'Porto Alegre',
+      state: 'RS',
+      clinicId: clinic.id,
+      active: true,
+    },
+  });
+
+  // Anamnese antiga (Histórica)
+  await prisma.anamnese.create({
+    data: {
+      patientId: patient1.id,
+      fileUrl: 'anamnese/carlos-anamnese-v1.pdf',
+      fileName: 'Ficha Anamnese Carlos v1.pdf',
+      uploadedById: dentistUser.id,
+      active: false,
+      createdAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), // 30 dias atrás
+    },
+  });
+
+  // Anamnese nova (Ativa)
+  await prisma.anamnese.create({
+    data: {
+      patientId: patient1.id,
+      fileUrl: 'anamnese/carlos-anamnese-v2.pdf',
+      fileName: 'Ficha Anamnese Carlos Atual.pdf',
+      uploadedById: dentistUser.id,
+      active: true,
+      createdAt: new Date(),
+    },
+  });
+
+  // Documentos de exames do Carlos
+  await prisma.document.create({
+    data: {
+      patientId: patient1.id,
+      fileUrl: 'documents/carlos-panoramica.jpg',
+      fileName: 'Radiografia Panoramica.jpg',
+      fileType: 'RADIOGRAFIA',
+      description: 'Radiografia panorâmica da arcada dentária completa',
+      uploadedById: dentistUser.id,
+      createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000),
+    },
+  });
+
+  await prisma.document.create({
+    data: {
+      patientId: patient1.id,
+      fileUrl: 'documents/carlos-exame-sangue.pdf',
+      fileName: 'Exame de Sangue Coagulograma.pdf',
+      fileType: 'EXAME',
+      description: 'Exame de coagulação pré-cirurgia de implante',
+      uploadedById: dentistUser.id,
+      createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000),
+    },
+  });
+
+  // Paciente 2: Maria Santos, cadastrada com endereço simplificado e CPF
+  const patient2 = await prisma.patient.create({
+    data: {
+      name: 'Maria Eduarda Santos',
+      email: 'maria.santos@yahoo.com.br',
+      phone: '51977777777',
+      cpf: '11122233396',
+      birthDate: new Date('1992-10-22'),
+      cep: '01001000',
+      street: 'Praça da Sé',
+      number: '100',
+      complement: 'Sala 4B',
+      neighborhood: 'Sé',
+      city: 'São Paulo',
+      state: 'SP',
+      clinicId: clinic.id,
+      active: true,
+    },
+  });
+
+  // Anamnese da Maria (Ativa)
+  await prisma.anamnese.create({
+    data: {
+      patientId: patient2.id,
+      fileUrl: 'anamnese/maria-anamnese.pdf',
+      fileName: 'Ficha Anamnese Maria.pdf',
+      uploadedById: adminUser.id,
+      active: true,
+    },
+  });
+
+  // Paciente 3: João Souza, sem CPF ou e-mail, apenas telefone e endereço parcial (exemplo de cadastro simplificado)
+  const patient3 = await prisma.patient.create({
+    data: {
+      name: 'João Pedro Souza',
+      phone: '51966665555',
+      birthDate: new Date('1978-01-30'),
+      cep: '93022718',
+      street: 'Avenida Unisinos',
+      number: '950',
+      neighborhood: 'Cristo Rei',
+      city: 'São Leopoldo',
+      state: 'RS',
+      clinicId: clinic.id,
+      active: true,
+    },
+  });
+
+  // Paciente 4: Inativo (Soft deleted)
+  const patient4 = await prisma.patient.create({
+    data: {
+      name: 'Mauricio Antigo Inativo',
+      email: 'mauricio.inativo@gmail.com',
+      phone: '51955554444',
+      cpf: '44455566619',
+      birthDate: new Date('1965-08-08'),
+      clinicId: clinic.id,
+      active: false,
+    },
+  });
+
+  console.log(`Pacientes criados:`);
+  console.log(`- ${patient1.name} (Ativo, Anamneses e Docs)`);
+  console.log(`- ${patient2.name} (Ativo, Anamnese)`);
+  console.log(`- ${patient3.name} (Ativo, Endereço parcial)`);
+  console.log(`- ${patient4.name} (Inativo)`);
 
   console.log('Seed finalizado com sucesso!');
 }
