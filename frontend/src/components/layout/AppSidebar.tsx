@@ -3,8 +3,6 @@ import { useLocation, useRouter } from '@tanstack/react-router';
 import {
   LayoutDashboard,
   Users,
-  List,
-  UserPlus,
   Calendar,
   DollarSign,
   Settings,
@@ -44,14 +42,7 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile, user }: AppSi
 
   const menuItems: MenuItem[] = [
     { label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
-    {
-      label: 'Pacientes',
-      icon: Users,
-      children: [
-        { label: 'Listar Todos', icon: List, path: '/patients' },
-        { label: 'Novo Paciente', icon: UserPlus, path: '/patients', search: { create: 'true' } },
-      ],
-    },
+    { label: 'Pacientes', icon: Users, path: '/patients' },
     {
       label: 'Agenda',
       icon: Calendar,
