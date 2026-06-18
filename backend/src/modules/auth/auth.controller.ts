@@ -1,5 +1,25 @@
-import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
+import { Request } from 'express';
 import { AuthService } from './auth.service';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
+
+interface RequestWithUser extends Request {
+  user?: {
+    userId: string;
+    email: string;
+    role: string;
+    clinicId: string;
+    name: string;
+  };
+}
 
 @Controller('auth')
 export class AuthController {
@@ -29,5 +49,16 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   resetPassword(@Body() body: Record<string, string>) {
     return this.authService.resetPassword(body);
+  }
+
+  @Post('switch-clinic')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  switchClinic(
+    @Req() req: RequestWithUser,
+    @Body('clinicId') clinicId: string,
+  ) {
+    const userId = req.user?.userId ?? '';
+    return this.authService.switchClinic(userId, clinicId);
   }
 }

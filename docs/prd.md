@@ -26,13 +26,14 @@ Este documento descreve os requisitos funcionais, regras de negócio e o roteiro
   * A redefinição de senha exige que a nova senha possua no mínimo 8 caracteres, contendo pelo menos uma letra e um número (FE_02).
 
 ### UC_024 – Gerenciar Usuários
-* **Objetivo:** Permitir ao Administrador da clínica gerenciar de forma completa (listar, criar, atualizar e ativar/desativar) as contas dos usuários pertencentes à sua clínica.
+* **Objetivo:** Permitir ao Administrador da clínica gerenciar de forma completa (listar, criar, atualizar e ativar/desativar) as contas dos usuários pertencentes à sua clínica ou sob sua alçada administrativa.
 * **Regras:**
-  * **RG_01 (Isolamento Multi-tenant):** Toda operação de listagem, criação, edição e desativação é obrigatoriamente filtrada e isolada pelo `clinicId` do Administrador logado.
+  * **RG_01 (Isolamento Multi-tenant e Múltiplas Clínicas):** Toda operação de listagem de usuários exibe os usuários vinculados à clínica ativa no momento. Os administradores podem associar os usuários a uma ou mais clínicas ativas.
   * **RG_02 (Perfil Inativo na Criação):** Novos usuários criados iniciam obrigatoriamente com o status `active = false` (pendente).
   * **RG_03 (E-mail de Boas-vindas):** O cadastro de um usuário gera uma senha temporária segura, cria um token de ativação na tabela `PasswordRecoveryToken` válido por 24 horas e dispara um e-mail de boas-vindas com o link de ativação.
   * **RG_04 (Bloqueio de Auto-desativação):** O Administrador logado não pode desativar seu próprio cadastro (`currentUserId !== id`), prevenindo a perda total de acesso (lockout) da clínica.
-  * **RG_05 (Permissão de Edição):** Usuários comuns (Dentistas/Recepcionistas) só podem alterar seu próprio nome. O cargo (`role`) e o status ativo de qualquer usuário só podem ser modificados por Administradores.
+  * **RG_05 (Permissão de Edição):** Usuários comuns (Dentistas/Recepcionistas) só podem alterar seu próprio nome. O cargo (`role`), o status ativo e as clínicas associadas de qualquer usuário só podem ser modificados por Administradores.
+  * **RG_06 (Associação Obrigatória de Clínicas):** Todo usuário novo ou atualizado deve obrigatoriamente estar associado a pelo menos uma clínica ativa no sistema.
 
 ---
 
@@ -91,9 +92,9 @@ Para validar a correta implementação visual e lógica no navegador, utilize o 
 
 ### Cenário 9: Criação de Usuário (UC_024 - Variante "inserir")
 1. Na tela de Gestão de Usuários, clique em "Novo Usuário".
-2. Preencha o formulário informando Nome, E-mail (não utilizado) e selecione a Função (Dentista, Recepcionista ou Administrador).
+2. Preencha o formulário informando Nome, E-mail (não utilizado), selecione a Função (Dentista, Recepcionista ou Administrador) e selecione uma ou mais Clínicas ativas às quais o usuário será associado.
 3. Clique em "Criar Usuário".
-4. **Resultado esperado:** O usuário é inserido no banco com status `active = false` e a tabela atualiza adicionando o novo registro. Um aviso de sucesso informa que o e-mail com as instruções de definição de senha foi disparado.
+4. **Resultado esperado:** O usuário é inserido no banco com status `active = false` vinculado às clínicas selecionadas, e a tabela atualiza adicionando o novo registro. Um aviso de sucesso informa que o e-mail com as instruções de definição de senha foi disparado.
 
 ### Cenário 10: Recebimento do Convite e Ativação do Novo Usuário
 1. Acesse o painel de visualização de e-mails locais do Mailpit em `http://localhost:8025`.
@@ -104,9 +105,9 @@ Para validar a correta implementação visual e lógica no navegador, utilize o 
 
 ### Cenário 11: Edição de Usuário (UC_024 - Variante "alterar")
 1. Na lista de usuários, clique no botão de edição (ícone de lápis) correspondente a um dos membros.
-2. Modifique o Nome ou mude sua Função. Observe que o campo E-mail está desabilitado para edição.
+2. Modifique o Nome, altere sua Função ou modifique a associação de suas Clínicas (adicionando ou removendo de clínicas). Observe que o campo E-mail está desabilitado para edição.
 3. Confirme as alterações.
-4. **Resultado esperado:** Os dados atualizados aparecem instantaneamente na listagem. Se você modificou a função, o badge com o papel do usuário exibe a nova cor e descrição correspondentes.
+4. **Resultado esperado:** Os dados atualizados aparecem instantaneamente na listagem. Se você modificou a função ou os acessos de clínica, as atualizações são aplicadas imediatamente.
 
 ### Cenário 12: Prevenção de Auto-desativação (UC_024 - Variante "desativar" / FE_02)
 1. Na listagem de usuários, identifique a linha correspondente ao usuário administrador logado (marcado com a tag `(Você)`).
@@ -200,5 +201,47 @@ Este módulo trata do ciclo de vida dos dados cadastrais dos pacientes, do uploa
 7. **Resultado esperado:** O download do arquivo original inicia.
 8. Clique no botão de excluir (ícone de lixeira) do documento.
 9. **Resultado esperado:** Após confirmação no modal, o documento é removido da lista e o arquivo físico é deletado do servidor.
+
+
+## 5. Gestão Multi-Clínicas e Controle de Acesso Hierárquico
+
+Este módulo estende a arquitetura multi-tenant para permitir que usuários pertençam a múltiplas clínicas, alternem de contexto de clínica ativa, e que administradores gerenciem todas as unidades sob sua hierarquia de criação.
+
+### UC_026 – Gerenciar Clínicas
+* **Objetivo:** Permitir que administradores gerenciem (listar, criar, atualizar, ativar/desativar) todas as clínicas sob seu escopo de acesso hierárquico.
+* **Regras de Negócio:**
+  - **RG_01 (Mínimo de Clínica Ativa):** O sistema deve manter sempre pelo menos uma clínica ativa. A tentativa de desativação da última clínica ativa deve ser bloqueada.
+  - **RG_02 (CNPJ Inalterável):** Uma clínica cadastrada não pode ter seu CNPJ modificado. A alteração de CNPJ exige a inativação da clínica e o cadastro de uma nova unidade.
+  - **RG_03 (Controle de Acesso Hierárquico):** Um administrador logado tem permissão para visualizar e gerenciar:
+    1. Clínicas nas quais ele é empossado como membro.
+    2. Clínicas que ele próprio criou.
+    3. Clínicas criadas por outros administradores criados por ele (recursivamente).
+  - **RG_04 (Associação Obrigatória na Criação de Usuário):** Todo usuário novo ou atualizado deve obrigatoriamente estar associado a pelo menos uma clínica ativa.
+
+### UC_027 – Alternar Contexto de Clínica
+* **Objetivo:** Permitir que usuários associados a múltiplas clínicas alternem de contexto de trabalho em tempo de execução.
+* **Regras de Negócio:**
+  - **RG_01 (Token Stateless):** A troca de contexto é realizada através do endpoint `/auth/switch-clinic`. O servidor emite um novo token JWT com a `clinicId` correspondente ao novo tenant, isolando os dados de forma transparente.
+  - **RG_02 (Verificação de Acesso):** O backend valida se o usuário possui direito de acesso à clínica antes de emitir o novo JWT.
+
+---
+
+## 6. Roteiro de Testes de Aceitação - Multi-Clínicas
+
+### Cenário 20: Alternância de Clínica Ativa (Switch Clinic - UC_027)
+1. Efetue login com uma conta que esteja associada a mais de uma clínica (ex: `admin@smiletech.com`).
+2. O cabeçalho da página (`AppHeader`) deve exibir um dropdown com as opções das clínicas acessíveis.
+3. Alterne o dropdown de "Clínica SmileTech Central" para "Clínica SmileTech Filial".
+4. **Resultado esperado:** O sistema executa o switch de clínica no backend, atualiza o token de sessão local no navegador e recarrega a página automaticamente. Ao carregar, todas as consultas (como a tabela de pacientes) passam a filtrar as informações exclusivas da "Clínica SmileTech Filial" (exibindo apenas o paciente "Juliana Ferreira").
+
+### Cenário 21: Painel de Clínicas (Gerenciamento Global - UC_026)
+1. Logado como Administrador, acesse o menu de configurações lateral e clique em "Clínicas".
+2. **Resultado esperado:** A tela carrega a listagem de todas as clínicas sob o escopo hierárquico do administrador (Nome, CNPJ formatado, Contatos, Endereço e Status).
+3. Clique em "Nova Clínica" e preencha Razão Social, CNPJ (válido), Telefone, E-mail e Endereço. Clique em "Criar".
+4. **Resultado esperado:** A nova clínica é cadastrada, aparece na listagem e fica disponível para associação com novos usuários.
+5. Tente editar a clínica criada. Verifique que o campo CNPJ está desabilitado para edição (CNPJ inalterável).
+6. Tente desativar a única clínica ativa restante no sistema (se houver apenas uma).
+7. **Resultado esperado:** O sistema exibe uma mensagem de erro e bloqueia a ação, mantendo a regra de que sempre deve haver no mínimo uma clínica ativa.
+
 
 

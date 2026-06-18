@@ -23,9 +23,23 @@ async function main() {
       phone: '51999999999',
       email: 'central@smiletech.com',
       address: 'Av. Unisinos, 950 - São Leopoldo, RS',
+      active: true,
     },
   });
   console.log(`Clínica criada: ${clinic.name} (${clinic.id})`);
+
+  // Criar Segunda Clínica (Filial)
+  const clinic2 = await prisma.clinic.create({
+    data: {
+      name: 'Clínica SmileTech Filial',
+      cnpj: '98765432000188',
+      phone: '51988888888',
+      email: 'filial@smiletech.com',
+      address: 'Av. Ipiranga, 6681 - Porto Alegre, RS',
+      active: true,
+    },
+  });
+  console.log(`Clínica criada: ${clinic2.name} (${clinic2.id})`);
 
   // Senhas hashadas
   const defaultPasswordHash = hashPassword('Senha123');
@@ -37,11 +51,23 @@ async function main() {
       name: 'Admin SmileTech',
       passwordHash: defaultPasswordHash,
       role: 'ADMIN',
-      clinicId: clinic.id,
+      clinics: {
+        connect: [{ id: clinic.id }, { id: clinic2.id }]
+      },
       active: true,
     },
   });
   console.log(`Usuário ADMIN criado: ${adminUser.email}`);
+
+  // Vincular as clínicas como criadas pelo adminUser
+  await prisma.clinic.update({
+    where: { id: clinic.id },
+    data: { createdById: adminUser.id },
+  });
+  await prisma.clinic.update({
+    where: { id: clinic2.id },
+    data: { createdById: adminUser.id },
+  });
 
   // 3. Criar Usuário Dentista (Ativo)
   const dentistUser = await prisma.user.create({
@@ -50,7 +76,10 @@ async function main() {
       name: 'Dr. Cassio Fiuza',
       passwordHash: defaultPasswordHash,
       role: 'DENTIST',
-      clinicId: clinic.id,
+      clinics: {
+        connect: { id: clinic.id }
+      },
+      createdById: adminUser.id,
       active: true,
     },
   });
@@ -63,7 +92,10 @@ async function main() {
       name: 'Ana Recepcionista',
       passwordHash: defaultPasswordHash,
       role: 'RECEPTIONIST',
-      clinicId: clinic.id,
+      clinics: {
+        connect: { id: clinic.id }
+      },
+      createdById: adminUser.id,
       active: true,
     },
   });
@@ -76,7 +108,10 @@ async function main() {
       name: 'Usuário Desativado',
       passwordHash: defaultPasswordHash,
       role: 'RECEPTIONIST',
-      clinicId: clinic.id,
+      clinics: {
+        connect: { id: clinic.id }
+      },
+      createdById: adminUser.id,
       active: false,
     },
   });
@@ -215,11 +250,25 @@ async function main() {
     },
   });
 
+  // Paciente 5: Pertence à clínica filial para testar o isolamento e troca de contexto
+  const patient5 = await prisma.patient.create({
+    data: {
+      name: 'Juliana Ferreira',
+      email: 'juliana.ferreira@outlook.com',
+      phone: '51955551111',
+      cpf: '55566677700',
+      birthDate: new Date('1990-03-12'),
+      clinicId: clinic2.id,
+      active: true,
+    },
+  });
+
   console.log(`Pacientes criados:`);
   console.log(`- ${patient1.name} (Ativo, Anamneses e Docs)`);
   console.log(`- ${patient2.name} (Ativo, Anamnese)`);
   console.log(`- ${patient3.name} (Ativo, Endereço parcial)`);
   console.log(`- ${patient4.name} (Inativo)`);
+  console.log(`- ${patient5.name} (Ativo na Filial)`);
 
   console.log('Seed finalizado com sucesso!');
 }

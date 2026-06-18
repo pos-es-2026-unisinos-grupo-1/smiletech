@@ -3,6 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AuthService } from './auth.service';
 
 interface JwtPayload {
   sub: string; // userId
@@ -16,6 +17,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   constructor(
     configService: ConfigService,
     private readonly prisma: PrismaService,
+    private readonly authService: AuthService,
   ) {
     const secret =
       configService.get<string>('JWT_SECRET') ||
@@ -31,7 +33,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   }
 
   async validate(payload: JwtPayload) {
-    if (!payload || !payload.sub) {
+    if (!payload || !payload.sub || !payload.clinicId) {
       throw new UnauthorizedException('Token inválido');
     }
 
@@ -54,11 +56,23 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       throw new UnauthorizedException('Conta temporariamente bloqueada.');
     }
 
+    // Validar se o usuário tem acesso à clínica especificada no payload do token
+    const hasAccess = await this.authService.hasAccessToClinic(
+      user.id,
+      user.role,
+      payload.clinicId,
+    );
+    if (!hasAccess) {
+      throw new UnauthorizedException(
+        'Acesso negado para a clínica especificada.',
+      );
+    }
+
     return {
       userId: user.id,
       email: user.email,
       role: user.role,
-      clinicId: user.clinicId,
+      clinicId: payload.clinicId,
       name: user.name,
     };
   }

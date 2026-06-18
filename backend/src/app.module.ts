@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
@@ -7,6 +8,8 @@ import { AuthModule } from './modules/auth/auth.module';
 import { MailModule } from './modules/mail/mail.module';
 import { UsersModule } from './modules/users/users.module';
 import { PatientsModule } from './modules/patients/patients.module';
+import { ClinicsModule } from './modules/clinics/clinics.module';
+import { ClinicActiveGuard } from './common/guards/clinic-active.guard';
 
 @Module({
   imports: [
@@ -18,8 +21,15 @@ import { PatientsModule } from './modules/patients/patients.module';
     MailModule,
     UsersModule,
     PatientsModule,
+    ClinicsModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: ClinicActiveGuard,
+    },
+  ],
 })
 export class AppModule {}

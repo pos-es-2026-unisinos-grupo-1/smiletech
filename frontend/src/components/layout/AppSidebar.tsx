@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Stethoscope,
   X,
+  Building,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -54,8 +55,13 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile, user }: AppSi
       label: 'Configurações',
       icon: Settings,
       children: [
-        { label: 'Geral', icon: Settings, path: '/settings' },
-        ...(role === 'ADMIN' ? [{ label: 'Usuários', icon: Users, path: '/settings/users' }] : []),
+        { label: 'Geral', icon: Settings, path: '/settings/general' },
+        ...(role === 'ADMIN'
+          ? [
+              { label: 'Usuários', icon: Users, path: '/settings/users' },
+              { label: 'Clínicas', icon: Building, path: '/settings/clinics' },
+            ]
+          : []),
       ],
     },
   ];

@@ -9,32 +9,38 @@ datasource db {
 }
 
 model Clinic {
-  id        String    @id @default(uuid())
-  name      String
-  cnpj      String?   @unique
-  phone     String?
-  email     String?
-  address   String?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  users     User[]
-  patients  Patient[]
+  id          String    @id @default(uuid())
+  name        String
+  cnpj        String?   @unique
+  phone       String?
+  email       String?
+  address     String?
+  active      Boolean   @default(true)
+  createdById String?
+  createdBy   User?     @relation("ClinicCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  users       User[]    @relation("ClinicToUser")
+  patients    Patient[]
 }
 
 model User {
-  id           String    @id @default(uuid())
-  email        String    @unique
-  passwordHash String    // Hash da senha gerado com crypto PBKDF2
-  name         String
-  role         String    // "ADMIN" | "DENTIST" | "RECEPTIONIST"
-  active       Boolean   @default(true)
-  blockedUntil DateTime? // Bloqueio temporário por excesso de tentativas falhas
-  clinicId     String
-  clinic       Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  anamneses    Anamnese[]
-  documents    Document[]
+  id             String    @id @default(uuid())
+  email          String    @unique
+  passwordHash   String    // Hash da senha gerado com crypto PBKDF2
+  name           String
+  role           String    // "ADMIN" | "DENTIST" | "RECEPTIONIST"
+  active         Boolean   @default(true)
+  blockedUntil   DateTime? // Bloqueio temporário por excesso de tentativas falhas
+  createdById    String?
+  createdBy      User?     @relation("UserCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers   User[]    @relation("UserCreator")
+  createdClinics Clinic[]  @relation("ClinicCreator")
+  clinics        Clinic[]  @relation("ClinicToUser")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  anamneses      Anamnese[]
+  documents      Document[]
 }
 
 model LoginAttempt {
