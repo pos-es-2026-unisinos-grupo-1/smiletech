@@ -9,30 +9,38 @@ datasource db {
 }
 
 model Clinic {
-  id        String    @id @default(uuid())
-  name      String
-  cnpj      String?   @unique
-  phone     String?
-  email     String?
-  address   String?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  users     User[]
-  patients  Patient[]
+  id          String    @id @default(uuid())
+  name        String
+  cnpj        String?   @unique
+  phone       String?
+  email       String?
+  address     String?
+  active      Boolean   @default(true)
+  createdById String?
+  createdBy   User?     @relation("ClinicCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  users       User[]    @relation("ClinicToUser")
+  patients    Patient[]
 }
 
 model User {
-  id           String    @id @default(uuid())
-  email        String    @unique
-  passwordHash String    // Hash da senha gerado com crypto PBKDF2
-  name         String
-  role         String    // "ADMIN" | "DENTIST" | "RECEPTIONIST"
-  active       Boolean   @default(true)
-  blockedUntil DateTime? // Bloqueio temporário por excesso de tentativas falhas
-  clinicId     String
-  clinic       Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id             String    @id @default(uuid())
+  email          String    @unique
+  passwordHash   String    // Hash da senha gerado com crypto PBKDF2
+  name           String
+  role           String    // "ADMIN" | "DENTIST" | "RECEPTIONIST"
+  active         Boolean   @default(true)
+  blockedUntil   DateTime? // Bloqueio temporário por excesso de tentativas falhas
+  createdById    String?
+  createdBy      User?     @relation("UserCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers   User[]    @relation("UserCreator")
+  createdClinics Clinic[]  @relation("ClinicCreator")
+  clinics        Clinic[]  @relation("ClinicToUser")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  anamneses      Anamnese[]
+  documents      Document[]
 }
 
 model LoginAttempt {
@@ -53,15 +61,52 @@ model PasswordRecoveryToken {
 }
 
 model Patient {
-  id        String    @id @default(uuid())
-  name      String
-  email     String?
-  phone     String?
-  cpf       String?
-  birthDate DateTime?
-  active    Boolean   @default(true)
-  clinicId  String
-  clinic    Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id           String     @id @default(uuid())
+  name         String
+  email        String?
+  phone        String?
+  cpf          String?
+  birthDate    DateTime?
+  active       Boolean    @default(true)
+  cep          String?
+  street       String?
+  number       String?
+  complement   String?
+  neighborhood String?
+  city         String?
+  state        String?
+  clinicId     String
+  clinic       Clinic     @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  anamneses    Anamnese[]
+  documents    Document[]
 }
+
+model Anamnese {
+  id           String   @id @default(uuid())
+  patientId    String
+  patient      Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  fileUrl      String
+  fileName     String
+  uploadedById String
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id])
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Document {
+  id           String   @id @default(uuid())
+  patientId    String
+  patient      Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  fileUrl      String
+  fileName     String
+  fileType     String   // "EXAME" | "RADIOGRAFIA" | "DOCUMENTO_PESSOAL" | "OUTRO"
+  description  String?
+  uploadedById String
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+

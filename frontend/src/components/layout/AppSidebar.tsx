@@ -3,14 +3,13 @@ import { useLocation, useRouter } from '@tanstack/react-router';
 import {
   LayoutDashboard,
   Users,
-  List,
-  UserPlus,
   Calendar,
   DollarSign,
   Settings,
   ChevronDown,
   Stethoscope,
   X,
+  Building,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -18,6 +17,7 @@ interface MenuItem {
   label: string;
   icon: LucideIcon;
   path?: string;
+  search?: Record<string, unknown>;
   children?: MenuItem[];
   badge?: { text: string; variant: 'info' | 'danger' | 'warning' | 'success' };
 }
@@ -43,14 +43,7 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile, user }: AppSi
 
   const menuItems: MenuItem[] = [
     { label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
-    {
-      label: 'Pacientes',
-      icon: Users,
-      children: [
-        { label: 'Listar Todos', icon: List, path: '/patients' },
-        { label: 'Novo Paciente', icon: UserPlus, path: '/patients/new' },
-      ],
-    },
+    { label: 'Pacientes', icon: Users, path: '/patients' },
     {
       label: 'Agenda',
       icon: Calendar,
@@ -62,8 +55,13 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile, user }: AppSi
       label: 'Configurações',
       icon: Settings,
       children: [
-        { label: 'Geral', icon: Settings, path: '/settings' },
-        ...(role === 'ADMIN' ? [{ label: 'Usuários', icon: Users, path: '/settings/users' }] : []),
+        { label: 'Geral', icon: Settings, path: '/settings/general' },
+        ...(role === 'ADMIN'
+          ? [
+              { label: 'Usuários', icon: Users, path: '/settings/users' },
+              { label: 'Clínicas', icon: Building, path: '/settings/clinics' },
+            ]
+          : []),
       ],
     },
   ];
@@ -166,7 +164,7 @@ function SidebarItem({ item, collapsed, currentPath, depth = 0, onNavigate }: Si
     if (hasChildren) {
       setOpen((prev) => !prev);
     } else if (item.path) {
-      router.navigate({ to: item.path });
+      router.navigate({ to: item.path, search: item.search });
       onNavigate();
     }
   };

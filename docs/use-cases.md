@@ -43,6 +43,8 @@
     - [UC_023 – Gerar Relatório Financeiro](#uc_023--gerar-relatório-financeiro)
     - [UC_024 – «L-CRUD» Gerenciar Usuários](#uc_024--l-crud-gerenciar-usuários)
     - [UC_025 – Configurar Permissões (RBAC)](#uc_025--configurar-permissões-rbac)
+    - [UC_026 – «L-CRUD» Gerenciar Clínicas](#uc_026--l-crud-gerenciar-clínicas)
+    - [UC_027 – Alternar Contexto de Clínica](#uc_027--alternar-contexto-de-clínica)
 
 ---
 
@@ -343,13 +345,15 @@ Retorna ao passo 11 do fluxo principal.
 Fim da variante.
 
 **2) Variante "inserir"**
-2.1) Usuário solicita a criação de um novo paciente.
-2.2) Sistema apresenta formulário de cadastro (nome*, e-mail, telefone, CPF, data de nascimento).
-2.3) Usuário preenche os dados obrigatórios e opcionais, e confirma.
+2.1) Usuário solicita a criação de um novo paciente (através de um Modal na tela de listagem).
+2.2) Sistema apresenta formulário de cadastro contendo dados pessoais (nome*, e-mail, telefone, CPF, data de nascimento) e dados de endereço (CEP, logradouro, número, complemento, bairro, cidade, estado).
+2.3) Usuário preenche os dados obrigatórios e opcionais.
+2.3a) Ao preencher o campo de CEP com 8 dígitos, o sistema realiza uma consulta assíncrona ao serviço OpenCEP e preenche automaticamente os campos de Logradouro, Bairro, Cidade e Estado. O usuário insere apenas o Número e o Complemento.
+2.3b) Usuário confirma o cadastro.
 2.4) Sistema valida os dados (formato de CPF, e-mail, etc.).
 2.5) Sistema verifica que não existe paciente ativo com o mesmo CPF na clínica.
-2.6) Sistema persiste o paciente vinculado à clínica do usuário.
-2.7) Sistema apresenta mensagem "Paciente cadastrado com sucesso."
+2.6) Sistema persiste o paciente com endereço completo e vinculado à clínica do usuário.
+2.7) Sistema apresenta mensagem "Paciente cadastrado com sucesso." e fecha o modal.
 
 Fim da variante.
 
@@ -1267,11 +1271,11 @@ Fim da variante.
 
 **2) Variante "inserir"**
 2.1) Administrador solicita a criação de um novo usuário.
-2.2) Sistema apresenta formulário (nome, e-mail, papel: ADMIN / DENTIST / RECEPTIONIST).
-2.3) Administrador preenche os dados e confirma.
+2.2) Sistema apresenta formulário (nome, e-mail, papel: ADMIN / DENTIST / RECEPTIONIST e lista de clínicas ativas).
+2.3) Administrador preenche os dados, seleciona uma ou mais clínicas ativas e confirma.
 2.4) Sistema verifica que o e-mail não está em uso por outro usuário.
 2.5) Sistema cria o usuário no Supabase Auth.
-2.6) Sistema cria o registro correspondente no banco de dados local vinculado à clínica.
+2.6) Sistema cria o registro correspondente no banco de dados local associado às clínicas selecionadas.
 2.7) Sistema envia e-mail de boas-vindas ao novo usuário com link para definir sua senha.
 2.8) Sistema apresenta mensagem "Usuário criado com sucesso. Um e-mail foi enviado para definição de senha."
 
@@ -1279,9 +1283,9 @@ Fim da variante.
 
 **3) Variante "alterar"**
 3.1) Administrador seleciona um usuário da lista.
-3.2) Sistema exibe os dados em modo de edição (nome, papel).
-3.3) Administrador altera os dados desejados e confirma.
-3.4) Sistema atualiza o registro do usuário.
+3.2) Sistema exibe os dados em modo de edição (nome, papel, clínicas associadas).
+3.3) Administrador altera os dados desejados, modifica a associação de clínicas (garantindo pelo menos uma clínica ativa selecionada) e confirma.
+3.4) Sistema atualiza o registro do usuário e suas associações de clínicas.
 3.5) Sistema apresenta mensagem "Usuário atualizado."
 
 Fim da variante.
@@ -1308,6 +1312,10 @@ Retorna ao passo 2.2 da variante "inserir".
 **FE_02 – Tentativa de autodesativação (Inicia no passo 4.3)**
 4.3.a.1) Sistema verifica que o Administrador está tentando desativar sua própria conta.
 4.3.a.2) Sistema apresenta mensagem "Não é possível desativar sua própria conta."
+
+**FE_03 – Salvar sem clínica selecionada (Inicia no passo 2.3 ou 3.3)**
+2.3.a.1) / 3.3.a.1) Sistema verifica que nenhuma clínica ativa foi selecionada para o usuário.
+2.3.a.2) / 3.3.a.2) Sistema impede a ação e apresenta mensagem "O usuário deve estar associado a pelo menos uma clínica ativa."
 
 Fim do caso de uso.
 
@@ -1344,6 +1352,69 @@ Retorna ao passo 3 do fluxo principal.
 
 ---
 
+### UC_026 – «L-CRUD» Gerenciar Clínicas
+
+| Campo | Descrição |
+|---|---|
+| **Atores** | Administrador |
+| **Pré-condições** | Usuário autenticado como Administrador. |
+| **Pós-condições** | Clínica é listada, criada, atualizada ou inativada logicamente. |
+
+#### Fluxo Principal
+
+1. Administrador acessa a tela de Gestão de Clínicas.
+2. Sistema apresenta a lista de clínicas sob seu escopo hierárquico.
+3. Administrador seleciona uma ação:
+   - **Variante A (listar):** O sistema atualiza a listagem exibindo dados de Razão Social, CNPJ, Contatos, Endereço e Status.
+   - **Variante B (inserir):** Administrador fornece Razão Social, CNPJ (único), Telefone, E-mail, Endereço e confirma. Sistema cria a clínica com status ativo e associa o criador.
+   - **Variante C (alterar):** Administrador seleciona a clínica, atualiza os dados permitidos (Razão Social, Contatos, Endereço) e confirma.
+   - **Variante D (inativar/ativar):** Administrador seleciona desativar/ativar. Sistema atualiza o status ativo logicamente.
+
+Fim do caso de uso.
+
+#### Fluxos de Exceção
+
+**FE_01 – CNPJ Duplicado Ativo (Inicia no passo 3, Variante B)**
+3.b.1) Sistema verifica que já existe clínica cadastrada e ativa com o mesmo CNPJ.
+3.b.2) Sistema impede o cadastro e apresenta mensagem "Já existe uma clínica ativa cadastrada com este CNPJ."
+
+**FE_02 – Desativação da última clínica ativa (Inicia no passo 3, Variante D)**
+3.d.1) Administrador solicita desativar clínica.
+3.d.2) Sistema verifica que esta é a única clínica ativa cadastrada no banco.
+3.d.3) Sistema impede a ação e apresenta mensagem "Não é possível desativar a única clínica ativa do sistema."
+
+**FE_03 – Tentativa de alterar CNPJ (Inicia no passo 3, Variante C)**
+3.c.1) Sistema verifica que a alteração tenta modificar o CNPJ da clínica.
+3.c.2) Sistema impede a ação e apresenta mensagem "O CNPJ de uma clínica não pode ser alterado."
+
+---
+
+### UC_027 – Alternar Contexto de Clínica
+
+| Campo | Descrição |
+|---|---|
+| **Atores** | Recepcionista, Dentista, Administrador |
+| **Pré-condições** | Usuário autenticado e associado a mais de uma clínica ativa (ou ADMIN com clínicas na hierarquia). |
+| **Pós-condições** | Sessão ativa é transferida para o novo tenant (clínica selecionada). |
+
+#### Fluxo Principal
+
+1. Usuário seleciona outra clínica no seletor do cabeçalho da aplicação.
+2. Sistema envia a solicitação de troca com o ID da nova clínica.
+3. Sistema valida se o usuário possui permissão de acesso à clínica informada.
+4. Sistema gera um novo token JWT com a `clinicId` correspondente ao novo contexto e retorna ao cliente.
+5. Cliente armazena o novo token e força o recarregamento da página para atualizar o contexto do inquilino (tenant).
+
+Fim do caso de uso.
+
+#### Fluxos de Exceção
+
+**FE_01 – Acesso negado (Inicia no passo 3)**
+3.1) Sistema detecta que o usuário não está associado à clínica solicitada e que ela não pertence à sua hierarquia de criação de administrador.
+3.2) Sistema nega a troca e apresenta mensagem "Acesso negado para a clínica especificada."
+
+---
+
 ## Apêndice – Mapeamento Ator × Caso de Uso
 
 | Caso de Uso | Recepcionista | Dentista | Administrador | Sistema |
@@ -1373,3 +1444,5 @@ Retorna ao passo 3 do fluxo principal.
 | UC_023 – Gerar Relatório Financeiro | — | — | ✅ | — |
 | UC_024 – Gerenciar Usuários | — | — | ✅ | — |
 | UC_025 – Configurar Permissões (RBAC) | — | — | ✅ | — |
+| UC_026 – Gerenciar Clínicas | — | — | ✅ | — |
+| UC_027 – Alternar Contexto de Clínica | ✅ | ✅ | ✅ (herda) | — |

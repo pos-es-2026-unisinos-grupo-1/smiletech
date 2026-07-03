@@ -22,6 +22,7 @@ interface User {
   role: string;
   active: boolean;
   createdAt: string;
+  clinics?: { id: string; name: string }[];
 }
 
 interface LoggedUser {
@@ -32,12 +33,22 @@ interface LoggedUser {
   clinicId: string;
 }
 
+interface Clinic {
+  id: string;
+  name: string;
+  cnpj: string;
+  active: boolean;
+}
+
 export function UserManagement() {
   const { apiUrl } = useApi();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const [allClinics, setAllClinics] = useState<Clinic[]>([]);
+  const [selectedClinicIds, setSelectedClinicIds] = useState<string[]>([]);
 
   // Modals state
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -98,6 +109,24 @@ export function UserManagement() {
     return () => clearTimeout(timer);
   }, [fetchUsers]);
 
+  useEffect(() => {
+    async function fetchAllClinics() {
+      try {
+        const token = localStorage.getItem('smiletech_token');
+        const response = await fetch(`${apiUrl}/clinics`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (response.ok) {
+          const data = await response.json();
+          setAllClinics(data);
+        }
+      } catch (err) {
+        console.error('Erro ao carregar clínicas', err);
+      }
+    }
+    fetchAllClinics();
+  }, [apiUrl]);
+
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitLoading(true);
@@ -112,7 +141,7 @@ export function UserManagement() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, clinicIds: selectedClinicIds }),
       });
 
       const result = await response.json();
@@ -151,6 +180,7 @@ export function UserManagement() {
         body: JSON.stringify({
           name: formData.name,
           role: formData.role,
+          clinicIds: selectedClinicIds,
         }),
       });
 
@@ -207,6 +237,7 @@ export function UserManagement() {
 
   const openCreateModal = () => {
     setFormData({ name: '', email: '', role: 'DENTIST' });
+    setSelectedClinicIds(loggedUser?.clinicId ? [loggedUser.clinicId] : []);
     setError(null);
     setCreateModalOpen(true);
   };
@@ -214,6 +245,7 @@ export function UserManagement() {
   const openEditModal = (user: User) => {
     setSelectedUser(user);
     setFormData({ name: user.name, email: user.email, role: user.role });
+    setSelectedClinicIds(user.clinics?.map((c) => c.id) || []);
     setError(null);
     setEditModalOpen(true);
   };
@@ -484,6 +516,32 @@ export function UserManagement() {
                 </div>
               </div>
 
+              {/* Checkboxes para Múltiplas Clínicas */}
+              <div className="space-y-1">
+                <label className="text-xs font-semibold opacity-70">Clínicas Associadas</label>
+                <div className="border rounded-md p-3 max-h-40 overflow-y-auto space-y-2" style={{ borderColor: 'var(--st-card-border)', backgroundColor: 'var(--st-card-bg)' }}>
+                  {allClinics.map((c) => (
+                    <label key={c.id} className="flex items-center gap-2 text-sm cursor-pointer hover:opacity-80">
+                      <input
+                        type="checkbox"
+                        checked={selectedClinicIds.includes(c.id)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedClinicIds([...selectedClinicIds, c.id]);
+                          } else {
+                            setSelectedClinicIds(selectedClinicIds.filter((id) => id !== c.id));
+                          }
+                        }}
+                        className="rounded border-gray-300 text-[var(--st-primary)] focus:ring-[var(--st-primary)]/30"
+                      />
+                      <span style={{ color: 'var(--st-header-color)' }}>
+                        {c.name} {!c.active ? '(Inativa)' : ''}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
               <div className="border-t pt-4 mt-6 flex justify-end gap-2" style={{ borderColor: 'var(--st-card-border)' }}>
                 <Button type="button" variant="outline" onClick={() => setCreateModalOpen(false)}>
                   Cancelar
@@ -576,6 +634,32 @@ export function UserManagement() {
                     <option value="RECEPTIONIST">Recepcionista</option>
                     <option value="ADMIN">Administrador</option>
                   </select>
+                </div>
+              </div>
+
+              {/* Checkboxes para Múltiplas Clínicas */}
+              <div className="space-y-1">
+                <label className="text-xs font-semibold opacity-70">Clínicas Associadas</label>
+                <div className="border rounded-md p-3 max-h-40 overflow-y-auto space-y-2" style={{ borderColor: 'var(--st-card-border)', backgroundColor: 'var(--st-card-bg)' }}>
+                  {allClinics.map((c) => (
+                    <label key={c.id} className="flex items-center gap-2 text-sm cursor-pointer hover:opacity-80">
+                      <input
+                        type="checkbox"
+                        checked={selectedClinicIds.includes(c.id)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedClinicIds([...selectedClinicIds, c.id]);
+                          } else {
+                            setSelectedClinicIds(selectedClinicIds.filter((id) => id !== c.id));
+                          }
+                        }}
+                        className="rounded border-gray-300 text-[var(--st-primary)] focus:ring-[var(--st-primary)]/30"
+                      />
+                      <span style={{ color: 'var(--st-header-color)' }}>
+                        {c.name} {!c.active ? '(Inativa)' : ''}
+                      </span>
+                    </label>
+                  ))}
                 </div>
               </div>
 

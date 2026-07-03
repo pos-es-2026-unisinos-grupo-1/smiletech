@@ -15,9 +15,10 @@ import { useApi } from '@/contexts/ApiContext';
 interface LoginProps {
   onLoginSuccess: (token: string, user: Record<string, unknown>) => void;
   onNavigateToForgotPassword: () => void;
+  onNavigateToRegisterClinic: () => void;
 }
 
-export function Login({ onLoginSuccess, onNavigateToForgotPassword }: LoginProps) {
+export function Login({ onLoginSuccess, onNavigateToForgotPassword, onNavigateToRegisterClinic }: LoginProps) {
   const { apiUrl } = useApi();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -145,6 +146,16 @@ export function Login({ onLoginSuccess, onNavigateToForgotPassword }: LoginProps
                   Tentativas incorretas: <span className="text-red-500 font-semibold">{attempts} / 5</span>
                 </div>
               )}
+
+              <div className="pt-4 text-center border-t border-slate-100 mt-4">
+                <button
+                  type="button"
+                  onClick={onNavigateToRegisterClinic}
+                  className="text-xs font-medium hover:underline text-slate-500 hover:text-slate-800"
+                >
+                  Nova Clínica? Cadastre-se aqui
+                </button>
+              </div>
             </form>
           </div>
         </div>

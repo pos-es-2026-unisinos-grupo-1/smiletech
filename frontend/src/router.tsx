@@ -6,6 +6,11 @@ import { ResetPassword } from './components/auth/ResetPassword';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 import { UserManagement } from './components/users/UserManagement';
+import { PatientList } from './components/patients/PatientList';
+import { PatientDetail } from './components/patients/PatientDetail';
+import { ClinicSettings } from './components/settings/ClinicSettings';
+import { RegisterClinic } from './components/auth/RegisterClinic';
+import { ClinicsManagement } from './components/settings/ClinicsManagement';
 
 function isAuthenticated(): boolean {
   return !!localStorage.getItem('smiletech_token');
@@ -40,6 +45,7 @@ function LoginRouteComponent() {
     <Login
       onLoginSuccess={handleLoginSuccess}
       onNavigateToForgotPassword={() => navigate({ to: '/forgot-password' })}
+      onNavigateToRegisterClinic={() => navigate({ to: '/register-clinic' })}
     />
   );
 }
@@ -138,6 +144,68 @@ export const usersRoute = createRoute({
   component: UserManagement,
 });
 
+export const clinicSettingsRoute = createRoute({
+  getParentRoute: () => dashboardLayoutRoute,
+  path: '/settings/general',
+  beforeLoad: () => {
+    if (getStoredUserRole() !== 'ADMIN') {
+      throw redirect({ to: '/dashboard' });
+    }
+  },
+  component: ClinicSettings,
+});
+
+export const clinicsManagementRoute = createRoute({
+  getParentRoute: () => dashboardLayoutRoute,
+  path: '/settings/clinics',
+  beforeLoad: () => {
+    if (getStoredUserRole() !== 'ADMIN') {
+      throw redirect({ to: '/dashboard' });
+    }
+  },
+  component: ClinicsManagement,
+});
+
+export const settingsRedirectRoute = createRoute({
+  getParentRoute: () => dashboardLayoutRoute,
+  path: '/settings',
+  beforeLoad: () => {
+    throw redirect({ to: '/settings/general' });
+  },
+});
+
+function RegisterClinicRouteComponent() {
+  const navigate = useNavigate();
+  return (
+    <RegisterClinic
+      onNavigateToLogin={() => navigate({ to: '/login' })}
+    />
+  );
+}
+
+export const registerClinicRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/register-clinic',
+  beforeLoad: () => {
+    if (isAuthenticated()) {
+      throw redirect({ to: '/dashboard' });
+    }
+  },
+  component: RegisterClinicRouteComponent,
+});
+
+export const patientsRoute = createRoute({
+  getParentRoute: () => dashboardLayoutRoute,
+  path: '/patients',
+  component: PatientList,
+});
+
+export const patientDetailRoute = createRoute({
+  getParentRoute: () => dashboardLayoutRoute,
+  path: '/patients/$id',
+  component: PatientDetail,
+});
+
 // ====== ROUTE TREE ======
 
 const routeTree = rootRoute.addChildren([
@@ -145,9 +213,15 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   forgotPasswordRoute,
   resetPasswordRoute,
+  registerClinicRoute,
   dashboardLayoutRoute.addChildren([
     dashboardRoute,
     usersRoute,
+    clinicSettingsRoute,
+    clinicsManagementRoute,
+    settingsRedirectRoute,
+    patientsRoute,
+    patientDetailRoute,
   ]),
 ]);
 

@@ -7,8 +7,21 @@ import {
   LogOut,
   User,
   ChevronDown,
+  Building,
+  Loader2,
 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
+import { useApi } from '@/contexts/ApiContext';
+
+interface Clinic {
+  id: string;
+  name: string;
+  cnpj: string;
+  active: boolean;
+  phone?: string;
+  email?: string;
+  address?: string;
+}
 
 interface AppHeaderProps {
   onToggleSidebar: () => void;
@@ -19,6 +32,9 @@ interface AppHeaderProps {
 }
 
 export function AppHeader({ onToggleSidebar, onToggleMobileSidebar, user, onLogout, onOpenProfile }: AppHeaderProps) {
+  const { apiUrl } = useApi();
+  const [clinics, setClinics] = useState<Clinic[]>([]);
+  const [switchLoading, setSwitchLoading] = useState(false);
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
       return document.documentElement.getAttribute('data-theme') === 'dark'
@@ -49,6 +65,62 @@ export function AppHeader({ onToggleSidebar, onToggleMobileSidebar, user, onLogo
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
+
+  // Buscar clínicas do usuário
+  useEffect(() => {
+    async function fetchClinics() {
+      try {
+        const token = localStorage.getItem('smiletech_token');
+        if (!token) return;
+        
+        const response = await fetch(`${apiUrl}/clinics`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          setClinics(data);
+        }
+      } catch (err) {
+        console.error('Erro ao buscar clínicas do usuário', err);
+      }
+    }
+    fetchClinics();
+  }, [apiUrl]);
+
+  const handleClinicChange = async (targetClinicId: string) => {
+    if (targetClinicId === (user.clinicId as string)) return;
+    
+    setSwitchLoading(true);
+    try {
+      const token = localStorage.getItem('smiletech_token');
+      const response = await fetch(`${apiUrl}/auth/switch-clinic`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ clinicId: targetClinicId }),
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        localStorage.setItem('smiletech_token', data.token);
+        localStorage.setItem('smiletech_user', JSON.stringify(data.user));
+        window.location.reload();
+      } else {
+        const errData = await response.json();
+        alert(errData.message || 'Falha ao trocar de clínica.');
+      }
+    } catch (err) {
+      console.error('Erro ao alternar clínica', err);
+      alert('Erro de conexão ao trocar de clínica.');
+    } finally {
+      setSwitchLoading(false);
+    }
+  };
 
   return (
     <header
@@ -97,6 +169,31 @@ export function AppHeader({ onToggleSidebar, onToggleMobileSidebar, user, onLogo
           </div>
         </div>
       </div>
+
+      {/* Clinic Selector */}
+      {clinics.length > 1 && (
+        <div className="flex items-center gap-2 ml-4">
+          <Building size={15} className="opacity-55 shrink-0" style={{ color: 'var(--st-header-color)' }} />
+          <select
+            value={(user.clinicId as string) || ''}
+            onChange={(e) => handleClinicChange(e.target.value)}
+            disabled={switchLoading}
+            className="px-2 py-1 py-1.5 text-xs rounded-md border bg-transparent focus:outline-none focus:ring-1 focus:ring-[var(--st-primary)] max-w-[180px] md:max-w-[240px] truncate cursor-pointer font-medium"
+            style={{
+              borderColor: 'var(--st-header-border)',
+              color: 'var(--st-header-color)',
+              backgroundColor: 'var(--st-card-bg)',
+            }}
+          >
+            {clinics.map((c) => (
+              <option key={c.id} value={c.id} style={{ backgroundColor: 'var(--st-card-bg)', color: 'var(--st-header-color)' }}>
+                {c.name} {!c.active ? ' (Inativa)' : ''}
+              </option>
+            ))}
+          </select>
+          {switchLoading && <Loader2 className="animate-spin opacity-60" size={14} />}
+        </div>
+      )}
 
       {/* Right: dark mode, notifications, user */}
       <div className="flex items-center gap-1 ml-auto">

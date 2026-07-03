@@ -14,6 +14,12 @@ describe('AuthService', () => {
     user: {
       findUnique: jest.fn(),
       update: jest.fn(),
+      findMany: jest.fn(),
+    },
+    clinic: {
+      findMany: jest.fn(),
+      findUnique: jest.fn(),
+      count: jest.fn(),
     },
     loginAttempt: {
       create: jest.fn(),
@@ -47,6 +53,12 @@ describe('AuthService', () => {
     prisma = module.get<PrismaService>(PrismaService);
 
     jest.clearAllMocks();
+
+    // Default mock behavior
+    mockPrismaService.clinic.findMany.mockResolvedValue([
+      { id: 'clinic-id-123', active: true },
+    ]);
+    mockPrismaService.user.findMany.mockResolvedValue([]);
   });
 
   it('should be defined', () => {
@@ -63,9 +75,9 @@ describe('AuthService', () => {
         passwordHash: userHash,
         name: 'Dr. Test',
         role: 'DENTIST',
-        clinicId: 'clinic-id-123',
         active: true,
         blockedUntil: null,
+        clinics: [{ id: 'clinic-id-123', active: true }],
       };
 
       mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
@@ -80,6 +92,7 @@ describe('AuthService', () => {
       expect(result.user.email).toBe(mockUser.email);
       expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith({
         where: { email: 'dentista@smiletech.com' },
+        include: { clinics: true },
       });
       expect(mockPrismaService.loginAttempt.create).toHaveBeenCalledWith({
         data: { email: 'dentista@smiletech.com', success: true },
@@ -178,6 +191,55 @@ describe('AuthService', () => {
         }),
       ).rejects.toThrow(UnauthorizedException);
     });
+
+    it('should throw UnauthorizedException if clinic is inactive and user is not ADMIN', async () => {
+      const mockUser = {
+        id: 'user-id-123',
+        email: 'dentista@smiletech.com',
+        passwordHash: hashPassword('Senha123'),
+        role: 'DENTIST',
+        active: true,
+        blockedUntil: null,
+      };
+
+      mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
+      mockPrismaService.clinic.findMany.mockResolvedValue([
+        { id: 'clinic-id-123', active: false },
+      ]);
+
+      await expect(
+        service.login({
+          email: 'dentista@smiletech.com',
+          password: 'Senha123',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('should login successfully if clinic is inactive and user is ADMIN', async () => {
+      const password = 'Senha123';
+      const mockUser = {
+        id: 'admin-id-123',
+        email: 'admin@smiletech.com',
+        passwordHash: hashPassword(password),
+        name: 'Dr. Admin',
+        role: 'ADMIN',
+        active: true,
+        blockedUntil: null,
+      };
+
+      mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
+      mockPrismaService.clinic.findMany.mockResolvedValue([
+        { id: 'clinic-id-123', active: false },
+      ]);
+
+      const result = await service.login({
+        email: 'admin@smiletech.com',
+        password: password,
+      });
+
+      expect(result).toHaveProperty('token');
+      expect(result.user.email).toBe(mockUser.email);
+    });
   });
 
   describe('recoverPassword', () => {
@@ -251,6 +313,50 @@ describe('AuthService', () => {
           password: '123',
         }),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('switchClinic', () => {
+    it('should successfully switch clinic and return a new token', async () => {
+      const mockUser = {
+        id: 'user-id-123',
+        email: 'dentista@smiletech.com',
+        name: 'Dr. Test',
+        role: 'DENTIST',
+        active: true,
+      };
+
+      const mockClinic = {
+        id: 'clinic-id-456',
+        name: 'Clínica Secundária',
+        active: true,
+      };
+
+      mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
+      mockPrismaService.clinic.count.mockResolvedValue(1);
+      mockPrismaService.clinic.findUnique.mockResolvedValue(mockClinic);
+
+      const result = await service.switchClinic('user-id-123', 'clinic-id-456');
+
+      expect(result).toHaveProperty('token');
+      expect(result.user.clinicId).toBe('clinic-id-456');
+    });
+
+    it('should throw UnauthorizedException if user has no access to clinic', async () => {
+      const mockUser = {
+        id: 'user-id-123',
+        email: 'dentista@smiletech.com',
+        name: 'Dr. Test',
+        role: 'DENTIST',
+        active: true,
+      };
+
+      mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
+      mockPrismaService.clinic.count.mockResolvedValue(0);
+
+      await expect(
+        service.switchClinic('user-id-123', 'clinic-id-456'),
+      ).rejects.toThrow(UnauthorizedException);
     });
   });
 });

@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { verifyPassword, hashPassword } from '../../common/utils/crypto';
 import * as jwt from 'jsonwebtoken';
 import * as crypto from 'crypto';
+import { Clinic } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
@@ -37,9 +38,10 @@ export class AuthService {
 
     const trimmedEmail = email.trim().toLowerCase();
 
-    // 1. Buscar usuário
+    // 1. Buscar usuário com suas clínicas
     const user = await this.prisma.user.findUnique({
       where: { email: trimmedEmail },
+      include: { clinics: true },
     });
 
     // 2. Verificar se está bloqueado temporariamente
@@ -106,6 +108,33 @@ export class AuthService {
       });
     }
 
+    // 4.1. Verificar clínicas ativas
+    const accessibleClinics = await this.getAccessibleClinics(
+      user.id,
+      user.role,
+    );
+    if (accessibleClinics.length === 0) {
+      throw new UnauthorizedException({
+        statusCode: HttpStatus.UNAUTHORIZED,
+        message: 'Nenhuma clínica associada a este usuário.',
+        error: 'NoClinicsAssociated',
+      });
+    }
+
+    let defaultClinic = accessibleClinics.find((c) => c.active);
+
+    if (!defaultClinic && user.role === 'ADMIN') {
+      defaultClinic = accessibleClinics[0];
+    }
+
+    if (!defaultClinic) {
+      throw new UnauthorizedException({
+        statusCode: HttpStatus.UNAUTHORIZED,
+        message: 'Clínica desativada. Entre em contato com o suporte.',
+        error: 'InactiveClinic',
+      });
+    }
+
     // Login bem-sucedido: registrar sucesso e limpar bloqueio se houver
     await this.prisma.loginAttempt.create({
       data: {
@@ -126,7 +155,7 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       role: user.role,
-      clinicId: user.clinicId,
+      clinicId: defaultClinic.id,
     };
 
     const token = jwt.sign(payload, this.jwtSecret, { expiresIn: '1h' });
@@ -138,7 +167,7 @@ export class AuthService {
         email: user.email,
         name: user.name,
         role: user.role,
-        clinicId: user.clinicId,
+        clinicId: defaultClinic.id,
       },
     };
   }
@@ -250,5 +279,181 @@ export class AuthService {
     ]);
 
     return { message: 'Senha redefinida com sucesso.' };
+  }
+
+  /**
+   * Retorna todas as clínicas às quais um usuário tem acesso.
+   */
+  async getAccessibleClinics(userId: string, role: string): Promise<Clinic[]> {
+    const directClinics = await this.prisma.clinic.findMany({
+      where: {
+        users: { some: { id: userId } },
+      },
+    });
+
+    if (role !== 'ADMIN') {
+      return directClinics;
+    }
+
+    const descendantIds = new Set<string>();
+    let queue = [userId];
+    while (queue.length > 0) {
+      const currentIds = queue;
+      queue = [];
+      const users = await this.prisma.user.findMany({
+        where: { createdById: { in: currentIds } },
+        select: { id: true },
+      });
+      for (const u of users) {
+        if (!descendantIds.has(u.id)) {
+          descendantIds.add(u.id);
+          queue.push(u.id);
+        }
+      }
+    }
+
+    const allowedCreatorIds = Array.from(descendantIds).concat(userId);
+    const createdClinics = await this.prisma.clinic.findMany({
+      where: {
+        createdById: { in: allowedCreatorIds },
+      },
+    });
+
+    const allClinicsMap = new Map<string, Clinic>();
+    for (const c of directClinics) {
+      allClinicsMap.set(c.id, c);
+    }
+    for (const c of createdClinics) {
+      allClinicsMap.set(c.id, c);
+    }
+
+    return Array.from(allClinicsMap.values());
+  }
+
+  /**
+   * Verifica se o usuário tem permissão para acessar uma clínica específica.
+   */
+  async hasAccessToClinic(
+    userId: string,
+    role: string,
+    clinicId: string,
+  ): Promise<boolean> {
+    const memberCount = await this.prisma.clinic.count({
+      where: {
+        id: clinicId,
+        users: { some: { id: userId } },
+      },
+    });
+    if (memberCount > 0) {
+      return true;
+    }
+
+    if (role !== 'ADMIN') {
+      return false;
+    }
+
+    const clinic = await this.prisma.clinic.findUnique({
+      where: { id: clinicId },
+      select: { createdById: true },
+    });
+
+    if (!clinic || !clinic.createdById) {
+      return false;
+    }
+
+    if (clinic.createdById === userId) {
+      return true;
+    }
+
+    let currentCreatorId = clinic.createdById;
+    const visited = new Set<string>();
+    visited.add(currentCreatorId);
+
+    while (currentCreatorId) {
+      const creatorUser = await this.prisma.user.findUnique({
+        where: { id: currentCreatorId },
+        select: { createdById: true },
+      });
+
+      if (!creatorUser || !creatorUser.createdById) {
+        break;
+      }
+
+      if (creatorUser.createdById === userId) {
+        return true;
+      }
+
+      if (visited.has(creatorUser.createdById)) {
+        break;
+      }
+      visited.add(creatorUser.createdById);
+      currentCreatorId = creatorUser.createdById;
+    }
+
+    return false;
+  }
+
+  /**
+   * Troca a clínica ativa do usuário gerando um novo token.
+   */
+  async switchClinic(userId: string, targetClinicId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Usuário não encontrado');
+    }
+
+    if (!user.active) {
+      throw new UnauthorizedException('Conta desativada.');
+    }
+
+    const hasAccess = await this.hasAccessToClinic(
+      user.id,
+      user.role,
+      targetClinicId,
+    );
+    if (!hasAccess) {
+      throw new UnauthorizedException(
+        'Acesso negado para a clínica especificada.',
+      );
+    }
+
+    const clinic = await this.prisma.clinic.findUnique({
+      where: { id: targetClinicId },
+    });
+
+    if (!clinic) {
+      throw new UnauthorizedException('Clínica não encontrada.');
+    }
+
+    if (!clinic.active && user.role !== 'ADMIN') {
+      throw new UnauthorizedException({
+        statusCode: HttpStatus.UNAUTHORIZED,
+        message: 'Clínica desativada. Entre em contato com o suporte.',
+        error: 'InactiveClinic',
+      });
+    }
+
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      clinicId: clinic.id,
+    };
+
+    const token = jwt.sign(payload, this.jwtSecret, { expiresIn: '1h' });
+
+    return {
+      token,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        clinicId: clinic.id,
+      },
+    };
   }
 }

@@ -27,30 +27,30 @@ export class UsersController {
   @Post()
   @UseGuards(AdminRoleGuard)
   async create(
-    @GetUser('clinicId') clinicId: string,
-    @Body() body: { email: string; name: string; role: string },
+    @GetUser('userId') userId: string,
+    @Body()
+    body: { email: string; name: string; role: string; clinicIds: string[] },
   ) {
-    return this.usersService.create(clinicId, body);
+    return this.usersService.create(userId, body);
   }
 
   @Put(':id')
   async update(
-    @GetUser('clinicId') clinicId: string,
     @GetUser('userId') userId: string,
     @GetUser('role') role: string,
     @Param('id') id: string,
-    @Body() body: { name?: string; role?: string },
+    @Body() body: { name?: string; role?: string; clinicIds?: string[] },
   ) {
-    return this.usersService.update(clinicId, id, body, userId, role);
+    return this.usersService.update(id, body, userId, role);
   }
 
   @Patch(':id/toggle')
   @UseGuards(AdminRoleGuard)
   async toggleActive(
-    @GetUser('clinicId') clinicId: string,
     @GetUser('userId') userId: string,
+    @GetUser('role') role: string,
     @Param('id') id: string,
   ) {
-    return this.usersService.toggleActive(clinicId, userId, id);
+    return this.usersService.toggleActive(userId, role, id);
   }
 }
