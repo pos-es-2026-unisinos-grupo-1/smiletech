@@ -9,6 +9,7 @@ import { MailModule } from './modules/mail/mail.module';
 import { UsersModule } from './modules/users/users.module';
 import { PatientsModule } from './modules/patients/patients.module';
 import { ClinicsModule } from './modules/clinics/clinics.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { ClinicActiveGuard } from './common/guards/clinic-active.guard';
 
 @Module({
@@ -22,6 +23,7 @@ import { ClinicActiveGuard } from './common/guards/clinic-active.guard';
     UsersModule,
     PatientsModule,
     ClinicsModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [

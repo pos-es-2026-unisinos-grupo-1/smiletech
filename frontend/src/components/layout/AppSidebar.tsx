@@ -51,19 +51,19 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile, user }: AppSi
       badge: { text: '5', variant: 'danger' },
     },
     { label: 'Financeiro', icon: DollarSign, path: '/financial' },
-    {
-      label: 'Configurações',
-      icon: Settings,
-      children: [
-        { label: 'Geral', icon: Settings, path: '/settings/general' },
-        ...(role === 'ADMIN'
-          ? [
+    ...(role === 'ADMIN'
+      ? [
+          {
+            label: 'Configurações',
+            icon: Settings,
+            children: [
+              { label: 'Geral', icon: Settings, path: '/settings/general' },
               { label: 'Usuários', icon: Users, path: '/settings/users' },
               { label: 'Clínicas', icon: Building, path: '/settings/clinics' },
-            ]
-          : []),
-      ],
-    },
+            ],
+          },
+        ]
+      : []),
   ];
 
   return (

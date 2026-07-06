@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import {
   Calendar,
   Users,
@@ -19,7 +21,9 @@ function getStoredUser(): Record<string, unknown> {
 }
 
 export function Dashboard() {
+  const navigate = useNavigate();
   const user = getStoredUser();
+  const isAdmin = (user.role as string) === 'ADMIN';
 
   const appointments = [
     { id: 1, time: '09:00', patient: 'Carlos Eduardo', procedure: 'Limpeza / Profilaxia', status: 'Confirmado', statusColor: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
@@ -161,7 +165,7 @@ export function Dashboard() {
                 </h3>
               </div>
               <div className="p-4 space-y-2">
-                <Button variant="teal" className="w-full justify-between text-sm h-10">
+                <Button variant="teal" className="w-full justify-between text-sm h-10" onClick={() => navigate({ to: '/appointments' })}>
                   <span className="flex items-center gap-2">
                     <Plus size={15} />
                     Novo Agendamento
@@ -169,23 +173,25 @@ export function Dashboard() {
                   <ArrowRight size={13} className="opacity-60" />
                 </Button>
 
-                <Button variant="outline" className="w-full justify-between text-sm h-10">
+                <Button variant="outline" className="w-full justify-between text-sm h-10" onClick={() => navigate({ to: '/patients', search: { create: 'true' } })}>
                   <span>Cadastrar Paciente</span>
                   <ArrowRight size={13} className="opacity-40" />
                 </Button>
 
-                <Button variant="outline" className="w-full justify-between text-sm h-10">
+                <Button variant="outline" className="w-full justify-between text-sm h-10" onClick={() => navigate({ to: '/patients' })}>
                   <span>Visualizar Prontuário</span>
                   <ArrowRight size={13} className="opacity-40" />
                 </Button>
 
-                <Button variant="outline" className="w-full justify-between text-sm h-10">
-                  <span className="flex items-center gap-2">
-                    <Settings size={14} />
-                    Configurações Clínica
-                  </span>
-                  <ArrowRight size={13} className="opacity-40" />
-                </Button>
+                {isAdmin && (
+                  <Button variant="outline" className="w-full justify-between text-sm h-10" onClick={() => navigate({ to: '/settings/general' })}>
+                    <span className="flex items-center gap-2">
+                      <Settings size={14} />
+                      Configurações Clínica
+                    </span>
+                    <ArrowRight size={13} className="opacity-40" />
+                  </Button>
+                )}
               </div>
             </div>
 
