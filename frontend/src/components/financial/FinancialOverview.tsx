@@ -16,6 +16,8 @@ import {
   Barcode,
   QrCode,
   Pencil,
+  Mail,
+  Scale,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ContentHeader } from '@/components/layout/ContentHeader';
@@ -30,6 +32,7 @@ import {
   createExpense,
   createInvoice,
   updateInvoice,
+  resendInvoiceEmail,
   fetchExpenses,
   fetchIndicators,
   fetchInvoices,
@@ -171,6 +174,15 @@ export function FinancialOverview() {
     }
   };
 
+  const handleResendEmail = async (id: string) => {
+    try {
+      const { message } = await resendInvoiceEmail(apiUrl, id);
+      setToast(message || 'E-mail de cobrança reenviado com sucesso.');
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : 'Erro ao reenviar o e-mail.');
+    }
+  };
+
   const handleExportCsv = () => {
     const header = 'Vencimento;Paciente;Descricao;Forma;Valor (R$);Status';
     const rows = filteredInvoices.map((i) =>
@@ -256,7 +268,7 @@ export function FinancialOverview() {
         )}
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
           <InfoBox
             icon={DollarSign}
             iconBg="rgba(34,197,94,0.1)"
@@ -289,6 +301,23 @@ export function FinancialOverview() {
             value={formatCents(summary?.totalExpensesCents ?? 0)}
             subtitle={`${summary?.expenseCount ?? 0} lançamentos`}
           />
+          {(() => {
+            const balanceCents =
+              (summary?.totalReceivedCents ?? 0) - (summary?.totalExpensesCents ?? 0);
+            const positive = balanceCents >= 0;
+            const color = positive ? '#16a34a' : '#ef4444';
+            return (
+              <InfoBox
+                icon={Scale}
+                iconBg={positive ? 'rgba(22,163,74,0.1)' : 'rgba(239,68,68,0.1)'}
+                iconColor={color}
+                title="Saldo do Mês"
+                value={formatCents(balanceCents)}
+                valueColor={color}
+                subtitle="Recebido − Despesas"
+              />
+            );
+          })()}
         </div>
 
         {/* Indicadores econômicos (consumindo a BrasilAPI — API externa) */}
@@ -455,6 +484,15 @@ export function FinancialOverview() {
                                 <QrCode size={15} />
                               </button>
                             )}
+                              {invoice.status === 'OVERDUE' && (
+                                <button
+                                  onClick={() => handleResendEmail(invoice.id)}
+                                  title="Reenviar cobrança por e-mail"
+                                  className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/5 opacity-40 hover:opacity-100 transition-opacity"
+                                >
+                                  <Mail size={15} />
+                                </button>
+                              )}
                               <button
                                 onClick={() => handleMarkPaid(invoice.id)}
                                 title="Marcar como paga"

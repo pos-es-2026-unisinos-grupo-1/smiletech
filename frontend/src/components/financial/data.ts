@@ -198,6 +198,19 @@ export async function updateInvoice(
   return handle<Invoice>(res);
 }
 
+export async function resendInvoiceEmail(apiUrl: string, id: string): Promise<{ message: string }> {
+  const res = await fetch(`${apiUrl}/invoices/${id}/resend-email`, {
+    method: 'POST',
+    headers: authHeaders(),
+  });
+  return handle<{ message: string }>(res);
+}
+
+export async function fetchExpenseCategories(apiUrl: string): Promise<string[]> {
+  const res = await fetch(`${apiUrl}/expenses/categories`, { headers: authHeaders() });
+  return handle<string[]>(res);
+}
+
 export async function payInvoice(apiUrl: string, id: string): Promise<Invoice> {
   const res = await fetch(`${apiUrl}/invoices/${id}/pay`, {
     method: 'PATCH',

@@ -1,8 +1,15 @@
-import { useState } from 'react';
-import { TrendingDown, X, Loader2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { TrendingDown, X, Loader2, Search, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useApi } from '@/contexts/ApiContext';
 import { CurrencyInput } from './CurrencyInput';
-import { EXPENSE_CATEGORIES, todayIso, type CreateExpensePayload } from './data';
+import {
+  EXPENSE_CATEGORIES,
+  fetchExpenseCategories,
+  normalizeText,
+  todayIso,
+  type CreateExpensePayload,
+} from './data';
 
 interface ExpenseFormModalProps {
   open: boolean;
@@ -15,17 +22,48 @@ const inputClass =
 const inputStyle = { borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' };
 
 export function ExpenseFormModal({ open, onClose, onCreate }: ExpenseFormModalProps) {
-  const [category, setCategory] = useState(EXPENSE_CATEGORIES[0]);
+  const { apiUrl } = useApi();
+
+  const [category, setCategory] = useState('');
+  const [categories, setCategories] = useState<string[]>(EXPENSE_CATEGORIES);
+  const [showCategoryList, setShowCategoryList] = useState(false);
   const [description, setDescription] = useState('');
   const [amountCents, setAmountCents] = useState(0);
   const [date, setDate] = useState(todayIso());
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Carrega as categorias já usadas pela clínica (do banco) e mescla com as
+  // padrão — sem duplicar e em ordem alfabética.
+  useEffect(() => {
+    if (!open) return;
+    fetchExpenseCategories(apiUrl)
+      .then((fromDb) => {
+        const merged = Array.from(new Set([...EXPENSE_CATEGORIES, ...fromDb]));
+        merged.sort((a, b) => a.localeCompare(b, 'pt-BR'));
+        setCategories(merged);
+      })
+      .catch(() => {
+        /* silencioso: cai nas categorias padrão */
+      });
+  }, [open, apiUrl]);
+
+  const filteredCategories = useMemo(() => {
+    const q = normalizeText(category.trim());
+    if (!q) return categories;
+    return categories.filter((c) => normalizeText(c).includes(q));
+  }, [categories, category]);
+
+  // A categoria digitada é nova (não existe na lista) → vira "adicionar categoria".
+  const isNewCategory =
+    category.trim().length > 0 &&
+    !categories.some((c) => normalizeText(c) === normalizeText(category.trim()));
+
   if (!open) return null;
 
   const resetAndClose = () => {
-    setCategory(EXPENSE_CATEGORIES[0]);
+    setCategory('');
+    setShowCategoryList(false);
     setDescription('');
     setAmountCents(0);
     setDate(todayIso());
@@ -35,11 +73,15 @@ export function ExpenseFormModal({ open, onClose, onCreate }: ExpenseFormModalPr
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!category.trim()) {
+      setError('Informe uma categoria.');
+      return;
+    }
     if (amountCents <= 0) return;
     setSubmitting(true);
     setError(null);
     try {
-      await onCreate({ category, description: description.trim(), amountCents, date });
+      await onCreate({ category: category.trim(), description: description.trim(), amountCents, date });
       resetAndClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao lançar despesa.');
@@ -82,20 +124,61 @@ export function ExpenseFormModal({ open, onClose, onCreate }: ExpenseFormModalPr
             </div>
           )}
 
+          {/* Categoria: autocomplete que também aceita uma categoria nova. */}
           <div className="space-y-1">
             <label className="text-xs font-semibold opacity-70">Categoria</label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className={inputClass}
-              style={inputStyle}
-            >
-              {EXPENSE_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 opacity-30 pointer-events-none" />
+              <input
+                type="text"
+                value={category}
+                onChange={(e) => {
+                  setCategory(e.target.value);
+                  setShowCategoryList(true);
+                }}
+                onFocus={() => setShowCategoryList(true)}
+                onBlur={() => setTimeout(() => setShowCategoryList(false), 120)}
+                placeholder="Escolha ou digite uma nova categoria..."
+                className={`${inputClass} pl-8`}
+                style={inputStyle}
+                autoComplete="off"
+              />
+
+              {showCategoryList && (filteredCategories.length > 0 || isNewCategory) && (
+                <ul
+                  className="absolute z-10 left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-md border shadow-lg"
+                  style={{ backgroundColor: 'var(--st-card-bg)', borderColor: 'var(--st-card-border)' }}
+                >
+                  {filteredCategories.map((c) => (
+                    <li key={c}>
+                      <button
+                        type="button"
+                        onMouseDown={() => {
+                          setCategory(c);
+                          setShowCategoryList(false);
+                        }}
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                        style={{ color: 'var(--st-header-color)' }}
+                      >
+                        {c}
+                      </button>
+                    </li>
+                  ))}
+                  {isNewCategory && (
+                    <li>
+                      <button
+                        type="button"
+                        onMouseDown={() => setShowCategoryList(false)}
+                        className="w-full text-left px-3 py-2 text-sm flex items-center gap-1.5 font-semibold text-[var(--st-primary)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                      >
+                        <Plus size={13} />
+                        Adicionar categoria "{category.trim()}"
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              )}
+            </div>
           </div>
 
           <div className="space-y-1">

@@ -56,7 +56,20 @@ export class FinancialController {
     return this.financialService.payInvoice(clinicId, id);
   }
 
+  @Post('invoices/:id/resend-email')
+  async resendInvoiceEmail(
+    @GetUser('clinicId') clinicId: string,
+    @Param('id') id: string,
+  ) {
+    return this.financialService.resendInvoiceEmail(clinicId, id);
+  }
+
   // ===== Despesas =====
+
+  @Get('expenses/categories')
+  async listExpenseCategories(@GetUser('clinicId') clinicId: string) {
+    return this.financialService.findExpenseCategories(clinicId);
+  }
 
   @Get('expenses')
   async listExpenses(@GetUser('clinicId') clinicId: string) {

@@ -246,6 +246,41 @@ export class FinancialService {
   }
 
   /**
+   * Reenvia o e-mail de cobrança ao paciente (ex.: cobrança vencida).
+   */
+  async resendInvoiceEmail(clinicId: string, id: string) {
+    const invoice = await this.prisma.invoice.findFirst({
+      where: { id, clinicId },
+      include: { patient: { select: { name: true, email: true } } },
+    });
+    if (!invoice) {
+      throw new NotFoundException('Cobrança não encontrada.');
+    }
+    if (!invoice.patient.email) {
+      throw new BadRequestException(
+        'Este paciente não tem e-mail cadastrado para receber a cobrança.',
+      );
+    }
+
+    const sent = await this.mailService.sendInvoiceEmail(
+      invoice.patient.email,
+      invoice.patient.name,
+      {
+        description: invoice.description,
+        totalCents: invoice.amountCents,
+        installments: 1,
+        firstDueDate: invoice.dueDate,
+        method: invoice.method,
+      },
+    );
+
+    if (!sent) {
+      throw new BadRequestException('Não foi possível enviar o e-mail agora.');
+    }
+    return { message: 'E-mail de cobrança reenviado com sucesso.' };
+  }
+
+  /**
    * Marca uma cobrança como paga.
    */
   async payInvoice(clinicId: string, id: string) {
@@ -284,6 +319,20 @@ export class FinancialService {
       orderBy: { date: 'desc' },
     });
     return expenses.map((e) => this.serializeExpense(e));
+  }
+
+  /**
+   * Categorias de despesa já usadas pela clínica (distintas), para alimentar o
+   * autocomplete. O frontend mescla estas com uma lista padrão.
+   */
+  async findExpenseCategories(clinicId: string): Promise<string[]> {
+    const rows = await this.prisma.expense.findMany({
+      where: { clinicId },
+      distinct: ['category'],
+      select: { category: true },
+      orderBy: { category: 'asc' },
+    });
+    return rows.map((r) => r.category);
   }
 
   /**
