@@ -22,6 +22,8 @@ model Clinic {
   updatedAt   DateTime  @updatedAt
   users       User[]    @relation("ClinicToUser")
   patients    Patient[]
+  invoices    Invoice[]
+  expenses    Expense[]
 }
 
 model User {
@@ -81,6 +83,35 @@ model Patient {
   updatedAt    DateTime   @updatedAt
   anamneses    Anamnese[]
   documents    Document[]
+  invoices     Invoice[]
+}
+
+model Invoice {
+  id          String    @id @default(uuid())
+  description String
+  amountCents Int // Valor em centavos para evitar imprecisão de ponto flutuante
+  dueDate     DateTime
+  method      String // "Pix" | "Boleto" | "Cartão" | "Dinheiro"
+  status      String    @default("PENDING") // "PENDING" | "PAID" | "CANCELLED" (OVERDUE é derivado da dueDate)
+  paidAt      DateTime?
+  patientId   String
+  patient     Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  clinicId    String
+  clinic      Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Expense {
+  id          String   @id @default(uuid())
+  category    String // "Aluguel" | "Materiais" | "Laboratório" | ...
+  description String
+  amountCents Int
+  date        DateTime
+  clinicId    String
+  clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model Anamnese {

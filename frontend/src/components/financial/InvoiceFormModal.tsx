@@ -1,76 +1,98 @@
-import { useState } from 'react';
-import { Receipt, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Receipt, X, Loader2, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useApi } from '@/contexts/ApiContext';
+import { CurrencyInput } from './CurrencyInput';
 import {
-  DEMO_PATIENTS,
   PAYMENT_METHODS,
-  addMonths,
+  fetchPatientOptions,
   formatCents,
+  normalizeText,
   todayIso,
-  type Invoice,
+  type CreateInvoicePayload,
+  type PatientOption,
   type PaymentMethod,
 } from './data';
 
 interface InvoiceFormModalProps {
   open: boolean;
-  nextId: number;
   onClose: () => void;
-  onCreate: (invoices: Invoice[]) => void;
+  onCreate: (payload: CreateInvoicePayload) => Promise<void>;
 }
 
 const inputClass =
   'w-full px-3 py-2 text-sm rounded-md border bg-transparent focus:outline-none focus:ring-2 focus:ring-[var(--st-primary)]/30';
 const inputStyle = { borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' };
 
-export function InvoiceFormModal({ open, nextId, onClose, onCreate }: InvoiceFormModalProps) {
-  const [patient, setPatient] = useState('');
+
+export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalProps) {
+  const { apiUrl } = useApi();
+
+  const [patients, setPatients] = useState<PatientOption[]>([]);
+  const [patientId, setPatientId] = useState('');
+  const [patientQuery, setPatientQuery] = useState('');
+  const [showPatientList, setShowPatientList] = useState(false);
   const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState('');
+  const [amountCents, setAmountCents] = useState(0);
   const [dueDate, setDueDate] = useState(todayIso());
   const [method, setMethod] = useState<PaymentMethod>('Pix');
   const [installments, setInstallments] = useState(1);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    fetchPatientOptions(apiUrl)
+      .then(setPatients)
+      .catch(() => setError('Não foi possível carregar a lista de pacientes.'));
+  }, [open, apiUrl]);
+
+  const filteredPatients = useMemo(() => {
+    const q = normalizeText(patientQuery.trim());
+    const list = q ? patients.filter((p) => normalizeText(p.name).includes(q)) : patients;
+    return list.slice(0, 50); // limita a renderização mesmo com muitos pacientes
+  }, [patients, patientQuery]);
 
   if (!open) return null;
 
-  const amountCents = Math.round(parseFloat(amount.replace(',', '.')) * 100) || 0;
   const installmentCents = installments > 1 ? Math.floor(amountCents / installments) : amountCents;
 
   const resetAndClose = () => {
-    setPatient('');
+    setPatientId('');
+    setPatientQuery('');
+    setShowPatientList(false);
     setDescription('');
-    setAmount('');
+    setAmountCents(0);
     setDueDate(todayIso());
     setMethod('Pix');
     setInstallments(1);
+    setError(null);
     onClose();
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const selectPatient = (patient: PatientOption) => {
+    setPatientId(patient.id);
+    setPatientQuery(patient.name);
+    setShowPatientList(false);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (amountCents <= 0) return;
-
-    const today = todayIso();
-    const invoices: Invoice[] = [];
-    let allocated = 0;
-
-    for (let i = 0; i < installments; i++) {
-      const isLast = i === installments - 1;
-      const cents = isLast ? amountCents - allocated : installmentCents;
-      allocated += cents;
-      const installmentDue = addMonths(dueDate, i);
-      invoices.push({
-        id: nextId + i,
-        dueDate: installmentDue,
-        patient,
-        description: installments > 1 ? `${description} (${i + 1}/${installments})` : description,
-        method,
-        amountCents: cents,
-        status: installmentDue < today ? 'OVERDUE' : 'PENDING',
-      });
+    if (!patientId) {
+      setError('Selecione um paciente da lista.');
+      return;
     }
-
-    onCreate(invoices);
-    resetAndClose();
+    if (amountCents <= 0) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onCreate({ patientId, description: description.trim(), amountCents, dueDate, method, installments });
+      resetAndClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao emitir cobrança.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -101,24 +123,64 @@ export function InvoiceFormModal({ open, nextId, onClose, onCreate }: InvoiceFor
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          {error && (
+            <div className="flex items-center gap-2 p-3 text-xs bg-red-50 border border-red-200 text-red-700 rounded-md">
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Busca de paciente com filtro (autocomplete) */}
           <div className="space-y-1">
             <label className="text-xs font-semibold opacity-70">Paciente</label>
-            <select
-              required
-              value={patient}
-              onChange={(e) => setPatient(e.target.value)}
-              className={inputClass}
-              style={inputStyle}
-            >
-              <option value="" disabled>
-                Selecione o paciente...
-              </option>
-              {DEMO_PATIENTS.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 opacity-30 pointer-events-none" />
+              <input
+                type="text"
+                value={patientQuery}
+                onChange={(e) => {
+                  setPatientQuery(e.target.value);
+                  setPatientId(''); // muda o texto → precisa escolher de novo na lista
+                  setShowPatientList(true);
+                }}
+                onFocus={() => setShowPatientList(true)}
+                onBlur={() => setTimeout(() => setShowPatientList(false), 120)}
+                placeholder={patients.length ? 'Digite o nome do paciente...' : 'Carregando pacientes...'}
+                className={`${inputClass} pl-8`}
+                style={inputStyle}
+                autoComplete="off"
+              />
+
+              {showPatientList && filteredPatients.length > 0 && (
+                <ul
+                  className="absolute z-10 left-0 right-0 mt-1 max-h-48 overflow-y-auto rounded-md border shadow-lg"
+                  style={{ backgroundColor: 'var(--st-card-bg)', borderColor: 'var(--st-card-border)' }}
+                >
+                  {filteredPatients.map((patient) => (
+                    <li key={patient.id}>
+                      <button
+                        type="button"
+                        onMouseDown={() => selectPatient(patient)}
+                        className={`w-full text-left px-3 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/5 transition-colors ${
+                          patient.id === patientId ? 'font-semibold' : ''
+                        }`}
+                        style={{ color: 'var(--st-header-color)' }}
+                      >
+                        {patient.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {showPatientList && patientQuery.trim() && filteredPatients.length === 0 && (
+                <div
+                  className="absolute z-10 left-0 right-0 mt-1 px-3 py-2 text-sm opacity-50 rounded-md border shadow-lg"
+                  style={{ backgroundColor: 'var(--st-card-bg)', borderColor: 'var(--st-card-border)' }}
+                >
+                  Nenhum paciente encontrado.
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="space-y-1">
@@ -137,14 +199,10 @@ export function InvoiceFormModal({ open, nextId, onClose, onCreate }: InvoiceFor
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold opacity-70">Valor Total (R$)</label>
-              <input
-                type="number"
+              <CurrencyInput
+                valueCents={amountCents}
+                onChangeCents={setAmountCents}
                 required
-                min="0.01"
-                step="0.01"
-                placeholder="0,00"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
                 className={inputClass}
                 style={inputStyle}
               />
@@ -207,7 +265,8 @@ export function InvoiceFormModal({ open, nextId, onClose, onCreate }: InvoiceFor
             <Button type="button" variant="outline" className="flex-1 h-10 text-sm" onClick={resetAndClose}>
               Cancelar
             </Button>
-            <Button type="submit" variant="teal" className="flex-1 h-10 text-sm">
+            <Button type="submit" variant="teal" className="flex-1 h-10 text-sm" disabled={submitting}>
+              {submitting ? <Loader2 size={15} className="animate-spin mr-1" /> : null}
               Emitir Cobrança
             </Button>
           </div>

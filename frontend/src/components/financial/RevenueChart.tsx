@@ -1,19 +1,13 @@
 import { BarChart3 } from 'lucide-react';
-import { REVENUE_HISTORY, formatCents } from './data';
+import { formatCents, type MonthlyPoint } from './data';
 
 interface RevenueChartProps {
+  monthly: MonthlyPoint[];
   currentLabel: string;
-  currentRevenueCents: number;
-  currentExpenseCents: number;
 }
 
-export function RevenueChart({ currentLabel, currentRevenueCents, currentExpenseCents }: RevenueChartProps) {
-  const months = [
-    ...REVENUE_HISTORY,
-    { label: currentLabel, revenueCents: currentRevenueCents, expenseCents: currentExpenseCents },
-  ];
-
-  const maxCents = Math.max(...months.flatMap((m) => [m.revenueCents, m.expenseCents]), 1);
+export function RevenueChart({ monthly, currentLabel }: RevenueChartProps) {
+  const maxCents = Math.max(...monthly.flatMap((m) => [m.revenueCents, m.expenseCents]), 1);
   const barHeight = (cents: number) => Math.max((cents / maxCents) * 100, 2);
 
   return (
@@ -52,12 +46,12 @@ export function RevenueChart({ currentLabel, currentRevenueCents, currentExpense
 
       <div className="p-5">
         <div className="flex items-end justify-between gap-2 h-44">
-          {months.map((month, idx) => {
-            const isCurrent = idx === months.length - 1;
+          {monthly.map((month, idx) => {
+            const isCurrent = idx === monthly.length - 1;
             const balance = month.revenueCents - month.expenseCents;
             return (
               <div
-                key={month.label}
+                key={`${month.label}-${idx}`}
                 className="flex-1 flex flex-col items-center gap-2 h-full justify-end group"
                 title={`${month.label} — Receita: ${formatCents(month.revenueCents)} · Despesa: ${formatCents(month.expenseCents)} · Saldo: ${formatCents(balance)}`}
               >

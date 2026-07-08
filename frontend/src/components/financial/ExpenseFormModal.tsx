@@ -1,42 +1,51 @@
 import { useState } from 'react';
-import { TrendingDown, X } from 'lucide-react';
+import { TrendingDown, X, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { EXPENSE_CATEGORIES, todayIso, type Expense } from './data';
+import { CurrencyInput } from './CurrencyInput';
+import { EXPENSE_CATEGORIES, todayIso, type CreateExpensePayload } from './data';
 
 interface ExpenseFormModalProps {
   open: boolean;
-  nextId: number;
   onClose: () => void;
-  onCreate: (expense: Expense) => void;
+  onCreate: (payload: CreateExpensePayload) => Promise<void>;
 }
 
 const inputClass =
   'w-full px-3 py-2 text-sm rounded-md border bg-transparent focus:outline-none focus:ring-2 focus:ring-[var(--st-primary)]/30';
 const inputStyle = { borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' };
 
-export function ExpenseFormModal({ open, nextId, onClose, onCreate }: ExpenseFormModalProps) {
+export function ExpenseFormModal({ open, onClose, onCreate }: ExpenseFormModalProps) {
   const [category, setCategory] = useState(EXPENSE_CATEGORIES[0]);
   const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState('');
+  const [amountCents, setAmountCents] = useState(0);
   const [date, setDate] = useState(todayIso());
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!open) return null;
 
   const resetAndClose = () => {
     setCategory(EXPENSE_CATEGORIES[0]);
     setDescription('');
-    setAmount('');
+    setAmountCents(0);
     setDate(todayIso());
+    setError(null);
     onClose();
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amountCents = Math.round(parseFloat(amount.replace(',', '.')) * 100) || 0;
     if (amountCents <= 0) return;
-
-    onCreate({ id: nextId, date, category, description, amountCents });
-    resetAndClose();
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onCreate({ category, description: description.trim(), amountCents, date });
+      resetAndClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao lançar despesa.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -67,6 +76,12 @@ export function ExpenseFormModal({ open, nextId, onClose, onCreate }: ExpenseFor
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          {error && (
+            <div className="flex items-center gap-2 p-3 text-xs bg-red-50 border border-red-200 text-red-700 rounded-md">
+              <span>{error}</span>
+            </div>
+          )}
+
           <div className="space-y-1">
             <label className="text-xs font-semibold opacity-70">Categoria</label>
             <select
@@ -99,14 +114,10 @@ export function ExpenseFormModal({ open, nextId, onClose, onCreate }: ExpenseFor
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="text-xs font-semibold opacity-70">Valor (R$)</label>
-              <input
-                type="number"
+              <CurrencyInput
+                valueCents={amountCents}
+                onChangeCents={setAmountCents}
                 required
-                min="0.01"
-                step="0.01"
-                placeholder="0,00"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
                 className={inputClass}
                 style={inputStyle}
               />
@@ -128,7 +139,8 @@ export function ExpenseFormModal({ open, nextId, onClose, onCreate }: ExpenseFor
             <Button type="button" variant="outline" className="flex-1 h-10 text-sm" onClick={resetAndClose}>
               Cancelar
             </Button>
-            <Button type="submit" variant="teal" className="flex-1 h-10 text-sm">
+            <Button type="submit" variant="teal" className="flex-1 h-10 text-sm" disabled={submitting}>
+              {submitting ? <Loader2 size={15} className="animate-spin mr-1" /> : null}
               Lançar Despesa
             </Button>
           </div>

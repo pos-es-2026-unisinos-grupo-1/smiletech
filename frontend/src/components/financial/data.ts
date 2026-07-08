@@ -1,23 +1,70 @@
+// Camada de dados do módulo Financeiro — consome a API real do backend.
+
 export type InvoiceStatus = 'PAID' | 'PENDING' | 'OVERDUE';
 export type PaymentMethod = 'Pix' | 'Boleto' | 'Cartão' | 'Dinheiro';
 
 export interface Invoice {
-  id: number;
-  dueDate: string; // ISO yyyy-mm-dd
-  patient: string;
+  id: string;
+  patientId: string;
+  patientName: string;
   description: string;
-  method: PaymentMethod;
   amountCents: number;
+  method: PaymentMethod;
+  dueDate: string; // YYYY-MM-DD
   status: InvoiceStatus;
-  paidAt?: string;
+  paidAt: string | null;
 }
 
 export interface Expense {
-  id: number;
-  date: string; // ISO yyyy-mm-dd
+  id: string;
   category: string;
   description: string;
   amountCents: number;
+  date: string; // YYYY-MM-DD
+}
+
+export interface MonthlyPoint {
+  label: string;
+  revenueCents: number;
+  expenseCents: number;
+}
+
+export interface FinancialSummary {
+  totalReceivedCents: number;
+  totalPendingCents: number;
+  totalOverdueCents: number;
+  totalExpensesCents: number;
+  paidCount: number;
+  pendingCount: number;
+  overdueCount: number;
+  expenseCount: number;
+  monthly: MonthlyPoint[];
+}
+
+export interface PatientOption {
+  id: string;
+  name: string;
+}
+
+export interface EconomicIndicator {
+  nome: string; // "Selic" | "CDI" | "IPCA"
+  valor: number; // percentual (ex.: 14.25)
+}
+
+export interface CreateInvoicePayload {
+  patientId: string;
+  description: string;
+  amountCents: number;
+  dueDate: string;
+  method: PaymentMethod;
+  installments: number;
+}
+
+export interface CreateExpensePayload {
+  category: string;
+  description: string;
+  amountCents: number;
+  date: string;
 }
 
 export const PAYMENT_METHODS: PaymentMethod[] = ['Pix', 'Boleto', 'Cartão', 'Dinheiro'];
@@ -32,56 +79,14 @@ export const EXPENSE_CATEGORIES = [
   'Outros',
 ];
 
-// Demo patient list — mirrors names used across the app's mock screens
-export const DEMO_PATIENTS = [
-  'Ana Beatriz',
-  'Carlos Eduardo',
-  'Fernanda Lima',
-  'Julio Cezar',
-  'Luiza Andrade',
-  'Mariana Vasconcelos',
-  'Pedro Henrique',
-  'Roberto Carlos',
-];
-
-export const SEED_INVOICES: Invoice[] = [
-  { id: 1, dueDate: '2026-07-02', patient: 'Carlos Eduardo', description: 'Limpeza / Profilaxia', method: 'Pix', amountCents: 18000, status: 'PAID', paidAt: '2026-07-02' },
-  { id: 2, dueDate: '2026-07-05', patient: 'Mariana Vasconcelos', description: 'Restauração Resina (2/3)', method: 'Cartão', amountCents: 25000, status: 'PAID', paidAt: '2026-07-04' },
-  { id: 3, dueDate: '2026-07-10', patient: 'Julio Cezar', description: 'Tratamento de Canal (1/4)', method: 'Boleto', amountCents: 45000, status: 'PENDING' },
-  { id: 4, dueDate: '2026-07-12', patient: 'Ana Beatriz', description: 'Clareamento Dental', method: 'Pix', amountCents: 60000, status: 'PENDING' },
-  { id: 5, dueDate: '2026-06-28', patient: 'Roberto Carlos', description: 'Aplicação de Flúor', method: 'Boleto', amountCents: 9000, status: 'OVERDUE' },
-  { id: 6, dueDate: '2026-06-20', patient: 'Fernanda Lima', description: 'Extração Siso (2/2)', method: 'Boleto', amountCents: 35000, status: 'OVERDUE' },
-  { id: 7, dueDate: '2026-07-15', patient: 'Pedro Henrique', description: 'Avaliação + Raio-X', method: 'Dinheiro', amountCents: 12000, status: 'PENDING' },
-  { id: 8, dueDate: '2026-07-01', patient: 'Luiza Andrade', description: 'Manutenção Aparelho', method: 'Pix', amountCents: 15000, status: 'PAID', paidAt: '2026-07-01' },
-  { id: 9, dueDate: '2026-07-03', patient: 'Fernanda Lima', description: 'Prótese Fixa (1/2)', method: 'Cartão', amountCents: 120000, status: 'PAID', paidAt: '2026-07-03' },
-  { id: 10, dueDate: '2026-07-04', patient: 'Julio Cezar', description: 'Raspagem Periodontal', method: 'Pix', amountCents: 85000, status: 'PAID', paidAt: '2026-07-04' },
-  { id: 11, dueDate: '2026-07-06', patient: 'Pedro Henrique', description: 'Aparelho Ortodôntico — Instalação', method: 'Pix', amountCents: 95000, status: 'PAID', paidAt: '2026-07-06' },
-  { id: 12, dueDate: '2026-07-07', patient: 'Roberto Carlos', description: 'Restauração (2 dentes)', method: 'Dinheiro', amountCents: 68000, status: 'PAID', paidAt: '2026-07-07' },
-];
-
-export const SEED_EXPENSES: Expense[] = [
-  { id: 1, date: '2026-07-01', category: 'Aluguel', description: 'Aluguel da sala comercial', amountCents: 320000 },
-  { id: 2, date: '2026-07-03', category: 'Materiais', description: 'Resina composta e brocas', amountCents: 87500 },
-  { id: 3, date: '2026-07-05', category: 'Laboratório', description: 'Prótese — Lab OrthoDente', amountCents: 64000 },
-  { id: 4, date: '2026-07-07', category: 'Serviços', description: 'Manutenção autoclave', amountCents: 28000 },
-];
-
-// Static history for the chart (previous months); the current month is computed live
-export const REVENUE_HISTORY = [
-  { label: 'Fev', revenueCents: 520000, expenseCents: 410000 },
-  { label: 'Mar', revenueCents: 610000, expenseCents: 445000 },
-  { label: 'Abr', revenueCents: 540000, expenseCents: 430000 },
-  { label: 'Mai', revenueCents: 680000, expenseCents: 470000 },
-  { label: 'Jun', revenueCents: 590000, expenseCents: 452000 },
-];
-
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export function formatCents(cents: number): string {
   return brl.format(cents / 100);
 }
 
-export function formatDate(iso: string): string {
+export function formatDate(iso: string | null): string {
+  if (!iso) return '—';
   const [year, month, day] = iso.split('-');
   return `${day}/${month}/${year}`;
 }
@@ -91,20 +96,103 @@ export function todayIso(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-export function addMonths(iso: string, months: number): string {
-  const [year, month, day] = iso.split('-').map(Number);
-  const date = new Date(year, month - 1 + months, day);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+// Remove acentos e caixa para uma busca tolerante ("joao" acha "João").
+export function normalizeText(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 }
 
-export function loadStored<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
+// Converte o texto digitado (ex.: "80" ou "80,5") em centavos inteiros.
+export function parseAmountToCents(raw: string): number {
+  const num = parseFloat(raw.replace(',', '.'));
+  return isFinite(num) ? Math.round(num * 100) : 0;
+}
+
+// Formata o texto digitado para sempre exibir 2 casas com vírgula ("80" -> "80,00").
+export function formatCurrencyInput(raw: string): string {
+  if (!raw.trim()) return '';
+  const num = parseFloat(raw.replace(',', '.'));
+  if (!isFinite(num)) return raw;
+  return num.toFixed(2).replace('.', ',');
+}
+
+// ===== Chamadas à API =====
+
+function authHeaders(): HeadersInit {
+  const token = localStorage.getItem('smiletech_token');
+  return { Authorization: `Bearer ${token}` };
+}
+
+async function handle<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    let message = 'Erro ao comunicar com o servidor.';
+    try {
+      const body = await response.json();
+      message = body.message || message;
+    } catch {
+      // resposta sem corpo JSON
+    }
+    throw new Error(message);
   }
+  return response.json() as Promise<T>;
 }
 
-export const INVOICES_STORAGE_KEY = 'smiletech_financial_invoices';
-export const EXPENSES_STORAGE_KEY = 'smiletech_financial_expenses';
+export async function fetchInvoices(apiUrl: string): Promise<Invoice[]> {
+  const res = await fetch(`${apiUrl}/invoices`, { headers: authHeaders() });
+  return handle<Invoice[]>(res);
+}
+
+export async function fetchExpenses(apiUrl: string): Promise<Expense[]> {
+  const res = await fetch(`${apiUrl}/expenses`, { headers: authHeaders() });
+  return handle<Expense[]>(res);
+}
+
+export async function fetchSummary(apiUrl: string): Promise<FinancialSummary> {
+  const res = await fetch(`${apiUrl}/financial/summary`, { headers: authHeaders() });
+  return handle<FinancialSummary>(res);
+}
+
+export async function fetchIndicators(apiUrl: string): Promise<EconomicIndicator[]> {
+  const res = await fetch(`${apiUrl}/financial/indicators`, { headers: authHeaders() });
+  return handle<EconomicIndicator[]>(res);
+}
+
+export async function fetchPatientOptions(apiUrl: string): Promise<PatientOption[]> {
+  const res = await fetch(`${apiUrl}/patients`, { headers: authHeaders() });
+  const patients = await handle<{ id: string; name: string }[]>(res);
+  return patients.map((p) => ({ id: p.id, name: p.name }));
+}
+
+export async function createInvoice(
+  apiUrl: string,
+  payload: CreateInvoicePayload,
+): Promise<Invoice[]> {
+  const res = await fetch(`${apiUrl}/invoices`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify(payload),
+  });
+  return handle<Invoice[]>(res);
+}
+
+export async function payInvoice(apiUrl: string, id: string): Promise<Invoice> {
+  const res = await fetch(`${apiUrl}/invoices/${id}/pay`, {
+    method: 'PATCH',
+    headers: authHeaders(),
+  });
+  return handle<Invoice>(res);
+}
+
+export async function createExpense(
+  apiUrl: string,
+  payload: CreateExpensePayload,
+): Promise<Expense> {
+  const res = await fetch(`${apiUrl}/expenses`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify(payload),
+  });
+  return handle<Expense>(res);
+}

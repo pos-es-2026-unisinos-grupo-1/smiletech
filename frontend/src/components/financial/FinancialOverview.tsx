@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DollarSign,
   Clock,
@@ -12,24 +12,32 @@ import {
   Search,
   CheckCircle2,
   Link2,
-  RotateCcw,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ContentHeader } from '@/components/layout/ContentHeader';
 import { InfoBox } from '@/components/widgets/InfoBox';
+import { useApi } from '@/contexts/ApiContext';
 import { InvoiceFormModal } from './InvoiceFormModal';
 import { ExpenseFormModal } from './ExpenseFormModal';
 import { RevenueChart } from './RevenueChart';
 import {
-  EXPENSES_STORAGE_KEY,
-  INVOICES_STORAGE_KEY,
-  SEED_EXPENSES,
-  SEED_INVOICES,
+  createExpense,
+  createInvoice,
+  fetchExpenses,
+  fetchIndicators,
+  fetchInvoices,
+  fetchSummary,
   formatCents,
   formatDate,
-  loadStored,
-  todayIso,
+  normalizeText,
+  payInvoice,
+  type EconomicIndicator,
+  type CreateExpensePayload,
+  type CreateInvoicePayload,
   type Expense,
+  type FinancialSummary,
   type Invoice,
   type InvoiceStatus,
 } from './data';
@@ -52,25 +60,63 @@ const filterTabs: { key: StatusFilter; label: string }[] = [
 const MONTH_LABELS_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
 export function FinancialOverview() {
-  const [invoices, setInvoices] = useState<Invoice[]>(() =>
-    loadStored(INVOICES_STORAGE_KEY, SEED_INVOICES),
-  );
-  const [expenses, setExpenses] = useState<Expense[]>(() =>
-    loadStored(EXPENSES_STORAGE_KEY, SEED_EXPENSES),
-  );
+  const { apiUrl } = useApi();
+
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [summary, setSummary] = useState<FinancialSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [search, setSearch] = useState('');
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [indicators, setIndicators] = useState<EconomicIndicator[]>([]);
+
+  const reload = useCallback(async () => {
+    try {
+      const [inv, exp, sum] = await Promise.all([
+        fetchInvoices(apiUrl),
+        fetchExpenses(apiUrl),
+        fetchSummary(apiUrl),
+      ]);
+      setInvoices(inv);
+      setExpenses(exp);
+      setSummary(sum);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao carregar dados financeiros.');
+    } finally {
+      setLoading(false);
+    }
+  }, [apiUrl]);
 
   useEffect(() => {
-    localStorage.setItem(INVOICES_STORAGE_KEY, JSON.stringify(invoices));
-  }, [invoices]);
-
-  useEffect(() => {
-    localStorage.setItem(EXPENSES_STORAGE_KEY, JSON.stringify(expenses));
-  }, [expenses]);
+    let active = true;
+    (async () => {
+      try {
+        const [inv, exp, sum] = await Promise.all([
+          fetchInvoices(apiUrl),
+          fetchExpenses(apiUrl),
+          fetchSummary(apiUrl),
+        ]);
+        if (!active) return;
+        setInvoices(inv);
+        setExpenses(exp);
+        setSummary(sum);
+        setError(null);
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : 'Erro ao carregar dados financeiros.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [apiUrl]);
 
   useEffect(() => {
     if (!toast) return;
@@ -78,44 +124,47 @@ export function FinancialOverview() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const sumByStatus = (status: InvoiceStatus) =>
-    invoices.filter((i) => i.status === status).reduce((acc, i) => acc + i.amountCents, 0);
-
-  const totalReceived = sumByStatus('PAID');
-  const totalPending = sumByStatus('PENDING');
-  const totalOverdue = sumByStatus('OVERDUE');
-  const totalExpenses = expenses.reduce((acc, e) => acc + e.amountCents, 0);
+  // Indicadores econômicos (BrasilAPI). Buscados uma vez; não mudam com cobranças.
+  useEffect(() => {
+    let active = true;
+    fetchIndicators(apiUrl)
+      .then((data) => {
+        if (active) setIndicators(data);
+      })
+      .catch(() => {
+        /* silencioso: a faixa some se a API externa falhar */
+      });
+    return () => {
+      active = false;
+    };
+  }, [apiUrl]);
 
   const filteredInvoices = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    const term = normalizeText(search.trim());
     return invoices
       .filter((i) => statusFilter === 'ALL' || i.status === statusFilter)
       .filter(
         (i) =>
           !term ||
-          i.patient.toLowerCase().includes(term) ||
-          i.description.toLowerCase().includes(term),
-      )
-      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+          normalizeText(i.patientName).includes(term) ||
+          normalizeText(i.description).includes(term),
+      );
   }, [invoices, statusFilter, search]);
 
-  const recentExpenses = useMemo(
-    () => [...expenses].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5),
-    [expenses],
-  );
+  const recentExpenses = useMemo(() => expenses.slice(0, 5), [expenses]);
 
-  const nextInvoiceId = invoices.reduce((max, i) => Math.max(max, i.id), 0) + 1;
-  const nextExpenseId = expenses.reduce((max, e) => Math.max(max, e.id), 0) + 1;
-
-  const handleMarkPaid = (id: number) => {
-    setInvoices((prev) =>
-      prev.map((i) => (i.id === id ? { ...i, status: 'PAID' as const, paidAt: todayIso() } : i)),
-    );
-    setToast('Cobrança marcada como paga. 💰');
+  const handleMarkPaid = async (id: string) => {
+    try {
+      await payInvoice(apiUrl, id);
+      setToast('Cobrança marcada como paga. 💰');
+      await reload();
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : 'Erro ao marcar como paga.');
+    }
   };
 
   const handleCopyLink = async (invoice: Invoice) => {
-    const link = `https://pay.smiletech.com.br/c/${invoice.id.toString().padStart(6, '0')}`;
+    const link = `https://pay.smiletech.com.br/c/${invoice.id.slice(0, 8)}`;
     try {
       await navigator.clipboard.writeText(link);
       setToast('Link de pagamento copiado!');
@@ -129,7 +178,7 @@ export function FinancialOverview() {
     const rows = filteredInvoices.map((i) =>
       [
         formatDate(i.dueDate),
-        i.patient,
+        i.patientName,
         i.description,
         i.method,
         (i.amountCents / 100).toFixed(2).replace('.', ','),
@@ -148,28 +197,38 @@ export function FinancialOverview() {
     setToast('Relatório CSV exportado!');
   };
 
-  const handleResetDemo = () => {
-    if (!window.confirm('Restaurar os dados de demonstração? Lançamentos criados serão perdidos.')) return;
-    setInvoices(SEED_INVOICES);
-    setExpenses(SEED_EXPENSES);
-    setToast('Dados de demonstração restaurados.');
-  };
-
-  const handleCreateInvoices = (created: Invoice[]) => {
-    setInvoices((prev) => [...prev, ...created]);
+  const handleCreateInvoice = async (payload: CreateInvoicePayload) => {
+    const created = await createInvoice(apiUrl, payload);
     setToast(
       created.length > 1
         ? `${created.length} parcelas emitidas com sucesso!`
         : 'Cobrança emitida com sucesso!',
     );
+    await reload();
   };
 
-  const handleCreateExpense = (expense: Expense) => {
-    setExpenses((prev) => [...prev, expense]);
+  const handleCreateExpense = async (payload: CreateExpensePayload) => {
+    await createExpense(apiUrl, payload);
     setToast('Despesa lançada com sucesso!');
+    await reload();
   };
 
   const currentMonthLabel = MONTH_LABELS_PT[new Date().getMonth()];
+
+  if (loading) {
+    return (
+      <>
+        <ContentHeader
+          title="Financeiro"
+          breadcrumbs={[{ label: 'Home', href: '/dashboard' }, { label: 'Financeiro' }]}
+        />
+        <div className="p-12 flex flex-col items-center justify-center gap-3 opacity-60">
+          <Loader2 size={28} className="animate-spin" style={{ color: 'var(--st-primary)' }} />
+          <p className="text-sm">Carregando dados financeiros...</p>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -182,6 +241,16 @@ export function FinancialOverview() {
       />
 
       <div className="p-6 space-y-6">
+        {error && (
+          <div className="flex items-center gap-2 p-3 text-sm bg-red-50 border border-red-200 text-red-700 rounded-lg">
+            <AlertCircle size={16} className="shrink-0" />
+            <span>{error}</span>
+            <button onClick={reload} className="ml-auto underline font-medium">
+              Tentar de novo
+            </button>
+          </div>
+        )}
+
         {/* Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <InfoBox
@@ -189,41 +258,62 @@ export function FinancialOverview() {
             iconBg="rgba(34,197,94,0.1)"
             iconColor="var(--st-success)"
             title="Recebido no Mês"
-            value={formatCents(totalReceived)}
-            subtitle={`${invoices.filter((i) => i.status === 'PAID').length} cobranças pagas`}
+            value={formatCents(summary?.totalReceivedCents ?? 0)}
+            subtitle={`${summary?.paidCount ?? 0} cobranças pagas`}
           />
           <InfoBox
             icon={Clock}
             iconBg="rgba(14,165,233,0.1)"
             iconColor="var(--st-info)"
             title="A Receber"
-            value={formatCents(totalPending)}
-            subtitle={`${invoices.filter((i) => i.status === 'PENDING').length} cobranças em aberto`}
+            value={formatCents(summary?.totalPendingCents ?? 0)}
+            subtitle={`${summary?.pendingCount ?? 0} cobranças em aberto`}
           />
           <InfoBox
             icon={AlertTriangle}
             iconBg="rgba(239,68,68,0.1)"
             iconColor="#ef4444"
             title="Vencidas"
-            value={formatCents(totalOverdue)}
-            subtitle={`${invoices.filter((i) => i.status === 'OVERDUE').length} cobranças em atraso`}
+            value={formatCents(summary?.totalOverdueCents ?? 0)}
+            subtitle={`${summary?.overdueCount ?? 0} cobranças em atraso`}
           />
           <InfoBox
             icon={TrendingDown}
             iconBg="rgba(245,158,11,0.1)"
             iconColor="var(--st-warning)"
             title="Despesas do Mês"
-            value={formatCents(totalExpenses)}
-            subtitle={`${expenses.length} lançamentos`}
+            value={formatCents(summary?.totalExpensesCents ?? 0)}
+            subtitle={`${summary?.expenseCount ?? 0} lançamentos`}
           />
         </div>
 
+        {/* Indicadores econômicos (consumindo a BrasilAPI — API externa) */}
+        {indicators.length > 0 && (
+          <div
+            className="rounded-lg border px-5 py-3 flex flex-wrap items-center gap-x-6 gap-y-2"
+            style={{
+              backgroundColor: 'var(--st-card-bg)',
+              borderColor: 'var(--st-card-border)',
+              boxShadow: 'var(--st-card-shadow)',
+            }}
+          >
+            <span className="text-[11px] font-semibold uppercase tracking-wider opacity-40">
+              Indicadores · BrasilAPI
+            </span>
+            {indicators.map((ind) => (
+              <span key={ind.nome} className="flex items-baseline gap-1.5">
+                <span className="text-xs opacity-50">{ind.nome}</span>
+                <span className="text-sm font-bold" style={{ color: 'var(--st-primary)' }}>
+                  {ind.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}%
+                </span>
+              </span>
+            ))}
+            <span className="text-[10px] opacity-30 ml-auto">Fonte: brasilapi.com.br (tempo real)</span>
+          </div>
+        )}
+
         {/* Revenue x Expense Chart */}
-        <RevenueChart
-          currentLabel={currentMonthLabel}
-          currentRevenueCents={totalReceived}
-          currentExpenseCents={totalExpenses}
-        />
+        {summary && <RevenueChart monthly={summary.monthly} currentLabel={currentMonthLabel} />}
 
         {/* Main Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -317,7 +407,7 @@ export function FinancialOverview() {
                         {formatDate(invoice.dueDate)}
                       </td>
                       <td className="py-3 px-4 font-medium" style={{ color: 'var(--st-header-color)' }}>
-                        {invoice.patient}
+                        {invoice.patientName}
                       </td>
                       <td className="py-3 px-4 opacity-60">{invoice.description}</td>
                       <td className="py-3 px-4 opacity-60">{invoice.method}</td>
@@ -421,17 +511,6 @@ export function FinancialOverview() {
                   </span>
                   <ArrowRight size={13} className="opacity-40" />
                 </Button>
-
-                <Button
-                  variant="ghost"
-                  className="w-full justify-between text-xs h-8 opacity-50 hover:opacity-100"
-                  onClick={handleResetDemo}
-                >
-                  <span className="flex items-center gap-2">
-                    <RotateCcw size={12} />
-                    Restaurar dados demo
-                  </span>
-                </Button>
               </div>
             </div>
 
@@ -457,6 +536,9 @@ export function FinancialOverview() {
                 </div>
               </div>
               <div className="divide-y" style={{ borderColor: 'var(--st-card-border)' }}>
+                {recentExpenses.length === 0 && (
+                  <p className="px-5 py-6 text-center text-sm opacity-40">Nenhuma despesa lançada.</p>
+                )}
                 {recentExpenses.map((expense) => (
                   <div key={expense.id} className="px-5 py-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -479,7 +561,7 @@ export function FinancialOverview() {
               >
                 <span className="opacity-50">Total do mês</span>
                 <span className="font-bold" style={{ color: 'var(--st-header-color)' }}>
-                  {formatCents(totalExpenses)}
+                  {formatCents(summary?.totalExpensesCents ?? 0)}
                 </span>
               </div>
             </div>
@@ -490,13 +572,11 @@ export function FinancialOverview() {
       {/* Modals */}
       <InvoiceFormModal
         open={invoiceModalOpen}
-        nextId={nextInvoiceId}
         onClose={() => setInvoiceModalOpen(false)}
-        onCreate={handleCreateInvoices}
+        onCreate={handleCreateInvoice}
       />
       <ExpenseFormModal
         open={expenseModalOpen}
-        nextId={nextExpenseId}
         onClose={() => setExpenseModalOpen(false)}
         onCreate={handleCreateExpense}
       />

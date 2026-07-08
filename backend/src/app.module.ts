@@ -9,12 +9,17 @@ import { MailModule } from './modules/mail/mail.module';
 import { UsersModule } from './modules/users/users.module';
 import { PatientsModule } from './modules/patients/patients.module';
 import { ClinicsModule } from './modules/clinics/clinics.module';
+import { FinancialModule } from './modules/financial/financial.module';
 import { ClinicActiveGuard } from './common/guards/clinic-active.guard';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      // Carrega o .env da raiz do monorepo. Não sobrescreve variáveis já
+      // definidas no container (ex.: DATABASE_URL), apenas preenche as ausentes
+      // como SMTP_HOST/SMTP_PORT usadas pelo envio de e-mail.
+      envFilePath: ['../.env'],
     }),
     PrismaModule,
     AuthModule,
@@ -22,6 +27,7 @@ import { ClinicActiveGuard } from './common/guards/clinic-active.guard';
     UsersModule,
     PatientsModule,
     ClinicsModule,
+    FinancialModule,
   ],
   controllers: [AppController],
   providers: [
