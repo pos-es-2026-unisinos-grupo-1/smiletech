@@ -14,6 +14,7 @@ import {
   Link2,
   Loader2,
   AlertCircle,
+  Barcode,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ContentHeader } from '@/components/layout/ContentHeader';
@@ -21,6 +22,7 @@ import { InfoBox } from '@/components/widgets/InfoBox';
 import { useApi } from '@/contexts/ApiContext';
 import { InvoiceFormModal } from './InvoiceFormModal';
 import { ExpenseFormModal } from './ExpenseFormModal';
+import { BoletoModal } from './BoletoModal';
 import { RevenueChart } from './RevenueChart';
 import {
   createExpense,
@@ -72,6 +74,7 @@ export function FinancialOverview() {
   const [search, setSearch] = useState('');
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
+  const [boletoInvoice, setBoletoInvoice] = useState<Invoice | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [indicators, setIndicators] = useState<EconomicIndicator[]>([]);
 
@@ -423,26 +426,33 @@ export function FinancialOverview() {
                         </span>
                       </td>
                       <td className="py-3 px-5 text-right">
-                        {invoice.status !== 'PAID' ? (
-                          <div className="flex items-center justify-end gap-1">
-                            <button
-                              onClick={() => handleCopyLink(invoice)}
-                              title="Copiar link de pagamento"
-                              className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/5 opacity-40 hover:opacity-100 transition-opacity"
-                            >
-                              <Link2 size={15} />
-                            </button>
-                            <button
-                              onClick={() => handleMarkPaid(invoice.id)}
-                              title="Marcar como paga"
-                              className="p-1.5 rounded-md hover:bg-emerald-50 text-emerald-600 opacity-40 hover:opacity-100 transition-opacity"
-                            >
-                              <CheckCircle2 size={15} />
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-[11px] opacity-30">—</span>
-                        )}
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            onClick={() => setBoletoInvoice(invoice)}
+                            title="Gerar boleto (imprimir)"
+                            className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/5 opacity-40 hover:opacity-100 transition-opacity"
+                          >
+                            <Barcode size={15} />
+                          </button>
+                          {invoice.status !== 'PAID' && (
+                            <>
+                              <button
+                                onClick={() => handleCopyLink(invoice)}
+                                title="Copiar link de pagamento"
+                                className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/5 opacity-40 hover:opacity-100 transition-opacity"
+                              >
+                                <Link2 size={15} />
+                              </button>
+                              <button
+                                onClick={() => handleMarkPaid(invoice.id)}
+                                title="Marcar como paga"
+                                className="p-1.5 rounded-md hover:bg-emerald-50 text-emerald-600 opacity-40 hover:opacity-100 transition-opacity"
+                              >
+                                <CheckCircle2 size={15} />
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -580,6 +590,7 @@ export function FinancialOverview() {
         onClose={() => setExpenseModalOpen(false)}
         onCreate={handleCreateExpense}
       />
+      <BoletoModal invoice={boletoInvoice} onClose={() => setBoletoInvoice(null)} />
 
       {/* Toast */}
       {toast && (

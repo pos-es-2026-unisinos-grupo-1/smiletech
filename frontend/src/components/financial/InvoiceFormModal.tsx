@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Receipt, X, Loader2, Search } from 'lucide-react';
+import { Receipt, X, Loader2, Search, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useApi } from '@/contexts/ApiContext';
+import { PatientForm } from '@/components/patients/PatientForm';
 import { CurrencyInput } from './CurrencyInput';
 import {
   PAYMENT_METHODS,
@@ -32,6 +33,7 @@ export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalPr
   const [patientId, setPatientId] = useState('');
   const [patientQuery, setPatientQuery] = useState('');
   const [showPatientList, setShowPatientList] = useState(false);
+  const [showNewPatient, setShowNewPatient] = useState(false);
   const [description, setDescription] = useState('');
   const [amountCents, setAmountCents] = useState(0);
   const [dueDate, setDueDate] = useState(todayIso());
@@ -61,6 +63,7 @@ export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalPr
     setPatientId('');
     setPatientQuery('');
     setShowPatientList(false);
+    setShowNewPatient(false);
     setDescription('');
     setAmountCents(0);
     setDueDate(todayIso());
@@ -74,6 +77,15 @@ export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalPr
     setPatientId(patient.id);
     setPatientQuery(patient.name);
     setShowPatientList(false);
+  };
+
+  // Paciente recém-cadastrado no modal rápido: entra na lista e já fica selecionado.
+  const handlePatientCreated = (created: { id?: string; name: string }) => {
+    if (!created.id) return;
+    const option: PatientOption = { id: created.id, name: created.name };
+    setPatients((prev) => [option, ...prev.filter((p) => p.id !== option.id)]);
+    selectPatient(option);
+    setShowNewPatient(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -131,7 +143,17 @@ export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalPr
 
           {/* Busca de paciente com filtro (autocomplete) */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold opacity-70">Paciente</label>
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold opacity-70">Paciente</label>
+              <button
+                type="button"
+                onClick={() => setShowNewPatient(true)}
+                className="flex items-center gap-1 text-[11px] font-semibold text-[var(--st-primary)] hover:underline"
+              >
+                <UserPlus size={12} />
+                Cadastrar novo
+              </button>
+            </div>
             <div className="relative">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 opacity-30 pointer-events-none" />
               <input
@@ -174,10 +196,18 @@ export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalPr
 
               {showPatientList && patientQuery.trim() && filteredPatients.length === 0 && (
                 <div
-                  className="absolute z-10 left-0 right-0 mt-1 px-3 py-2 text-sm opacity-50 rounded-md border shadow-lg"
+                  className="absolute z-10 left-0 right-0 mt-1 px-3 py-2 rounded-md border shadow-lg"
                   style={{ backgroundColor: 'var(--st-card-bg)', borderColor: 'var(--st-card-border)' }}
                 >
-                  Nenhum paciente encontrado.
+                  <p className="text-sm opacity-50">Nenhum paciente encontrado.</p>
+                  <button
+                    type="button"
+                    onMouseDown={() => setShowNewPatient(true)}
+                    className="mt-1 flex items-center gap-1 text-xs font-semibold text-[var(--st-primary)] hover:underline"
+                  >
+                    <UserPlus size={13} />
+                    Cadastrar "{patientQuery.trim()}" como novo paciente
+                  </button>
                 </div>
               )}
             </div>
@@ -272,6 +302,42 @@ export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalPr
           </div>
         </form>
       </div>
+
+      {/* Modal aninhado: cadastro rápido de paciente (reusa o mesmo formulário
+          da seção Pacientes, com CPF, endereço, consulta de CEP etc.). */}
+      {showNewPatient && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <div
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-lg border shadow-xl animate-in fade-in zoom-in-95 duration-200"
+            style={{ backgroundColor: 'var(--st-card-bg)', borderColor: 'var(--st-card-border)' }}
+          >
+            <div
+              className="sticky top-0 z-10 flex items-center justify-between px-5 py-4 border-b"
+              style={{ backgroundColor: 'var(--st-card-bg)', borderColor: 'var(--st-card-border)' }}
+            >
+              <div className="flex items-center gap-2 text-[var(--st-primary)]">
+                <UserPlus size={18} />
+                <h3 className="font-semibold" style={{ color: 'var(--st-header-color)' }}>
+                  Novo Paciente
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowNewPatient(false)}
+                className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/5 opacity-55 hover:opacity-100 transition-opacity"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="p-5">
+              <PatientForm
+                onSuccess={handlePatientCreated}
+                onCancel={() => setShowNewPatient(false)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
