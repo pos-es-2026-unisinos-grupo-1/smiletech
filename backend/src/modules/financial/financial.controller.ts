@@ -12,6 +12,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { GetUser } from '../../common/decorators/get-user.decorator';
 import { FinancialService } from './financial.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { UpdateInvoiceDto } from './dto/update-invoice.dto';
 import { CreateExpenseDto } from './dto/create-expense.dto';
 
 @Controller()
@@ -36,6 +37,15 @@ export class FinancialController {
     @Body() body: CreateInvoiceDto,
   ) {
     return this.financialService.createInvoice(clinicId, body);
+  }
+
+  @Patch('invoices/:id')
+  async updateInvoice(
+    @GetUser('clinicId') clinicId: string,
+    @Param('id') id: string,
+    @Body() body: UpdateInvoiceDto,
+  ) {
+    return this.financialService.updateInvoice(clinicId, id, body);
   }
 
   @Patch('invoices/:id/pay')

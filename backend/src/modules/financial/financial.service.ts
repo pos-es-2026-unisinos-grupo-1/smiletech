@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { UpdateInvoiceDto } from './dto/update-invoice.dto';
 import { CreateExpenseDto } from './dto/create-expense.dto';
 import { Prisma, Invoice, Expense } from '@prisma/client';
 
@@ -189,6 +190,59 @@ export class FinancialService {
     } catch {
       return [];
     }
+  }
+
+  /**
+   * Edita os dados de UMA cobrança (correção de valor, paciente, etc.).
+   * Não mexe em parcelamento — cada parcela é uma cobrança independente.
+   */
+  async updateInvoice(clinicId: string, id: string, dto: UpdateInvoiceDto) {
+    const invoice = await this.prisma.invoice.findFirst({
+      where: { id, clinicId },
+    });
+    if (!invoice) {
+      throw new NotFoundException('Cobrança não encontrada.');
+    }
+
+    if (!dto.patientId) {
+      throw new BadRequestException('Paciente é obrigatório.');
+    }
+    if (!dto.description || !dto.description.trim()) {
+      throw new BadRequestException('Descrição é obrigatória.');
+    }
+    if (!Number.isInteger(dto.amountCents) || dto.amountCents <= 0) {
+      throw new BadRequestException('Valor inválido.');
+    }
+    if (!VALID_METHODS.includes(dto.method)) {
+      throw new BadRequestException('Forma de pagamento inválida.');
+    }
+
+    // Garante que o paciente pertence à clínica (isolamento multi-tenant)
+    const patient = await this.prisma.patient.findFirst({
+      where: { id: dto.patientId, clinicId },
+    });
+    if (!patient) {
+      throw new NotFoundException('Paciente não encontrado nesta clínica.');
+    }
+
+    const dueDate = new Date(dto.dueDate);
+    if (isNaN(dueDate.getTime())) {
+      throw new BadRequestException('Data de vencimento inválida.');
+    }
+
+    const updated = await this.prisma.invoice.update({
+      where: { id },
+      data: {
+        patientId: dto.patientId,
+        description: dto.description.trim(),
+        amountCents: dto.amountCents,
+        method: dto.method,
+        dueDate,
+      },
+      include: { patient: { select: { name: true } } },
+    });
+
+    return this.serializeInvoice(updated);
   }
 
   /**

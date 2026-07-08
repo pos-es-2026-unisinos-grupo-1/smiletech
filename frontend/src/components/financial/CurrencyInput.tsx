@@ -20,8 +20,14 @@ export function CurrencyInput({
   style,
   required,
 }: CurrencyInputProps) {
-  const [intDigits, setIntDigits] = useState('');
-  const [decDigits, setDecDigits] = useState('');
+  // Inicializa a partir do valor recebido (útil na edição: já mostra o valor
+  // atual). Roda só na montagem; a digitação passa a controlar os dígitos.
+  const [intDigits, setIntDigits] = useState(() =>
+    valueCents > 0 ? String(Math.floor(valueCents / 100)) : '',
+  );
+  const [decDigits, setDecDigits] = useState(() =>
+    valueCents > 0 ? String(valueCents % 100).padStart(2, '0') : '',
+  );
   const [decMode, setDecMode] = useState(false);
 
   const intView = intDigits.replace(/^0+(?=\d)/, '') || '0';

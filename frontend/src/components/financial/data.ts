@@ -60,6 +60,14 @@ export interface CreateInvoicePayload {
   installments: number;
 }
 
+export interface UpdateInvoicePayload {
+  patientId: string;
+  description: string;
+  amountCents: number;
+  dueDate: string;
+  method: PaymentMethod;
+}
+
 export interface CreateExpensePayload {
   category: string;
   description: string;
@@ -175,6 +183,19 @@ export async function createInvoice(
     body: JSON.stringify(payload),
   });
   return handle<Invoice[]>(res);
+}
+
+export async function updateInvoice(
+  apiUrl: string,
+  id: string,
+  payload: UpdateInvoicePayload,
+): Promise<Invoice> {
+  const res = await fetch(`${apiUrl}/invoices/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify(payload),
+  });
+  return handle<Invoice>(res);
 }
 
 export async function payInvoice(apiUrl: string, id: string): Promise<Invoice> {

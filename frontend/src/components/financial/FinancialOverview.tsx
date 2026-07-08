@@ -11,10 +11,11 @@ import {
   Wallet,
   Search,
   CheckCircle2,
-  Link2,
   Loader2,
   AlertCircle,
   Barcode,
+  QrCode,
+  Pencil,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ContentHeader } from '@/components/layout/ContentHeader';
@@ -23,10 +24,12 @@ import { useApi } from '@/contexts/ApiContext';
 import { InvoiceFormModal } from './InvoiceFormModal';
 import { ExpenseFormModal } from './ExpenseFormModal';
 import { BoletoModal } from './BoletoModal';
+import { PixModal } from './PixModal';
 import { RevenueChart } from './RevenueChart';
 import {
   createExpense,
   createInvoice,
+  updateInvoice,
   fetchExpenses,
   fetchIndicators,
   fetchInvoices,
@@ -38,6 +41,7 @@ import {
   type EconomicIndicator,
   type CreateExpensePayload,
   type CreateInvoicePayload,
+  type UpdateInvoicePayload,
   type Expense,
   type FinancialSummary,
   type Invoice,
@@ -72,9 +76,10 @@ export function FinancialOverview() {
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [search, setSearch] = useState('');
-  const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
+  const [invoiceForm, setInvoiceForm] = useState<{ invoice: Invoice | null } | null>(null);
   const [expenseModalOpen, setExpenseModalOpen] = useState(false);
   const [boletoInvoice, setBoletoInvoice] = useState<Invoice | null>(null);
+  const [pixInvoice, setPixInvoice] = useState<Invoice | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [indicators, setIndicators] = useState<EconomicIndicator[]>([]);
 
@@ -166,16 +171,6 @@ export function FinancialOverview() {
     }
   };
 
-  const handleCopyLink = async (invoice: Invoice) => {
-    const link = `https://pay.smiletech.com.br/c/${invoice.id.slice(0, 8)}`;
-    try {
-      await navigator.clipboard.writeText(link);
-      setToast('Link de pagamento copiado!');
-    } catch {
-      setToast(`Link de pagamento: ${link}`);
-    }
-  };
-
   const handleExportCsv = () => {
     const header = 'Vencimento;Paciente;Descricao;Forma;Valor (R$);Status';
     const rows = filteredInvoices.map((i) =>
@@ -207,6 +202,12 @@ export function FinancialOverview() {
         ? `${created.length} parcelas emitidas com sucesso!`
         : 'Cobrança emitida com sucesso!',
     );
+    await reload();
+  };
+
+  const handleUpdateInvoice = async (id: string, payload: UpdateInvoicePayload) => {
+    await updateInvoice(apiUrl, id, payload);
+    setToast('Cobrança atualizada com sucesso!');
     await reload();
   };
 
@@ -428,21 +429,32 @@ export function FinancialOverview() {
                       <td className="py-3 px-5 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <button
-                            onClick={() => setBoletoInvoice(invoice)}
-                            title="Gerar boleto (imprimir)"
+                            onClick={() => setInvoiceForm({ invoice })}
+                            title="Editar cobrança"
                             className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/5 opacity-40 hover:opacity-100 transition-opacity"
                           >
-                            <Barcode size={15} />
+                            <Pencil size={15} />
                           </button>
                           {invoice.status !== 'PAID' && (
                             <>
+                              {invoice.method === 'Boleto' && (
                               <button
-                                onClick={() => handleCopyLink(invoice)}
-                                title="Copiar link de pagamento"
+                                onClick={() => setBoletoInvoice(invoice)}
+                                title="Gerar boleto (imprimir)"
                                 className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/5 opacity-40 hover:opacity-100 transition-opacity"
                               >
-                                <Link2 size={15} />
+                                <Barcode size={15} />
                               </button>
+                            )}
+                            {invoice.method === 'Pix' && (
+                              <button
+                                onClick={() => setPixInvoice(invoice)}
+                                title="Gerar QR Code Pix"
+                                className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/5 opacity-40 hover:opacity-100 transition-opacity"
+                              >
+                                <QrCode size={15} />
+                              </button>
+                            )}
                               <button
                                 onClick={() => handleMarkPaid(invoice.id)}
                                 title="Marcar como paga"
@@ -492,7 +504,7 @@ export function FinancialOverview() {
                 <Button
                   variant="teal"
                   className="w-full justify-between text-sm h-10"
-                  onClick={() => setInvoiceModalOpen(true)}
+                  onClick={() => setInvoiceForm({ invoice: null })}
                 >
                   <span className="flex items-center gap-2">
                     <Plus size={15} />
@@ -580,17 +592,22 @@ export function FinancialOverview() {
       </div>
 
       {/* Modals */}
-      <InvoiceFormModal
-        open={invoiceModalOpen}
-        onClose={() => setInvoiceModalOpen(false)}
-        onCreate={handleCreateInvoice}
-      />
+      {invoiceForm && (
+        <InvoiceFormModal
+          key={invoiceForm.invoice?.id ?? 'new'}
+          invoice={invoiceForm.invoice}
+          onClose={() => setInvoiceForm(null)}
+          onCreate={handleCreateInvoice}
+          onUpdate={handleUpdateInvoice}
+        />
+      )}
       <ExpenseFormModal
         open={expenseModalOpen}
         onClose={() => setExpenseModalOpen(false)}
         onCreate={handleCreateExpense}
       />
       <BoletoModal invoice={boletoInvoice} onClose={() => setBoletoInvoice(null)} />
+      <PixModal invoice={pixInvoice} onClose={() => setPixInvoice(null)} />
 
       {/* Toast */}
       {toast && (

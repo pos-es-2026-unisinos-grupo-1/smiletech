@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Receipt, X, Loader2, Search, UserPlus } from 'lucide-react';
+import { Receipt, Pencil, X, Loader2, Search, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useApi } from '@/contexts/ApiContext';
 import { PatientForm } from '@/components/patients/PatientForm';
@@ -11,14 +11,18 @@ import {
   normalizeText,
   todayIso,
   type CreateInvoicePayload,
+  type UpdateInvoicePayload,
+  type Invoice,
   type PatientOption,
   type PaymentMethod,
 } from './data';
 
 interface InvoiceFormModalProps {
-  open: boolean;
   onClose: () => void;
   onCreate: (payload: CreateInvoicePayload) => Promise<void>;
+  // Quando fornecida, o modal entra em modo edição desta cobrança.
+  invoice?: Invoice | null;
+  onUpdate?: (id: string, payload: UpdateInvoicePayload) => Promise<void>;
 }
 
 const inputClass =
@@ -26,28 +30,30 @@ const inputClass =
 const inputStyle = { borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' };
 
 
-export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalProps) {
+export function InvoiceFormModal({ onClose, onCreate, invoice, onUpdate }: InvoiceFormModalProps) {
   const { apiUrl } = useApi();
+  const isEdit = !!invoice;
 
   const [patients, setPatients] = useState<PatientOption[]>([]);
-  const [patientId, setPatientId] = useState('');
-  const [patientQuery, setPatientQuery] = useState('');
+  // Estados inicializados a partir da cobrança em edição (o modal é montado do
+  // zero a cada abertura, então estes valores refletem a cobrança escolhida).
+  const [patientId, setPatientId] = useState(invoice?.patientId ?? '');
+  const [patientQuery, setPatientQuery] = useState(invoice?.patientName ?? '');
   const [showPatientList, setShowPatientList] = useState(false);
   const [showNewPatient, setShowNewPatient] = useState(false);
-  const [description, setDescription] = useState('');
-  const [amountCents, setAmountCents] = useState(0);
-  const [dueDate, setDueDate] = useState(todayIso());
-  const [method, setMethod] = useState<PaymentMethod>('Pix');
+  const [description, setDescription] = useState(invoice?.description ?? '');
+  const [amountCents, setAmountCents] = useState(invoice?.amountCents ?? 0);
+  const [dueDate, setDueDate] = useState(invoice?.dueDate ?? todayIso());
+  const [method, setMethod] = useState<PaymentMethod>(invoice?.method ?? 'Pix');
   const [installments, setInstallments] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
     fetchPatientOptions(apiUrl)
       .then(setPatients)
       .catch(() => setError('Não foi possível carregar a lista de pacientes.'));
-  }, [open, apiUrl]);
+  }, [apiUrl]);
 
   const filteredPatients = useMemo(() => {
     const q = normalizeText(patientQuery.trim());
@@ -55,23 +61,7 @@ export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalPr
     return list.slice(0, 50); // limita a renderização mesmo com muitos pacientes
   }, [patients, patientQuery]);
 
-  if (!open) return null;
-
   const installmentCents = installments > 1 ? Math.floor(amountCents / installments) : amountCents;
-
-  const resetAndClose = () => {
-    setPatientId('');
-    setPatientQuery('');
-    setShowPatientList(false);
-    setShowNewPatient(false);
-    setDescription('');
-    setAmountCents(0);
-    setDueDate(todayIso());
-    setMethod('Pix');
-    setInstallments(1);
-    setError(null);
-    onClose();
-  };
 
   const selectPatient = (patient: PatientOption) => {
     setPatientId(patient.id);
@@ -98,10 +88,14 @@ export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalPr
     setSubmitting(true);
     setError(null);
     try {
-      await onCreate({ patientId, description: description.trim(), amountCents, dueDate, method, installments });
-      resetAndClose();
+      if (isEdit && invoice && onUpdate) {
+        await onUpdate(invoice.id, { patientId, description: description.trim(), amountCents, dueDate, method });
+      } else {
+        await onCreate({ patientId, description: description.trim(), amountCents, dueDate, method, installments });
+      }
+      onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao emitir cobrança.');
+      setError(err instanceof Error ? err.message : 'Erro ao salvar cobrança.');
     } finally {
       setSubmitting(false);
     }
@@ -121,13 +115,13 @@ export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalPr
           style={{ borderColor: 'var(--st-card-border)' }}
         >
           <div className="flex items-center gap-2 text-[var(--st-primary)]">
-            <Receipt size={18} />
+            {isEdit ? <Pencil size={18} /> : <Receipt size={18} />}
             <h3 className="font-semibold" style={{ color: 'var(--st-header-color)' }}>
-              Nova Cobrança
+              {isEdit ? 'Editar Cobrança' : 'Nova Cobrança'}
             </h3>
           </div>
           <button
-            onClick={resetAndClose}
+            onClick={onClose}
             className="p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/5 opacity-55 hover:opacity-100 transition-opacity"
           >
             <X size={16} />
@@ -238,7 +232,9 @@ export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalPr
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-semibold opacity-70">1º Vencimento</label>
+              <label className="text-xs font-semibold opacity-70">
+                {isEdit ? 'Vencimento' : '1º Vencimento'}
+              </label>
               <input
                 type="date"
                 required
@@ -250,7 +246,7 @@ export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalPr
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className={isEdit ? '' : 'grid grid-cols-2 gap-3'}>
             <div className="space-y-1">
               <label className="text-xs font-semibold opacity-70">Forma de Pagamento</label>
               <select
@@ -266,21 +262,24 @@ export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalPr
                 ))}
               </select>
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-semibold opacity-70">Parcelas</label>
-              <select
-                value={installments}
-                onChange={(e) => setInstallments(Number(e.target.value))}
-                className={inputClass}
-                style={inputStyle}
-              >
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
-                  <option key={n} value={n}>
-                    {n}x
-                  </option>
-                ))}
-              </select>
-            </div>
+            {/* Parcelamento só faz sentido ao criar; ao editar mexemos numa cobrança só. */}
+            {!isEdit && (
+              <div className="space-y-1">
+                <label className="text-xs font-semibold opacity-70">Parcelas</label>
+                <select
+                  value={installments}
+                  onChange={(e) => setInstallments(Number(e.target.value))}
+                  className={inputClass}
+                  style={inputStyle}
+                >
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>
+                      {n}x
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           {installments > 1 && amountCents > 0 && (
@@ -292,12 +291,12 @@ export function InvoiceFormModal({ open, onClose, onCreate }: InvoiceFormModalPr
           )}
 
           <div className="flex gap-2 pt-1">
-            <Button type="button" variant="outline" className="flex-1 h-10 text-sm" onClick={resetAndClose}>
+            <Button type="button" variant="outline" className="flex-1 h-10 text-sm" onClick={onClose}>
               Cancelar
             </Button>
             <Button type="submit" variant="teal" className="flex-1 h-10 text-sm" disabled={submitting}>
               {submitting ? <Loader2 size={15} className="animate-spin mr-1" /> : null}
-              Emitir Cobrança
+              {isEdit ? 'Salvar Alterações' : 'Emitir Cobrança'}
             </Button>
           </div>
         </form>
