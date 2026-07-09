@@ -9,6 +9,9 @@ async function main() {
   // Limpar dados antigos
   await prisma.loginAttempt.deleteMany({});
   await prisma.passwordRecoveryToken.deleteMany({});
+  await prisma.appointment.deleteMany({});
+  await prisma.scheduleBlock.deleteMany({});
+  await prisma.dentistSchedule.deleteMany({});
   await prisma.invoice.deleteMany({});
   await prisma.expense.deleteMany({});
   await prisma.document.deleteMany({});
@@ -272,6 +275,75 @@ async function main() {
   console.log(`- ${patient4.name} (Inativo)`);
   console.log(`- ${patient5.name} (Ativo na Filial)`);
 
+  // 7. Grade de horários do dentista (Seg-Sex, 08:00-18:00, slots de 30 min)
+  console.log('Configurando grade de horários do dentista...');
+  for (let day = 1; day <= 5; day++) {
+    await prisma.dentistSchedule.create({
+      data: {
+        clinicId: clinic.id,
+        dentistId: dentistUser.id,
+        dayOfWeek: day,
+        startTime: '08:00',
+        endTime: '18:00',
+        slotIntervalMinutes: 30,
+      },
+    });
+  }
+
+  // 8. Agendamentos de exemplo
+  console.log('Criando agendamentos de teste...');
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(9, 0, 0, 0);
+
+  const nextWeek = new Date();
+  nextWeek.setDate(nextWeek.getDate() + 7);
+  nextWeek.setHours(14, 30, 0, 0);
+
+  await prisma.appointment.create({
+    data: {
+      clinicId: clinic.id,
+      patientId: patient1.id,
+      dentistId: dentistUser.id,
+      scheduledAt: tomorrow,
+      durationMinutes: 30,
+      procedureType: 'Consulta de avaliação',
+      notes: 'Primeira consulta - queixa de sensibilidade',
+      status: 'SCHEDULED',
+      createdById: receptionistUser.id,
+    },
+  });
+
+  await prisma.appointment.create({
+    data: {
+      clinicId: clinic.id,
+      patientId: patient2.id,
+      dentistId: dentistUser.id,
+      scheduledAt: nextWeek,
+      durationMinutes: 30,
+      procedureType: 'Limpeza',
+      status: 'CONFIRMED',
+      createdById: receptionistUser.id,
+    },
+  });
+
+  // Bloqueio de horário de exemplo (UC_010)
+  const blockStart = new Date(tomorrow);
+  blockStart.setHours(12, 0, 0, 0);
+  const blockEnd = new Date(tomorrow);
+  blockEnd.setHours(13, 0, 0, 0);
+
+  await prisma.scheduleBlock.create({
+    data: {
+      clinicId: clinic.id,
+      dentistId: dentistUser.id,
+      startAt: blockStart,
+      endAt: blockEnd,
+      reason: 'Almoço / intervalo',
+      createdById: dentistUser.id,
+    },
+  });
+ 
   // ===== Dados financeiros da clínica Central =====
   // Datas relativas a hoje para o gráfico e a regra de "vencida" funcionarem sempre.
   const today = new Date();

@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ContentHeader } from '@/components/layout/ContentHeader';
 import { InfoBox } from '@/components/widgets/InfoBox';
+import { useNavigate } from '@tanstack/react-router';
 import { useApi } from '@/contexts/ApiContext';
 import { fetchSummary, formatCents, type FinancialSummary } from '@/components/financial/data';
 
@@ -23,6 +24,8 @@ function getStoredUser(): Record<string, unknown> {
 
 export function Dashboard() {
   const user = getStoredUser();
+  const navigate = useNavigate();
+  
   const { apiUrl } = useApi();
   const [summary, setSummary] = useState<FinancialSummary | null>(null);
 
@@ -172,7 +175,7 @@ export function Dashboard() {
                 </h3>
               </div>
               <div className="p-4 space-y-2">
-                <Button variant="teal" className="w-full justify-between text-sm h-10">
+                <Button onClick={() => navigate({ to: '/appointments' })} variant="teal" className="w-full justify-between text-sm h-10">
                   <span className="flex items-center gap-2">
                     <Plus size={15} />
                     Novo Agendamento

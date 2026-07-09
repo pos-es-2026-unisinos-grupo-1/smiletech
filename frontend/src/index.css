@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 /* ===== AdminLTE-inspired Design Tokens for SmileTech ===== */
 @layer base {
   :root {
