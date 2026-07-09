@@ -8,7 +8,10 @@ import { DashboardLayout } from './components/layout/DashboardLayout';
 import { UserManagement } from './components/users/UserManagement';
 import { PatientList } from './components/patients/PatientList';
 import { PatientDetail } from './components/patients/PatientDetail';
+import { AppointmentList } from './components/appointments/AppointmentList';
+import { AppointmentCalendar } from './components/appointments/AppointmentCalendar';
 import { ClinicSettings } from './components/settings/ClinicSettings';
+import { ScheduleSettings } from './components/settings/ScheduleSettings';
 import { RegisterClinic } from './components/auth/RegisterClinic';
 import { ClinicsManagement } from './components/settings/ClinicsManagement';
 
@@ -200,6 +203,49 @@ export const patientsRoute = createRoute({
   component: PatientList,
 });
 
+function canManageAppointments(): boolean {
+  const role = getStoredUserRole();
+  return role === 'ADMIN' || role === 'RECEPTIONIST';
+}
+
+function canViewCalendar(): boolean {
+  const role = getStoredUserRole();
+  return role === 'ADMIN' || role === 'RECEPTIONIST' || role === 'DENTIST';
+}
+
+export const appointmentsRoute = createRoute({
+  getParentRoute: () => dashboardLayoutRoute,
+  path: '/appointments',
+  beforeLoad: () => {
+    if (!canManageAppointments()) {
+      throw redirect({ to: '/appointments/calendar' });
+    }
+  },
+  component: AppointmentList,
+});
+
+export const appointmentCalendarRoute = createRoute({
+  getParentRoute: () => dashboardLayoutRoute,
+  path: '/appointments/calendar',
+  beforeLoad: () => {
+    if (!canViewCalendar()) {
+      throw redirect({ to: '/dashboard' });
+    }
+  },
+  component: AppointmentCalendar,
+});
+
+export const scheduleSettingsRoute = createRoute({
+  getParentRoute: () => dashboardLayoutRoute,
+  path: '/settings/schedules',
+  beforeLoad: () => {
+    if (getStoredUserRole() !== 'ADMIN') {
+      throw redirect({ to: '/dashboard' });
+    }
+  },
+  component: ScheduleSettings,
+});
+
 export const patientDetailRoute = createRoute({
   getParentRoute: () => dashboardLayoutRoute,
   path: '/patients/$id',
@@ -222,6 +268,9 @@ const routeTree = rootRoute.addChildren([
     settingsRedirectRoute,
     patientsRoute,
     patientDetailRoute,
+    appointmentsRoute,
+    appointmentCalendarRoute,
+    scheduleSettingsRoute,
   ]),
 ]);
 

@@ -1,0 +1,150 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Patch,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { AppointmentManagerGuard } from './guards/appointment-manager.guard';
+import { CalendarViewerGuard } from './guards/calendar-viewer.guard';
+import { GetUser } from '../../common/decorators/get-user.decorator';
+import { AppointmentsService } from './appointments.service';
+import { CreateAppointmentDto } from './dto/create-appointment.dto';
+import { UpdateAppointmentDto } from './dto/update-appointment.dto';
+import { CancelAppointmentDto } from './dto/cancel-appointment.dto';
+
+@Controller('appointments')
+@UseGuards(JwtAuthGuard)
+export class AppointmentsController {
+  constructor(private readonly appointmentsService: AppointmentsService) {}
+
+  @Get('calendar')
+  @UseGuards(CalendarViewerGuard)
+  async calendar(
+    @GetUser('clinicId') clinicId: string,
+    @GetUser('userId') userId: string,
+    @GetUser('role') role: string,
+    @Query('startDate') startDate: string,
+    @Query('endDate') endDate: string,
+    @Query('dentistId') dentistId?: string,
+    @Query('viewAll') viewAll?: string,
+  ) {
+    return this.appointmentsService.findForCalendar(clinicId, userId, role, {
+      startDate,
+      endDate,
+      dentistId,
+      viewAll: viewAll === 'true',
+    });
+  }
+
+  @Get('dentists')
+  @UseGuards(CalendarViewerGuard)
+  async listDentists(@GetUser('clinicId') clinicId: string) {
+    return this.appointmentsService.listDentists(clinicId);
+  }
+
+  @Get()
+  @UseGuards(AppointmentManagerGuard)
+  async list(
+    @GetUser('clinicId') clinicId: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
+    @Query('dentistId') dentistId?: string,
+    @Query('status') status?: string,
+  ) {
+    return this.appointmentsService.findAll(clinicId, {
+      startDate,
+      endDate,
+      dentistId,
+      status,
+    });
+  }
+
+  @Get('available-slots')
+  @UseGuards(AppointmentManagerGuard)
+  async availableSlots(
+    @GetUser('clinicId') clinicId: string,
+    @Query('dentistId') dentistId: string,
+    @Query('date') date: string,
+    @Query('excludeAppointmentId') excludeAppointmentId?: string,
+  ) {
+    return this.appointmentsService.getAvailableSlots(
+      clinicId,
+      dentistId,
+      date,
+      excludeAppointmentId,
+    );
+  }
+
+  @Get(':id')
+  @UseGuards(AppointmentManagerGuard)
+  async retrieve(
+    @GetUser('clinicId') clinicId: string,
+    @Param('id') id: string,
+  ) {
+    return this.appointmentsService.findOne(clinicId, id);
+  }
+
+  @Post()
+  @UseGuards(AppointmentManagerGuard)
+  async create(
+    @GetUser('clinicId') clinicId: string,
+    @GetUser('userId') userId: string,
+    @Body() body: CreateAppointmentDto,
+  ) {
+    const appointment = await this.appointmentsService.create(
+      clinicId,
+      userId,
+      body,
+    );
+    return {
+      message: 'Agendamento criado com sucesso.',
+      appointment,
+    };
+  }
+
+  @Put(':id')
+  @UseGuards(AppointmentManagerGuard)
+  async update(
+    @GetUser('clinicId') clinicId: string,
+    @GetUser('userId') userId: string,
+    @Param('id') id: string,
+    @Body() body: UpdateAppointmentDto,
+  ) {
+    const appointment = await this.appointmentsService.update(
+      clinicId,
+      userId,
+      id,
+      body,
+    );
+    return {
+      message: 'Agendamento reagendado com sucesso.',
+      appointment,
+    };
+  }
+
+  @Patch(':id/cancel')
+  @UseGuards(AppointmentManagerGuard)
+  async cancel(
+    @GetUser('clinicId') clinicId: string,
+    @GetUser('userId') userId: string,
+    @Param('id') id: string,
+    @Body() body: CancelAppointmentDto,
+  ) {
+    const appointment = await this.appointmentsService.cancel(
+      clinicId,
+      userId,
+      id,
+      body.cancelReason,
+    );
+    return {
+      message: 'Agendamento cancelado.',
+      appointment,
+    };
+  }
+}

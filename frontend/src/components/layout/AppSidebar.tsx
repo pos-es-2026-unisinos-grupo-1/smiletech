@@ -10,6 +10,9 @@ import {
   Stethoscope,
   X,
   Building,
+  CalendarDays,
+  List,
+  Clock,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -29,6 +32,14 @@ const badgeColors: Record<string, string> = {
   success: 'bg-emerald-500',
 };
 
+function canManageAppointments(role: string) {
+  return role === 'ADMIN' || role === 'RECEPTIONIST';
+}
+
+function canViewCalendar(role: string) {
+  return role === 'ADMIN' || role === 'RECEPTIONIST' || role === 'DENTIST';
+}
+
 interface AppSidebarProps {
   collapsed: boolean;
   mobileOpen: boolean;
@@ -44,12 +55,20 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile, user }: AppSi
   const menuItems: MenuItem[] = [
     { label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
     { label: 'Pacientes', icon: Users, path: '/patients' },
-    {
-      label: 'Agenda',
-      icon: Calendar,
-      path: '/appointments',
-      badge: { text: '5', variant: 'danger' },
-    },
+    ...(canViewCalendar(role)
+      ? [
+          {
+            label: 'Agenda',
+            icon: Calendar,
+            children: [
+              { label: 'Calendário', icon: CalendarDays, path: '/appointments/calendar' },
+              ...(canManageAppointments(role)
+                ? [{ label: 'Agendamentos', icon: List, path: '/appointments' }]
+                : []),
+            ],
+          },
+        ]
+      : []),
     { label: 'Financeiro', icon: DollarSign, path: '/financial' },
     {
       label: 'Configurações',
@@ -60,6 +79,7 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile, user }: AppSi
           ? [
               { label: 'Usuários', icon: Users, path: '/settings/users' },
               { label: 'Clínicas', icon: Building, path: '/settings/clinics' },
+              { label: 'Grade de Horários', icon: Clock, path: '/settings/schedules' },
             ]
           : []),
       ],

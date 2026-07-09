@@ -22,6 +22,9 @@ model Clinic {
   updatedAt   DateTime  @updatedAt
   users       User[]    @relation("ClinicToUser")
   patients    Patient[]
+  appointments Appointment[]
+  dentistSchedules DentistSchedule[]
+  scheduleBlocks ScheduleBlock[]
 }
 
 model User {
@@ -41,6 +44,12 @@ model User {
   updatedAt      DateTime  @updatedAt
   anamneses      Anamnese[]
   documents      Document[]
+  dentistAppointments Appointment[] @relation("AppointmentDentist")
+  createdAppointments Appointment[] @relation("AppointmentCreator")
+  updatedAppointments Appointment[] @relation("AppointmentUpdater")
+  dentistSchedules DentistSchedule[]
+  scheduleBlocks ScheduleBlock[]
+  createdScheduleBlocks ScheduleBlock[] @relation("ScheduleBlockCreator")
 }
 
 model LoginAttempt {
@@ -81,6 +90,60 @@ model Patient {
   updatedAt    DateTime   @updatedAt
   anamneses    Anamnese[]
   documents    Document[]
+  appointments Appointment[]
+}
+
+model DentistSchedule {
+  id                  String   @id @default(uuid())
+  clinicId            String
+  clinic              Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  dentistId           String
+  dentist             User     @relation(fields: [dentistId], references: [id], onDelete: Cascade)
+  dayOfWeek           Int      // 0 = Domingo, 6 = Sábado
+  startTime           String   // "HH:mm"
+  endTime             String   // "HH:mm"
+  slotIntervalMinutes Int      @default(30)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([clinicId, dentistId, dayOfWeek])
+}
+
+model ScheduleBlock {
+  id          String   @id @default(uuid())
+  clinicId    String
+  clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  dentistId   String
+  dentist     User     @relation(fields: [dentistId], references: [id], onDelete: Cascade)
+  startAt     DateTime
+  endAt       DateTime
+  reason      String?
+  createdById String
+  createdBy   User     @relation("ScheduleBlockCreator", fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Appointment {
+  id              String   @id @default(uuid())
+  clinicId        String
+  clinic          Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId       String
+  patient         Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  dentistId       String
+  dentist         User     @relation("AppointmentDentist", fields: [dentistId], references: [id])
+  scheduledAt     DateTime
+  durationMinutes Int      @default(30)
+  procedureType   String
+  notes           String?
+  status          String   @default("SCHEDULED") // SCHEDULED | CONFIRMED | ATTENDED | CANCELLED
+  cancelReason    String?
+  createdById     String
+  createdBy       User     @relation("AppointmentCreator", fields: [createdById], references: [id])
+  updatedById     String?
+  updatedBy       User?    @relation("AppointmentUpdater", fields: [updatedById], references: [id])
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }
 
 model Anamnese {

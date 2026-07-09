@@ -9,6 +9,9 @@ import { MailModule } from './modules/mail/mail.module';
 import { UsersModule } from './modules/users/users.module';
 import { PatientsModule } from './modules/patients/patients.module';
 import { ClinicsModule } from './modules/clinics/clinics.module';
+import { AppointmentsModule } from './modules/appointments/appointments.module';
+import { SchedulesModule } from './modules/schedules/schedules.module';
+import { ScheduleBlocksModule } from './modules/schedule-blocks/schedule-blocks.module';
 import { ClinicActiveGuard } from './common/guards/clinic-active.guard';
 
 @Module({
@@ -22,6 +25,9 @@ import { ClinicActiveGuard } from './common/guards/clinic-active.guard';
     UsersModule,
     PatientsModule,
     ClinicsModule,
+    AppointmentsModule,
+    SchedulesModule,
+    ScheduleBlocksModule,
   ],
   controllers: [AppController],
   providers: [
