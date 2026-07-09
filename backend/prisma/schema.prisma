@@ -93,6 +93,7 @@ model Patient {
   anamneses    Anamnese[]
   documents    Document[]
   appointments Appointment[]
+  invoices     Invoice[]
 }
 
 model DentistSchedule {
@@ -146,7 +147,6 @@ model Appointment {
   updatedBy       User?    @relation("AppointmentUpdater", fields: [updatedById], references: [id])
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  invoices     Invoice[]
 }
 
 model Invoice {
