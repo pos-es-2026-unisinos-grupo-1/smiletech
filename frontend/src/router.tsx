@@ -12,6 +12,7 @@ import { AppointmentList } from './components/appointments/AppointmentList';
 import { AppointmentCalendar } from './components/appointments/AppointmentCalendar';
 import { ClinicSettings } from './components/settings/ClinicSettings';
 import { ScheduleSettings } from './components/settings/ScheduleSettings';
+import { MyScheduleSettings } from './components/settings/MyScheduleSettings';
 import { RegisterClinic } from './components/auth/RegisterClinic';
 import { ClinicsManagement } from './components/settings/ClinicsManagement';
 
@@ -205,7 +206,7 @@ export const patientsRoute = createRoute({
 
 function canManageAppointments(): boolean {
   const role = getStoredUserRole();
-  return role === 'ADMIN' || role === 'RECEPTIONIST';
+  return role === 'ADMIN' || role === 'RECEPTIONIST' || role === 'DENTIST';
 }
 
 function canViewCalendar(): boolean {
@@ -235,15 +236,31 @@ export const appointmentCalendarRoute = createRoute({
   component: AppointmentCalendar,
 });
 
+function canViewSchedules(): boolean {
+  const role = getStoredUserRole();
+  return role === 'ADMIN' || role === 'RECEPTIONIST';
+}
+
 export const scheduleSettingsRoute = createRoute({
   getParentRoute: () => dashboardLayoutRoute,
   path: '/settings/schedules',
   beforeLoad: () => {
-    if (getStoredUserRole() !== 'ADMIN') {
+    if (!canViewSchedules()) {
       throw redirect({ to: '/dashboard' });
     }
   },
   component: ScheduleSettings,
+});
+
+export const myScheduleRoute = createRoute({
+  getParentRoute: () => dashboardLayoutRoute,
+  path: '/settings/my-schedule',
+  beforeLoad: () => {
+    if (getStoredUserRole() !== 'DENTIST') {
+      throw redirect({ to: '/dashboard' });
+    }
+  },
+  component: MyScheduleSettings,
 });
 
 export const patientDetailRoute = createRoute({
@@ -271,6 +288,7 @@ const routeTree = rootRoute.addChildren([
     appointmentsRoute,
     appointmentCalendarRoute,
     scheduleSettingsRoute,
+    myScheduleRoute,
   ]),
 ]);
 

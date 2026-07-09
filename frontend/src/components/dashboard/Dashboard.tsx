@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ContentHeader } from '@/components/layout/ContentHeader';
 import { InfoBox } from '@/components/widgets/InfoBox';
+import { useNavigate } from '@tanstack/react-router';
 
 function getStoredUser(): Record<string, unknown> {
   const raw = localStorage.getItem('smiletech_user');
@@ -20,7 +21,8 @@ function getStoredUser(): Record<string, unknown> {
 
 export function Dashboard() {
   const user = getStoredUser();
-
+  const navigate = useNavigate();
+  
   const appointments = [
     { id: 1, time: '09:00', patient: 'Carlos Eduardo', procedure: 'Limpeza / Profilaxia', status: 'Confirmado', statusColor: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
     { id: 2, time: '10:30', patient: 'Mariana Vasconcelos', procedure: 'Restauração Resina', status: 'Confirmado', statusColor: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
@@ -161,7 +163,7 @@ export function Dashboard() {
                 </h3>
               </div>
               <div className="p-4 space-y-2">
-                <Button variant="teal" className="w-full justify-between text-sm h-10">
+                <Button onClick={() => navigate({ to: '/appointments' })} variant="teal" className="w-full justify-between text-sm h-10">
                   <span className="flex items-center gap-2">
                     <Plus size={15} />
                     Novo Agendamento

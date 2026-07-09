@@ -52,15 +52,19 @@ export class AppointmentsController {
   @UseGuards(AppointmentManagerGuard)
   async list(
     @GetUser('clinicId') clinicId: string,
+    @GetUser('userId') userId: string,
+    @GetUser('role') role: string,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
     @Query('dentistId') dentistId?: string,
     @Query('status') status?: string,
   ) {
+    const effectiveDentistId = role === 'DENTIST' ? userId : dentistId;
+
     return this.appointmentsService.findAll(clinicId, {
       startDate,
       endDate,
-      dentistId,
+      dentistId: effectiveDentistId,
       status,
     });
   }
@@ -69,6 +73,8 @@ export class AppointmentsController {
   @UseGuards(AppointmentManagerGuard)
   async availableSlots(
     @GetUser('clinicId') clinicId: string,
+    @GetUser('userId') userId: string,
+    @GetUser('role') role: string,
     @Query('dentistId') dentistId: string,
     @Query('date') date: string,
     @Query('excludeAppointmentId') excludeAppointmentId?: string,
@@ -78,6 +84,8 @@ export class AppointmentsController {
       dentistId,
       date,
       excludeAppointmentId,
+      role,
+      userId,
     );
   }
 
@@ -85,9 +93,11 @@ export class AppointmentsController {
   @UseGuards(AppointmentManagerGuard)
   async retrieve(
     @GetUser('clinicId') clinicId: string,
+    @GetUser('userId') userId: string,
+    @GetUser('role') role: string,
     @Param('id') id: string,
   ) {
-    return this.appointmentsService.findOne(clinicId, id);
+    return this.appointmentsService.findOne(clinicId, id, role, userId);
   }
 
   @Post()
@@ -95,11 +105,13 @@ export class AppointmentsController {
   async create(
     @GetUser('clinicId') clinicId: string,
     @GetUser('userId') userId: string,
+    @GetUser('role') role: string,
     @Body() body: CreateAppointmentDto,
   ) {
     const appointment = await this.appointmentsService.create(
       clinicId,
       userId,
+      role,
       body,
     );
     return {
@@ -113,12 +125,14 @@ export class AppointmentsController {
   async update(
     @GetUser('clinicId') clinicId: string,
     @GetUser('userId') userId: string,
+    @GetUser('role') role: string,
     @Param('id') id: string,
     @Body() body: UpdateAppointmentDto,
   ) {
     const appointment = await this.appointmentsService.update(
       clinicId,
       userId,
+      role,
       id,
       body,
     );
@@ -133,12 +147,14 @@ export class AppointmentsController {
   async cancel(
     @GetUser('clinicId') clinicId: string,
     @GetUser('userId') userId: string,
+    @GetUser('role') role: string,
     @Param('id') id: string,
     @Body() body: CancelAppointmentDto,
   ) {
     const appointment = await this.appointmentsService.cancel(
       clinicId,
       userId,
+      role,
       id,
       body.cancelReason,
     );

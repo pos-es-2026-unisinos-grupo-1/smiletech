@@ -22,8 +22,19 @@ interface AvailableSlotsResponse {
 
 interface AppointmentFormProps {
   appointment?: Appointment;
+  lockedDentistId?: string;
   onSuccess: (message: string) => void;
   onCancel: () => void;
+}
+
+function getStoredUser(): { id?: string; name?: string } {
+  const raw = localStorage.getItem('smiletech_user');
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
 }
 
 function toLocalDateInput(isoDate: string) {
@@ -46,9 +57,15 @@ function buildScheduledAt(date: string, time: string) {
   return new Date(`${date}T${time}:00`).toISOString();
 }
 
-export function AppointmentForm({ appointment, onCancel, onSuccess }: AppointmentFormProps) {
+export function AppointmentForm({
+  appointment,
+  lockedDentistId,
+  onCancel,
+  onSuccess,
+}: AppointmentFormProps) {
   const { apiUrl } = useApi();
   const isEditing = !!appointment;
+  const storedUser = getStoredUser();
 
   const [patients, setPatients] = useState<Patient[]>([]);
   const [dentists, setDentists] = useState<Dentist[]>([]);
@@ -61,7 +78,9 @@ export function AppointmentForm({ appointment, onCancel, onSuccess }: Appointmen
   const [conflictPending, setConflictPending] = useState(false);
 
   const [patientId, setPatientId] = useState(appointment?.patient.id ?? '');
-  const [dentistId, setDentistId] = useState(appointment?.dentist.id ?? '');
+  const [dentistId, setDentistId] = useState(
+    lockedDentistId ?? appointment?.dentist.id ?? '',
+  );
   const [date, setDate] = useState(
     appointment ? toLocalDateInput(appointment.scheduledAt) : '',
   );
@@ -87,7 +106,21 @@ export function AppointmentForm({ appointment, onCancel, onSuccess }: Appointmen
           setPatients(await patientsRes.json());
         }
         if (dentistsRes.ok) {
-          setDentists(await dentistsRes.json());
+          const dentistList: Dentist[] = await dentistsRes.json();
+          if (lockedDentistId) {
+            const self = dentistList.find((d) => d.id === lockedDentistId);
+            setDentists(
+              self
+                ? [self]
+                : [{ id: lockedDentistId, name: storedUser.name || 'Você' }],
+            );
+            setDentistId(lockedDentistId);
+          } else {
+            setDentists(dentistList);
+          }
+        } else if (lockedDentistId) {
+          setDentists([{ id: lockedDentistId, name: storedUser.name || 'Você' }]);
+          setDentistId(lockedDentistId);
         }
       } catch {
         setError('Falha ao carregar pacientes e dentistas.');
@@ -97,7 +130,7 @@ export function AppointmentForm({ appointment, onCancel, onSuccess }: Appointmen
     };
 
     loadOptions();
-  }, [apiUrl]);
+  }, [apiUrl, lockedDentistId]);
 
   useEffect(() => {
     if (!dentistId || !date) {
@@ -287,18 +320,28 @@ export function AppointmentForm({ appointment, onCancel, onSuccess }: Appointmen
 
       <div>
         <label className="text-xs font-medium opacity-50 block mb-1">Dentista *</label>
-        <select
-          value={dentistId}
-          onChange={(e) => handleDentistChange(e.target.value)}
-          required
-          className="w-full text-sm px-3 py-2 rounded-md border bg-transparent"
-          style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
-        >
-          <option value="">Selecione o dentista</option>
-          {dentists.map((d) => (
-            <option key={d.id} value={d.id}>{d.name}</option>
-          ))}
-        </select>
+        {lockedDentistId ? (
+          <input
+            type="text"
+            value={dentists[0]?.name || storedUser.name || 'Você'}
+            readOnly
+            className="w-full text-sm px-3 py-2 rounded-md border bg-transparent opacity-70 cursor-not-allowed"
+            style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
+          />
+        ) : (
+          <select
+            value={dentistId}
+            onChange={(e) => handleDentistChange(e.target.value)}
+            required
+            className="w-full text-sm px-3 py-2 rounded-md border bg-transparent"
+            style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
+          >
+            <option value="">Selecione o dentista</option>
+            {dentists.map((d) => (
+              <option key={d.id} value={d.id}>{d.name}</option>
+            ))}
+          </select>
+        )}
       </div>
 
       <div>

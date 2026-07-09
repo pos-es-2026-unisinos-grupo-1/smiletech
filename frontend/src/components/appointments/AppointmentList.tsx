@@ -64,9 +64,22 @@ function getDefaultDateRange() {
   };
 }
 
+function getStoredUser(): { id?: string; role?: string; name?: string } {
+  const raw = localStorage.getItem('smiletech_user');
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return {};
+  }
+}
+
 export function AppointmentList() {
   const { apiUrl } = useApi();
   const defaultRange = getDefaultDateRange();
+  const storedUser = getStoredUser();
+  const isDentist = storedUser.role === 'DENTIST';
+  const dentistUserId = storedUser.id ?? '';
 
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [dentists, setDentists] = useState<{ id: string; name: string }[]>([]);
@@ -76,7 +89,7 @@ export function AppointmentList() {
 
   const [startDate, setStartDate] = useState(defaultRange.startDate);
   const [endDate, setEndDate] = useState(defaultRange.endDate);
-  const [dentistFilter, setDentistFilter] = useState('');
+  const [dentistFilter, setDentistFilter] = useState(isDentist ? dentistUserId : '');
   const [statusFilter, setStatusFilter] = useState('');
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -117,7 +130,7 @@ export function AppointmentList() {
 
       if (!response.ok) {
         if (response.status === 403) {
-          throw new Error('Acesso negado. Apenas recepcionistas e administradores podem gerenciar agendamentos.');
+          throw new Error('Acesso negado à gestão de agendamentos.');
         }
         throw new Error('Falha ao buscar agendamentos');
       }
@@ -209,7 +222,9 @@ export function AppointmentList() {
               Agendamentos
             </h2>
             <p className="text-sm opacity-50 mt-0.5">
-              Crie, reagende e cancele consultas da clínica.
+              {isDentist
+                ? 'Crie, reagende e cancele suas consultas.'
+                : 'Crie, reagende e cancele consultas da clínica.'}
             </p>
           </div>
           <Button
@@ -251,21 +266,23 @@ export function AppointmentList() {
               style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
             />
           </div>
-          <div>
-            <label className="text-xs font-medium opacity-50 block mb-1">Dentista</label>
-            <select
-              value={dentistFilter}
-              onChange={(e) => setDentistFilter(e.target.value)}
-              className="w-full text-sm px-3 py-2 rounded-md border bg-transparent"
-              style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
-            >
-              <option value="">Todos</option>
-              {dentists.map((d) => (
-                <option key={d.id} value={d.id}>{d.name}</option>
-              ))}
-            </select>
-          </div>
-          <div>
+          {!isDentist && (
+            <div>
+              <label className="text-xs font-medium opacity-50 block mb-1">Dentista</label>
+              <select
+                value={dentistFilter}
+                onChange={(e) => setDentistFilter(e.target.value)}
+                className="w-full text-sm px-3 py-2 rounded-md border bg-transparent"
+                style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
+              >
+                <option value="">Todos</option>
+                {dentists.map((d) => (
+                  <option key={d.id} value={d.id}>{d.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className={isDentist ? 'sm:col-span-2' : ''}>
             <label className="text-xs font-medium opacity-50 block mb-1">Status</label>
             <select
               value={statusFilter}
@@ -329,7 +346,7 @@ export function AppointmentList() {
                   >
                     <th className="py-3 px-5">Data/Hora</th>
                     <th className="py-3 px-4">Paciente</th>
-                    <th className="py-3 px-4">Dentista</th>
+                    {!isDentist && <th className="py-3 px-4">Dentista</th>}
                     <th className="py-3 px-4">Procedimento</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-5 text-right">Ações</th>
@@ -355,12 +372,14 @@ export function AppointmentList() {
                           {apt.patient.name}
                         </span>
                       </td>
-                      <td className="py-3 px-4 opacity-70">
-                        <span className="flex items-center gap-1.5">
-                          <Stethoscope size={14} className="opacity-40" />
-                          {apt.dentist.name}
-                        </span>
-                      </td>
+                      {!isDentist && (
+                        <td className="py-3 px-4 opacity-70">
+                          <span className="flex items-center gap-1.5">
+                            <Stethoscope size={14} className="opacity-40" />
+                            {apt.dentist.name}
+                          </span>
+                        </td>
+                      )}
                       <td className="py-3 px-4 opacity-70">{apt.procedureType}</td>
                       <td className="py-3 px-4">
                         <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[apt.status] || ''}`}>
@@ -404,6 +423,7 @@ export function AppointmentList() {
           onClose={() => setCreateModalOpen(false)}
         >
           <AppointmentForm
+            lockedDentistId={isDentist ? dentistUserId : undefined}
             onSuccess={(message) => {
               setCreateModalOpen(false);
               setSuccessMessage(message);
@@ -423,6 +443,7 @@ export function AppointmentList() {
         >
           <AppointmentForm
             appointment={selectedAppointment}
+            lockedDentistId={isDentist ? dentistUserId : undefined}
             onSuccess={(message) => {
               setEditModalOpen(false);
               setSelectedAppointment(null);

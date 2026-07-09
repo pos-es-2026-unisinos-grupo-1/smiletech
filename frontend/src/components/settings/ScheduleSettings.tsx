@@ -30,8 +30,19 @@ interface ScheduleDay {
 
 const DAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
+function getStoredUserRole(): string {
+  const raw = localStorage.getItem('smiletech_user');
+  if (!raw) return '';
+  try {
+    return JSON.parse(raw).role || '';
+  } catch {
+    return '';
+  }
+}
+
 export function ScheduleSettings() {
   const { apiUrl } = useApi();
+  const readOnly = getStoredUserRole() === 'RECEPTIONIST';
 
   const [dentists, setDentists] = useState<DentistOption[]>([]);
   const [selectedDentistId, setSelectedDentistId] = useState('');
@@ -147,7 +158,9 @@ export function ScheduleSettings() {
         title="Grade de Horários"
         breadcrumbs={[
           { label: 'Home', href: '/dashboard' },
-          { label: 'Configurações', href: '/settings/general' },
+          ...(readOnly
+            ? [{ label: 'Agenda', href: '/appointments' }]
+            : [{ label: 'Configurações', href: '/settings/general' }]),
           { label: 'Grade de Horários' },
         ]}
       />
@@ -155,10 +168,12 @@ export function ScheduleSettings() {
       <div className="p-6 space-y-6">
         <div>
           <h2 className="text-xl font-semibold tracking-tight" style={{ color: 'var(--st-header-color)' }}>
-            Configurar Grade de Atendimento
+            {readOnly ? 'Horários dos Dentistas' : 'Configurar Grade de Atendimento'}
           </h2>
           <p className="text-sm opacity-50 mt-0.5">
-            Defina horários de início, fim e intervalo entre consultas para cada dentista.
+            {readOnly
+              ? 'Consulte os dias e horários de atendimento de cada dentista da clínica.'
+              : 'Defina horários de início, fim e intervalo entre consultas para cada dentista.'}
           </p>
         </div>
 
@@ -255,15 +270,16 @@ export function ScheduleSettings() {
                           <input
                             type="checkbox"
                             checked={day.enabled}
+                            disabled={readOnly}
                             onChange={(e) => updateDay(day.dayOfWeek, { enabled: e.target.checked })}
-                            className="rounded"
+                            className="rounded disabled:opacity-60"
                           />
                         </td>
                         <td className="py-3 px-4">
                           <input
                             type="time"
                             value={day.startTime}
-                            disabled={!day.enabled}
+                            disabled={readOnly || !day.enabled}
                             onChange={(e) => updateDay(day.dayOfWeek, { startTime: e.target.value })}
                             className="text-sm px-2 py-1 rounded border bg-transparent disabled:opacity-40"
                             style={{ borderColor: 'var(--st-card-border)' }}
@@ -273,7 +289,7 @@ export function ScheduleSettings() {
                           <input
                             type="time"
                             value={day.endTime}
-                            disabled={!day.enabled}
+                            disabled={readOnly || !day.enabled}
                             onChange={(e) => updateDay(day.dayOfWeek, { endTime: e.target.value })}
                             className="text-sm px-2 py-1 rounded border bg-transparent disabled:opacity-40"
                             style={{ borderColor: 'var(--st-card-border)' }}
@@ -282,7 +298,7 @@ export function ScheduleSettings() {
                         <td className="py-3 px-5">
                           <select
                             value={day.slotIntervalMinutes}
-                            disabled={!day.enabled}
+                            disabled={readOnly || !day.enabled}
                             onChange={(e) =>
                               updateDay(day.dayOfWeek, {
                                 slotIntervalMinutes: Number(e.target.value),
@@ -303,21 +319,23 @@ export function ScheduleSettings() {
               </div>
             )}
 
-            <div className="px-5 py-4 border-t flex justify-end" style={{ borderColor: 'var(--st-card-border)' }}>
-              <Button variant="teal" onClick={handleSave} disabled={saving || loadingSchedule}>
-                {saving ? (
-                  <span className="flex items-center gap-1">
-                    <Loader2 className="animate-spin" size={14} />
-                    Salvando...
-                  </span>
-                ) : (
-                  <>
-                    <Clock size={14} />
-                    Salvar Grade
-                  </>
-                )}
-              </Button>
-            </div>
+            {!readOnly && (
+              <div className="px-5 py-4 border-t flex justify-end" style={{ borderColor: 'var(--st-card-border)' }}>
+                <Button variant="teal" onClick={handleSave} disabled={saving || loadingSchedule}>
+                  {saving ? (
+                    <span className="flex items-center gap-1">
+                      <Loader2 className="animate-spin" size={14} />
+                      Salvando...
+                    </span>
+                  ) : (
+                    <>
+                      <Clock size={14} />
+                      Salvar Grade
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
           </div>
         )}
 

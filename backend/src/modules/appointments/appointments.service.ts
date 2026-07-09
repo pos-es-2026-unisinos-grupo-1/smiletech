@@ -3,6 +3,7 @@ import {
   BadRequestException,
   NotFoundException,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
@@ -60,7 +61,12 @@ export class AppointmentsService {
     });
   }
 
-  async findOne(clinicId: string, id: string) {
+  async findOne(
+    clinicId: string,
+    id: string,
+    role?: string,
+    userId?: string,
+  ) {
     const appointment = await this.prisma.appointment.findFirst({
       where: { id, clinicId },
       include: this.defaultInclude(),
@@ -69,6 +75,8 @@ export class AppointmentsService {
     if (!appointment) {
       throw new NotFoundException('Agendamento não encontrado.');
     }
+
+    this.assertOwnAppointment(role, userId, appointment.dentistId);
 
     return appointment;
   }
@@ -118,10 +126,14 @@ export class AppointmentsService {
     dentistId: string,
     date: string,
     excludeAppointmentId?: string,
+    role?: string,
+    userId?: string,
   ) {
     if (!dentistId || !date) {
       throw new BadRequestException('Dentista e data são obrigatórios.');
     }
+
+    this.assertOwnAppointment(role, userId, dentistId);
 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       throw new BadRequestException('Data inválida. Use o formato YYYY-MM-DD.');
@@ -231,10 +243,12 @@ export class AppointmentsService {
   async create(
     clinicId: string,
     userId: string,
+    role: string,
     dto: CreateAppointmentDto,
   ) {
+    const dentistId = role === 'DENTIST' ? userId : dto.dentistId;
     const patient = await this.ensureActivePatient(clinicId, dto.patientId);
-    const dentist = await this.ensureDentist(clinicId, dto.dentistId);
+    const dentist = await this.ensureDentist(clinicId, dentistId);
     const scheduledAt = this.parseScheduledAt(dto.scheduledAt);
 
     if (!dto.procedureType?.trim()) {
@@ -274,10 +288,11 @@ export class AppointmentsService {
   async update(
     clinicId: string,
     userId: string,
+    role: string,
     id: string,
     dto: UpdateAppointmentDto,
   ) {
-    const appointment = await this.findOne(clinicId, id);
+    const appointment = await this.findOne(clinicId, id, role, userId);
 
     if (appointment.status === 'CANCELLED') {
       throw new BadRequestException(
@@ -292,7 +307,8 @@ export class AppointmentsService {
     }
 
     const patientId = dto.patientId ?? appointment.patientId;
-    const dentistId = dto.dentistId ?? appointment.dentistId;
+    const dentistId =
+      role === 'DENTIST' ? userId : (dto.dentistId ?? appointment.dentistId);
     const scheduledAt = dto.scheduledAt
       ? this.parseScheduledAt(dto.scheduledAt)
       : appointment.scheduledAt;
@@ -336,10 +352,11 @@ export class AppointmentsService {
   async cancel(
     clinicId: string,
     userId: string,
+    role: string,
     id: string,
     cancelReason: string,
   ) {
-    const appointment = await this.findOne(clinicId, id);
+    const appointment = await this.findOne(clinicId, id, role, userId);
 
     if (appointment.status === 'CANCELLED') {
       throw new BadRequestException('Agendamento já está cancelado.');
@@ -364,6 +381,18 @@ export class AppointmentsService {
       },
       include: this.defaultInclude(),
     });
+  }
+
+  private assertOwnAppointment(
+    role: string | undefined,
+    userId: string | undefined,
+    dentistId: string,
+  ) {
+    if (role === 'DENTIST' && userId && dentistId !== userId) {
+      throw new ForbiddenException(
+        'Dentistas só podem gerenciar seus próprios agendamentos.',
+      );
+    }
   }
 
   private defaultInclude(): Prisma.AppointmentInclude {

@@ -33,7 +33,7 @@ const badgeColors: Record<string, string> = {
 };
 
 function canManageAppointments(role: string) {
-  return role === 'ADMIN' || role === 'RECEPTIONIST';
+  return role === 'ADMIN' || role === 'RECEPTIONIST' || role === 'DENTIST';
 }
 
 function canViewCalendar(role: string) {
@@ -64,6 +64,12 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile, user }: AppSi
               { label: 'Calendário', icon: CalendarDays, path: '/appointments/calendar' },
               ...(canManageAppointments(role)
                 ? [{ label: 'Agendamentos', icon: List, path: '/appointments' }]
+                : []),
+              ...(role === 'RECEPTIONIST'
+                ? [{ label: 'Grade de Horários', icon: Clock, path: '/settings/schedules' }]
+                : []),
+              ...(role === 'DENTIST'
+                ? [{ label: 'Meus Horários', icon: Clock, path: '/settings/my-schedule' }]
                 : []),
             ],
           },
