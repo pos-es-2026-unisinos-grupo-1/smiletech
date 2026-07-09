@@ -8,9 +8,10 @@ interface InfoBoxProps {
   title: string;
   value: string | number;
   subtitle?: string;
+  valueColor?: string; // cor opcional do valor (ex.: saldo negativo em vermelho)
 }
 
-export function InfoBox({ icon: Icon, iconBg, iconColor, title, value, subtitle }: InfoBoxProps) {
+export function InfoBox({ icon: Icon, iconBg, iconColor, title, value, subtitle, valueColor }: InfoBoxProps) {
   return (
     <div
       className="rounded-lg border p-4 flex items-center gap-4"
@@ -28,7 +29,7 @@ export function InfoBox({ icon: Icon, iconBg, iconColor, title, value, subtitle 
       </div>
       <div className="min-w-0">
         <p className="text-xs font-medium uppercase tracking-wider opacity-50">{title}</p>
-        <p className="text-2xl font-bold tracking-tight" style={{ color: 'var(--st-header-color)' }}>
+        <p className="text-2xl font-bold tracking-tight" style={{ color: valueColor ?? 'var(--st-header-color)' }}>
           {value}
         </p>
         {subtitle && <p className="text-[11px] opacity-40 mt-0.5 truncate">{subtitle}</p>}

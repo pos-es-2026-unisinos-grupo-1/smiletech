@@ -9,10 +9,13 @@ import {
   Settings,
   ClipboardList,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ContentHeader } from '@/components/layout/ContentHeader';
 import { InfoBox } from '@/components/widgets/InfoBox';
 import { useNavigate } from '@tanstack/react-router';
+import { useApi } from '@/contexts/ApiContext';
+import { fetchSummary, formatCents, type FinancialSummary } from '@/components/financial/data';
 
 function getStoredUser(): Record<string, unknown> {
   const raw = localStorage.getItem('smiletech_user');
@@ -23,6 +26,15 @@ export function Dashboard() {
   const user = getStoredUser();
   const navigate = useNavigate();
   
+  const { apiUrl } = useApi();
+  const [summary, setSummary] = useState<FinancialSummary | null>(null);
+
+  useEffect(() => {
+    fetchSummary(apiUrl)
+      .then(setSummary)
+      .catch(() => setSummary(null));
+  }, [apiUrl]);
+
   const appointments = [
     { id: 1, time: '09:00', patient: 'Carlos Eduardo', procedure: 'Limpeza / Profilaxia', status: 'Confirmado', statusColor: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
     { id: 2, time: '10:30', patient: 'Mariana Vasconcelos', procedure: 'Restauração Resina', status: 'Confirmado', statusColor: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
@@ -82,9 +94,9 @@ export function Dashboard() {
             icon={DollarSign}
             iconBg="rgba(34,197,94,0.1)"
             iconColor="var(--st-success)"
-            title="Faturamento (Est)"
-            value="R$ 24,5K"
-            subtitle="Metas mensais atingidas"
+            title="Faturamento Recebido"
+            value={summary ? formatCents(summary.totalReceivedCents) : '—'}
+            subtitle={summary ? `${summary.pendingCount + summary.overdueCount} cobranças em aberto` : 'Carregando...'}
           />
         </div>
 

@@ -77,4 +77,70 @@ export class MailService {
       return false;
     }
   }
+
+  /**
+   * Envia um e-mail de aviso de nova cobrança ao paciente.
+   */
+  async sendInvoiceEmail(
+    email: string,
+    name: string,
+    invoice: {
+      description: string;
+      totalCents: number;
+      installments: number;
+      firstDueDate: Date;
+      method: string;
+    },
+  ): Promise<boolean> {
+    const brl = new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+    });
+    const total = brl.format(invoice.totalCents / 100);
+    const dueStr = invoice.firstDueDate.toLocaleDateString('pt-BR');
+    const parcelaInfo =
+      invoice.installments > 1
+        ? `<p style="font-size: 15px; color: #334155;">Parcelado em <strong>${invoice.installments}x</strong> de aprox. <strong>${brl.format(invoice.totalCents / invoice.installments / 100)}</strong>.</p>`
+        : '';
+
+    const mailOptions = {
+      from: '"SmileTech" <financeiro@smiletech.com.br>',
+      to: email,
+      subject: `Nova cobrança: ${invoice.description}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
+          <h2 style="color: #0d9488; text-align: center;">SmileTech — Nova Cobrança</h2>
+          <p style="font-size: 16px; color: #334155; line-height: 1.5;">
+            Olá, ${name}! Uma nova cobrança foi emitida em seu nome:
+          </p>
+          <div style="background-color: #f1f5f9; border-radius: 8px; padding: 16px; margin: 20px 0;">
+            <p style="margin: 4px 0; font-size: 15px; color: #334155;"><strong>Descrição:</strong> ${invoice.description}</p>
+            <p style="margin: 4px 0; font-size: 15px; color: #334155;"><strong>Valor total:</strong> ${total}</p>
+            <p style="margin: 4px 0; font-size: 15px; color: #334155;"><strong>1º vencimento:</strong> ${dueStr}</p>
+            <p style="margin: 4px 0; font-size: 15px; color: #334155;"><strong>Forma de pagamento:</strong> ${invoice.method}</p>
+            ${parcelaInfo}
+          </div>
+          <p style="font-size: 14px; color: #64748b; line-height: 1.5;">
+            Em caso de dúvidas, entre em contato com a recepção da clínica.
+          </p>
+          <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
+          <p style="font-size: 12px; color: #94a3b8; text-align: center;">
+            Este é um e-mail automático. Por favor, não responda a esta mensagem.
+          </p>
+        </div>
+      `,
+    };
+
+    try {
+      await this.transporter.sendMail(mailOptions);
+      this.logger.log(`E-mail de cobrança enviado com sucesso para: ${email}`);
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `Falha ao enviar e-mail de cobrança para: ${email}`,
+        error,
+      );
+      return false;
+    }
+  }
 }
