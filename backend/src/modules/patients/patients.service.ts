@@ -44,6 +44,42 @@ export class PatientsService {
   }
 
   /**
+   * Retorna a quantidade de pacientes ativos da clínica.
+   */
+  async countActive(clinicId: string): Promise<number> {
+    return this.prisma.patient.count({
+      where: {
+        clinicId,
+        active: true,
+      },
+    });
+  }
+
+  /**
+   * Retorna a quantidade de pacientes cadastrados
+   * desde o início da semana.
+   */
+  async countNewThisWeek(clinicId: string): Promise<number> {
+    const start = new Date();
+    const day = start.getDay();
+
+    const diff =
+      start.getDate() - day + (day === 0 ? -6 : 1);
+
+    start.setDate(diff);
+    start.setHours(0, 0, 0, 0);
+
+    return this.prisma.patient.count({
+      where: {
+        clinicId,
+        createdAt: {
+          gte: start,
+        },
+      },
+    });
+  }
+
+  /**
    * Buscar ficha detalhada do paciente.
    */
   async findOne(clinicId: string, id: string) {
