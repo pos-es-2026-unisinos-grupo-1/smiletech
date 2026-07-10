@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { AlertCircle, Clock, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useApi } from '@/contexts/ApiContext';
-import { getStoredUser } from './calendar-utils';
 import type {
   AvailableSlotsResponse,
   AppointmentFormProps,
@@ -23,7 +22,6 @@ export function AppointmentForm({
 }: AppointmentFormProps) {
   const { apiUrl } = useApi();
   const isEditing = !!appointment;
-  const storedUser = getStoredUser();
 
   const [patients, setPatients] = useState<Patient[]>([]);
   const [dentists, setDentists] = useState<Dentist[]>([]);
@@ -49,6 +47,12 @@ export function AppointmentForm({
   const [notes, setNotes] = useState(appointment?.notes ?? '');
 
   useEffect(() => {
+    if (lockedDentistId) {
+      setDentistId(lockedDentistId);
+    }
+  }, [lockedDentistId]);
+
+  useEffect(() => {
     const loadOptions = async () => {
       setLoadingOptions(true);
       try {
@@ -64,21 +68,7 @@ export function AppointmentForm({
           setPatients(await patientsRes.json());
         }
         if (dentistsRes.ok) {
-          const dentistList: Dentist[] = await dentistsRes.json();
-          if (lockedDentistId) {
-            const self = dentistList.find((d) => d.id === lockedDentistId);
-            setDentists(
-              self
-                ? [self]
-                : [{ id: lockedDentistId, name: storedUser?.name || 'Você' }],
-            );
-            setDentistId(lockedDentistId);
-          } else {
-            setDentists(dentistList);
-          }
-        } else if (lockedDentistId) {
-          setDentists([{ id: lockedDentistId, name: storedUser?.name || 'Você' }]);
-          setDentistId(lockedDentistId);
+          setDentists(await dentistsRes.json());
         }
       } catch {
         setError('Falha ao carregar pacientes e dentistas.');
@@ -88,7 +78,7 @@ export function AppointmentForm({
     };
 
     loadOptions();
-  }, [apiUrl, lockedDentistId, storedUser?.name]);
+  }, [apiUrl]);
 
   useEffect(() => {
     if (!dentistId || !date) {
@@ -280,30 +270,21 @@ export function AppointmentForm({
 
       <div>
         <label className="text-xs font-medium opacity-50 block mb-1">Dentista *</label>
-        {lockedDentistId ? (
-          <input
-            type="text"
-            value={dentists[0]?.name || storedUser?.name || 'Você'}
-            readOnly
-            className="w-full text-sm px-3 py-2 rounded-md border bg-transparent opacity-70 cursor-not-allowed"
-            style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
-          />
-        ) : (
-          <select
-            value={dentistId}
-            onChange={(e) => handleDentistChange(e.target.value)}
-            required
-            className="w-full text-sm px-3 py-2 rounded-md border bg-transparent"
-            style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
-          >
-            <option value="">Selecione o dentista</option>
-            {dentists.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-        )}
+        <select
+          value={dentistId}
+          onChange={(e) => !lockedDentistId && handleDentistChange(e.target.value)}
+          required
+          disabled={!!lockedDentistId}
+          className="w-full text-sm px-3 py-2 rounded-md border bg-transparent disabled:opacity-70 disabled:cursor-not-allowed"
+          style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
+        >
+          <option value="">Selecione o dentista</option>
+          {dentists.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div>

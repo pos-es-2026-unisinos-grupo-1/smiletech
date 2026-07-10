@@ -135,16 +135,12 @@ export class AppointmentsService {
 
     this.assertOwnAppointment(role, userId, dentistId);
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      throw new BadRequestException('Data inválida. Use o formato YYYY-MM-DD.');
+    const dayStart = this.parseStrictDateInput(date);
+    if (!dayStart) {
+      return this.emptyAvailableSlotsResponse(date, dentistId, 'Data inválida.');
     }
 
     await this.ensureDentist(clinicId, dentistId);
-
-    const dayStart = new Date(`${date}T00:00:00`);
-    if (Number.isNaN(dayStart.getTime())) {
-      throw new BadRequestException('Data inválida.');
-    }
 
     const dayOfWeek = dayStart.getDay();
     const daySchedule = await this.prisma.dentistSchedule.findUnique({
@@ -577,6 +573,40 @@ export class AppointmentsService {
       );
       return appointmentEnd > scheduledAt;
     });
+  }
+
+  private parseStrictDateInput(value: string): Date | null {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+
+    const [yearStr, monthStr, dayStr] = value.split('-');
+    const year = Number(yearStr);
+    const month = Number(monthStr);
+    const day = Number(dayStr);
+
+    const parsed = new Date(year, month - 1, day);
+    if (
+      parsed.getFullYear() !== year ||
+      parsed.getMonth() !== month - 1 ||
+      parsed.getDate() !== day
+    ) {
+      return null;
+    }
+
+    return parsed;
+  }
+
+  private emptyAvailableSlotsResponse(
+    date: string,
+    dentistId: string,
+    message: string,
+  ) {
+    return {
+      date,
+      dentistId,
+      slotIntervalMinutes: 30,
+      slots: [] as string[],
+      message,
+    };
   }
 
   private parseTimeString(time: string): number {
