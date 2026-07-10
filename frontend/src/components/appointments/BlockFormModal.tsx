@@ -3,44 +3,8 @@ import { AlertCircle, Loader2, Ban } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useApi } from '@/contexts/ApiContext';
 import { getStoredUser } from './calendar-utils';
-
-interface DentistOption {
-  id: string;
-  name: string;
-}
-
-interface AffectedAppointment {
-  id: string;
-  scheduledAt: string;
-  patientName: string;
-  procedureType: string;
-}
-
-interface BlockFormModalProps {
-  defaultDentistId?: string;
-  defaultDate?: Date;
-  dentists: DentistOption[];
-  onSuccess: (message: string) => void;
-  onCancel: () => void;
-}
-
-function toDateInput(date: Date) {
-  const offset = date.getTimezoneOffset();
-  const local = new Date(date.getTime() - offset * 60000);
-  return local.toISOString().split('T')[0];
-}
-
-function toTimeInput(date: Date) {
-  return date.toLocaleTimeString('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-}
-
-function buildDateTime(date: string, time: string) {
-  return new Date(`${date}T${time}:00`).toISOString();
-}
+import type { AffectedAppointment, BlockFormModalProps } from './types';
+import { buildDateTime, toDateInput, toTimeInput } from './utils/list-utils';
 
 export function BlockFormModal({
   defaultDentistId,
@@ -152,7 +116,8 @@ export function BlockFormModal({
               <ul className="mt-2 space-y-1 list-disc list-inside">
                 {affectedAppointments.map((apt) => (
                   <li key={apt.id}>
-                    {new Date(apt.scheduledAt).toLocaleString('pt-BR')} — {apt.patientName} ({apt.procedureType})
+                    {new Date(apt.scheduledAt).toLocaleString('pt-BR')} — {apt.patientName} (
+                    {apt.procedureType})
                   </li>
                 ))}
               </ul>
@@ -173,7 +138,9 @@ export function BlockFormModal({
           >
             <option value="">Selecione o dentista</option>
             {dentists.map((d) => (
-              <option key={d.id} value={d.id}>{d.name}</option>
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
             ))}
           </select>
         </div>

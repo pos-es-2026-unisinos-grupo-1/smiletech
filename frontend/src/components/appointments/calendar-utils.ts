@@ -1,3 +1,5 @@
+import type { CalendarView } from './types';
+
 export const APPOINTMENT_STATUS_LABELS: Record<string, string> = {
   SCHEDULED: 'Agendado',
   CONFIRMED: 'Confirmado',
@@ -36,26 +38,7 @@ export const APPOINTMENT_STATUS_COLORS: Record<string, { bg: string; border: str
   },
 };
 
-export interface CalendarBlock {
-  id: string;
-  startAt: string;
-  endAt: string;
-  reason: string | null;
-  dentist: { id: string; name: string };
-  createdBy: { id: string; name: string };
-}
-
-export interface CalendarAppointment {
-  id: string;
-  scheduledAt: string;
-  durationMinutes: number;
-  procedureType: string;
-  status: string;
-  patient: { id: string; name: string };
-  dentist: { id: string; name: string };
-}
-
-export type CalendarView = 'day' | 'week' | 'month';
+export type { CalendarBlock, CalendarAppointment, CalendarView } from './types';
 
 export function startOfDay(date: Date) {
   const d = new Date(date);

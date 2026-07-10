@@ -2,60 +2,18 @@ import { useState, useEffect } from 'react';
 import { AlertCircle, Clock, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useApi } from '@/contexts/ApiContext';
-import type { Appointment } from './AppointmentList';
-
-interface Patient {
-  id: string;
-  name: string;
-}
-
-interface Dentist {
-  id: string;
-  name: string;
-}
-
-interface AvailableSlotsResponse {
-  slots: string[];
-  slotIntervalMinutes: number;
-  message?: string;
-}
-
-interface AppointmentFormProps {
-  appointment?: Appointment;
-  lockedDentistId?: string;
-  onSuccess: (message: string) => void;
-  onCancel: () => void;
-}
-
-function getStoredUser(): { id?: string; name?: string } {
-  const raw = localStorage.getItem('smiletech_user');
-  if (!raw) return {};
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return {};
-  }
-}
-
-function toLocalDateInput(isoDate: string) {
-  const date = new Date(isoDate);
-  const offset = date.getTimezoneOffset();
-  const local = new Date(date.getTime() - offset * 60000);
-  return local.toISOString().split('T')[0];
-}
-
-function toLocalTimeInput(isoDate: string) {
-  const date = new Date(isoDate);
-  return date.toLocaleTimeString('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-}
-
-function buildScheduledAt(date: string, time: string) {
-  return new Date(`${date}T${time}:00`).toISOString();
-}
+import { getStoredUser } from './calendar-utils';
+import type {
+  AvailableSlotsResponse,
+  AppointmentFormProps,
+  Dentist,
+  Patient,
+} from './types';
+import {
+  buildScheduledAt,
+  toLocalDateInput,
+  toLocalTimeInput,
+} from './utils/list-utils';
 
 export function AppointmentForm({
   appointment,
@@ -112,14 +70,14 @@ export function AppointmentForm({
             setDentists(
               self
                 ? [self]
-                : [{ id: lockedDentistId, name: storedUser.name || 'Você' }],
+                : [{ id: lockedDentistId, name: storedUser?.name || 'Você' }],
             );
             setDentistId(lockedDentistId);
           } else {
             setDentists(dentistList);
           }
         } else if (lockedDentistId) {
-          setDentists([{ id: lockedDentistId, name: storedUser.name || 'Você' }]);
+          setDentists([{ id: lockedDentistId, name: storedUser?.name || 'Você' }]);
           setDentistId(lockedDentistId);
         }
       } catch {
@@ -130,7 +88,7 @@ export function AppointmentForm({
     };
 
     loadOptions();
-  }, [apiUrl, lockedDentistId]);
+  }, [apiUrl, lockedDentistId, storedUser?.name]);
 
   useEffect(() => {
     if (!dentistId || !date) {
@@ -313,7 +271,9 @@ export function AppointmentForm({
         >
           <option value="">Selecione o paciente</option>
           {patients.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
           ))}
         </select>
       </div>
@@ -323,7 +283,7 @@ export function AppointmentForm({
         {lockedDentistId ? (
           <input
             type="text"
-            value={dentists[0]?.name || storedUser.name || 'Você'}
+            value={dentists[0]?.name || storedUser?.name || 'Você'}
             readOnly
             className="w-full text-sm px-3 py-2 rounded-md border bg-transparent opacity-70 cursor-not-allowed"
             style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
@@ -338,7 +298,9 @@ export function AppointmentForm({
           >
             <option value="">Selecione o dentista</option>
             {dentists.map((d) => (
-              <option key={d.id} value={d.id}>{d.name}</option>
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
             ))}
           </select>
         )}
