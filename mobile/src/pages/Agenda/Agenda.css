@@ -1,0 +1,29 @@
+.agenda-page {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
+}
+
+.agenda-header {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.agenda-new-button {
+  --background: var(--st-primary-darker);
+  --background-activated: #0f766e;
+  --border-radius: 12px;
+  --box-shadow: none;
+  --color: #ffffff;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  min-height: 40px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.app-card-clickable {
+  width: 100%;
+  text-align: left;
+}

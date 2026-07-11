@@ -6,6 +6,9 @@
   --ion-color-primary-shade: #0b8278;
   --ion-color-primary-tint: #259f94;
 
+  --ion-font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial,
+    sans-serif;
+
   --st-primary: #0d9488;
   --st-primary-dark: #0f766e;
   --st-primary-darker: #115e59;
@@ -16,4 +19,33 @@
   --st-border: #e2e8f0;
   --st-surface: #ffffff;
   --st-disabled: #cbd5e1;
+
+  --st-font-xs: 0.75rem;
+  --st-font-sm: 0.8125rem;
+  --st-font-base: 0.9375rem;
+  --st-font-md: 1rem;
+  --st-font-lg: 1.125rem;
+  --st-font-xl: 1.25rem;
+  --st-font-2xl: 1.375rem;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  font-size: 16px;
+}
+
+body,
+ion-app {
+  font-family: var(--ion-font-family);
+  font-size: var(--st-font-base);
+  line-height: 1.45;
+}
+
+ion-label,
+ion-title,
+ion-button,
+ion-input,
+ion-textarea,
+ion-select {
+  font-size: inherit;
 }

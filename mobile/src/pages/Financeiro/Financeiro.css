@@ -1,0 +1,135 @@
+.financeiro-page {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
+}
+
+.finance-summary {
+  margin-top: 20px;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--st-primary-darker);
+  color: #ffffff;
+}
+
+.finance-summary span {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+}
+
+.finance-summary-amount {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.625rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.finance-summary p {
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  opacity: 0.9;
+}
+
+.finance-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px solid var(--st-border);
+  border-radius: 14px;
+  background: var(--st-surface);
+  text-align: left;
+}
+
+.finance-card--clickable {
+  cursor: pointer;
+}
+
+.finance-card--clickable:active {
+  background: #f8fafc;
+}
+
+.finance-card--static {
+  cursor: default;
+}
+
+.finance-card--overdue {
+  border-color: #fecaca;
+}
+
+.finance-card-icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #eff6ff;
+}
+
+.finance-card-icon.history {
+  background: #ecfdf5;
+}
+
+.finance-card--overdue .finance-card-icon {
+  background: #fef2f2;
+}
+
+.finance-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.finance-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.finance-card-header h3 {
+  margin: 0;
+  color: var(--st-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.finance-card-amount {
+  flex-shrink: 0;
+  color: var(--st-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.finance-card-due {
+  margin: 4px 0 0;
+  color: var(--st-text-muted);
+  font-size: 0.75rem;
+}
+
+.finance-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.finance-card-chevron {
+  flex-shrink: 0;
+  align-self: center;
+  color: #cbd5e1;
+  font-size: 1rem;
+}
+
+.installment {
+  display: inline-flex;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}

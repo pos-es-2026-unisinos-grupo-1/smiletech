@@ -1,0 +1,42 @@
+.appointment-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 24px;
+  text-align: center;
+}
+
+.success-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  margin-bottom: 24px;
+  border-radius: 50%;
+  background: #ecfdf5;
+  color: var(--st-primary-dark);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.appointment-success h1 {
+  margin: 0 0 12px;
+  color: var(--st-text);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.appointment-success p {
+  max-width: 320px;
+  margin: 0 0 32px;
+  color: var(--st-text-muted);
+  line-height: 1.5;
+}
+
+.appointment-success ion-button {
+  width: 100%;
+  max-width: 320px;
+}

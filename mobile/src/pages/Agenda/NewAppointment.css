@@ -1,0 +1,121 @@
+.new-appointment {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
+}
+
+.progress-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 16px 0 24px;
+}
+
+.progress-bar span {
+  height: 4px;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+
+.progress-bar span.active {
+  background: var(--st-primary-dark);
+}
+
+.step-title {
+  margin: 0;
+  color: var(--st-text);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.step-subtitle {
+  margin: 8px 0 20px;
+  color: var(--st-text-muted);
+  font-size: 0.9375rem;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--st-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.field-input {
+  --background: var(--st-surface);
+  --padding-start: 14px;
+  --padding-end: 14px;
+  margin-bottom: 16px;
+  border: 1px solid var(--st-border);
+  border-radius: 12px;
+}
+
+.field-textarea {
+  min-height: 120px;
+}
+
+.time-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.time-slot {
+  padding: 14px 8px;
+  border: 1px solid var(--st-border);
+  border-radius: 12px;
+  background: var(--st-surface);
+  color: var(--st-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.time-slot.active {
+  border-color: var(--st-primary-dark);
+  background: #ecfdf5;
+  color: var(--st-primary-dark);
+}
+
+.summary-chip {
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #ecfdf5;
+  color: var(--st-primary-dark);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.confirm-card {
+  margin-bottom: 24px;
+  padding: 4px 16px;
+  border-radius: 16px;
+  background: #f8fafc;
+}
+
+.confirm-card div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--st-border);
+}
+
+.confirm-card div:last-child {
+  border-bottom: none;
+}
+
+.confirm-card span {
+  color: var(--st-text-muted);
+  font-size: 0.875rem;
+}
+
+.confirm-card strong {
+  color: var(--st-text);
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+.continue-button {
+  margin-top: 8px;
+}

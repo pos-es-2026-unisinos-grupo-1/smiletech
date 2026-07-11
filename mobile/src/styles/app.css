@@ -1,0 +1,242 @@
+.app-screen {
+  --background: #f8fafc;
+}
+
+.app-screen::part(scroll) {
+  --background: #f8fafc;
+}
+
+.app-container {
+  padding: 16px 16px 96px;
+}
+
+.app-page-title {
+  margin: 0;
+  color: var(--st-text);
+  font-size: var(--st-font-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.app-page-subtitle {
+  margin: 4px 0 0;
+  color: var(--st-text-muted);
+  font-size: var(--st-font-base);
+  line-height: 1.4;
+}
+
+.app-section-label {
+  margin: 20px 0 10px;
+  color: #94a3b8;
+  font-size: var(--st-font-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.app-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px solid var(--st-border);
+  border-radius: 14px;
+  background: var(--st-surface);
+}
+
+.app-card-clickable {
+  cursor: pointer;
+}
+
+.app-card-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 1rem;
+}
+
+.app-card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-card-top {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.app-card-title {
+  margin: 0;
+  color: var(--st-text);
+  font-size: var(--st-font-base);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.app-card-meta {
+  margin: 4px 0 0;
+  color: var(--st-text-muted);
+  font-size: var(--st-font-sm);
+  line-height: 1.4;
+}
+
+.app-card-chevron {
+  flex-shrink: 0;
+  margin-top: 4px;
+  color: #cbd5e1;
+  font-size: 0.9375rem;
+}
+
+.status-badge {
+  display: inline-flex;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: var(--st-font-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.status-badge--confirmado,
+.status-badge--pago {
+  background: #ecfdf5;
+  color: #0f766e;
+}
+
+.status-badge--agendado,
+.status-badge--em-aberto {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.status-badge--atendido {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.status-badge--cancelado,
+.status-badge--vencido {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.app-primary-button {
+  --background: var(--st-primary-dark);
+  --background-activated: var(--st-primary-darker);
+  --border-radius: 12px;
+  --box-shadow: none;
+  --color: #ffffff;
+  margin: 0;
+  min-height: 46px;
+  font-size: var(--st-font-base);
+  font-weight: 600;
+  text-transform: none;
+}
+
+.app-primary-button[disabled] {
+  --background: var(--st-disabled);
+  opacity: 1;
+}
+
+.app-outline-button {
+  --border-color: var(--st-primary-dark);
+  --border-radius: 12px;
+  --color: var(--st-primary-dark);
+  min-height: 46px;
+  font-size: var(--st-font-base);
+  font-weight: 600;
+  text-transform: none;
+}
+
+.app-ghost-button {
+  --border-color: var(--st-border);
+  --border-radius: 12px;
+  --color: #dc2626;
+  min-height: 46px;
+  font-size: var(--st-font-base);
+  font-weight: 600;
+  text-transform: none;
+}
+
+.app-segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin: 16px 0;
+  padding: 4px;
+  border: 1px solid var(--st-border);
+  border-radius: 12px;
+  background: var(--st-surface);
+}
+
+.app-segment button {
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--st-text-muted);
+  font-size: var(--st-font-base);
+  font-weight: 600;
+}
+
+.app-segment button.active {
+  background: var(--st-primary-dark);
+  color: #ffffff;
+}
+
+ion-tab-bar {
+  --background: #ffffff;
+  --border: 1px solid #f1f5f9;
+  height: 56px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+ion-tab-bar ion-tab-button {
+  --color: #94a3b8;
+  --color-selected: var(--st-primary-dark);
+  font-size: var(--st-font-xs);
+}
+
+ion-tab-bar ion-label {
+  font-size: var(--st-font-xs);
+  font-weight: 500;
+}
+
+ion-tab-bar ion-tab-button.tab-selected ion-label {
+  font-weight: 600;
+}
+
+ion-tab-bar ion-icon {
+  font-size: 1.25rem;
+}
+
+.tab-dot {
+  width: 4px;
+  height: 4px;
+  margin: 2px auto 0;
+  border-radius: 50%;
+  background: var(--st-primary-dark);
+}
+
+ion-tab-bar ion-tab-button .tab-dot {
+  opacity: 0;
+}
+
+ion-tab-bar ion-tab-button.tab-selected .tab-dot {
+  opacity: 1;
+}
+
+strong,
+.app-card-body strong,
+.finance-amount {
+  color: var(--st-text);
+  font-size: var(--st-font-base);
+  font-weight: 700;
+}

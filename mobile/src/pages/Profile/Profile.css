@@ -1,0 +1,141 @@
+.profile-page {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
+}
+
+.profile-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.profile-section-header .app-section-label {
+  margin-top: 0;
+}
+
+.profile-edit-button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--st-primary-dark);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.profile-data-card,
+.profile-record-card {
+  border: 1px solid var(--st-border);
+  border-radius: 16px;
+  background: var(--st-surface);
+}
+
+.profile-data-card {
+  overflow: hidden;
+}
+
+.profile-row {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px;
+  border-bottom: 1px solid var(--st-border);
+}
+
+.profile-row:last-child {
+  border-bottom: none;
+}
+
+.profile-row ion-icon {
+  margin-top: 2px;
+  color: #94a3b8;
+  font-size: 1.125rem;
+}
+
+.profile-row span {
+  display: block;
+  color: var(--st-text-muted);
+  font-size: 0.75rem;
+}
+
+.profile-row strong,
+.profile-row ion-input {
+  display: block;
+  margin-top: 4px;
+  color: var(--st-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.profile-row.editable ion-input {
+  --padding-start: 0;
+  --padding-end: 0;
+  border-bottom: 2px solid var(--st-primary-dark);
+}
+
+.profile-note {
+  margin: 16px 0 0;
+  color: var(--st-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.profile-record-card {
+  margin-bottom: 12px;
+  padding: 16px;
+}
+
+.profile-record-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.profile-record-top h3 {
+  margin: 0;
+  color: var(--st-text);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.profile-record-top p {
+  margin: 4px 0 0;
+  color: var(--st-text-muted);
+  font-size: 0.8125rem;
+}
+
+.profile-record-top ion-icon {
+  color: var(--st-primary-dark);
+  font-size: 1.125rem;
+}
+
+.profile-record-card > p {
+  margin: 0;
+  color: var(--st-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.document-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.document-meta span:first-child {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.document-meta span:last-child {
+  color: var(--st-text-muted);
+  font-size: 0.8125rem;
+}
