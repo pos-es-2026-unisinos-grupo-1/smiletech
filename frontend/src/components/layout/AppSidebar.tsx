@@ -76,20 +76,16 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile, user }: AppSi
         ]
       : []),
     { label: 'Financeiro', icon: DollarSign, path: '/financial' },
-    {
-      label: 'Configurações',
-      icon: Settings,
-      children: [
-        { label: 'Geral', icon: Settings, path: '/settings/general' },
-        ...(role === 'ADMIN'
-          ? [
-              { label: 'Usuários', icon: Users, path: '/settings/users' },
-              { label: 'Clínicas', icon: Building, path: '/settings/clinics' },
-              { label: 'Grade de Horários', icon: Clock, path: '/settings/schedules' },
-            ]
-          : []),
-      ],
-    },
+    
+    ...(role === 'ADMIN' 
+      ? [
+        { label: 'Configurações', icon: Settings, children: [
+          { label: 'Geral', icon: Settings, path: '/settings/general' },
+            { label: 'Usuários', icon: Users, path: '/settings/users' },
+            { label: 'Clínicas', icon: Building, path: '/settings/clinics' },
+            { label: 'Grade de Horários', icon: Clock, path: '/settings/schedules' },
+          ]},
+      ] : []),
   ];
 
   return (

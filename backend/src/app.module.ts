@@ -13,6 +13,7 @@ import { AppointmentsModule } from './modules/appointments/appointments.module';
 import { SchedulesModule } from './modules/schedules/schedules.module';
 import { ScheduleBlocksModule } from './modules/schedule-blocks/schedule-blocks.module';
 import { FinancialModule } from './modules/financial/financial.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { ClinicActiveGuard } from './common/guards/clinic-active.guard';
 
 @Module({
@@ -34,6 +35,7 @@ import { ClinicActiveGuard } from './common/guards/clinic-active.guard';
     SchedulesModule,
     ScheduleBlocksModule,
     FinancialModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [

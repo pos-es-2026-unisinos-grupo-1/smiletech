@@ -41,6 +41,30 @@ export interface FinancialSummary {
   monthly: MonthlyPoint[];
 }
 
+export interface DashboardAppointment {
+  id: string;
+  time: string;
+  patient: string;
+  procedure: string;
+  status: string;
+  statusLabel: string;
+}
+
+export interface DashboardSummary {
+  todayAppointments: {
+    total: number;
+    completed: number;
+    pending: number;
+  };
+  activePatients: number;
+  newPatientsThisWeek: number;
+  attendanceRate: number;
+  upcomingToday: DashboardAppointment[];
+  totalReceivedCents: number;
+  pendingCount: number;
+  overdueCount: number;
+}
+
 export interface PatientOption {
   id: string;
   name: string;
@@ -160,6 +184,11 @@ export async function fetchExpenses(apiUrl: string): Promise<Expense[]> {
 export async function fetchSummary(apiUrl: string): Promise<FinancialSummary> {
   const res = await fetch(`${apiUrl}/financial/summary`, { headers: authHeaders() });
   return handle<FinancialSummary>(res);
+}
+
+export async function fetchDashboardSummary(apiUrl: string): Promise<DashboardSummary> {
+  const res = await fetch(`${apiUrl}/dashboard/summary`, { headers: authHeaders() });
+  return handle<DashboardSummary>(res);
 }
 
 export async function fetchIndicators(apiUrl: string): Promise<EconomicIndicator[]> {
