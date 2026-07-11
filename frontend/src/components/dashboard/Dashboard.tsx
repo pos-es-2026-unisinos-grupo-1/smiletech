@@ -191,7 +191,7 @@ export function Dashboard() {
                 </h3>
               </div>
               <div className="p-4 space-y-2">
-                <Button onClick={() => navigate({ to: '/appointments' })} variant="teal" className="w-full justify-between text-sm h-10">
+                <Button onClick={() => navigate({ to: '/appointments', search: { create: 'true' } })} variant="teal" className="w-full justify-between text-sm h-10">
                   <span className="flex items-center gap-2">
                     <Plus size={15} />
                     Novo Agendamento
@@ -199,12 +199,12 @@ export function Dashboard() {
                   <ArrowRight size={13} className="opacity-60" />
                 </Button>
 
-                <Button variant="outline" className="w-full justify-between text-sm h-10">
+                <Button onClick={() => navigate({ to: '/patients', search: { create: 'true' } })} variant="outline" className="w-full justify-between text-sm h-10">
                   <span>Cadastrar Paciente</span>
                   <ArrowRight size={13} className="opacity-40" />
                 </Button>
 
-                <Button variant="outline" className="w-full justify-between text-sm h-10">
+                <Button onClick={() => navigate({ to: '/patients' })} variant="outline" className="w-full justify-between text-sm h-10">
                   <span>Visualizar Prontuário</span>
                   <ArrowRight size={13} className="opacity-40" />
                 </Button>

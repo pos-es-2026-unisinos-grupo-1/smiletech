@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Calendar, Plus, AlertCircle, Check, Edit2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ContentHeader } from '@/components/layout/ContentHeader';
@@ -18,6 +19,8 @@ import type { Appointment } from './types';
 
 export function AppointmentList() {
   const { apiUrl } = useApi();
+  const navigate = useNavigate();
+  const search = useSearch({ strict: false }) as { create?: string };
   const defaultRange = getDefaultDateRange();
   const storedUser = getStoredUser();
   const isDentist = storedUser?.role === 'DENTIST';
@@ -40,6 +43,16 @@ export function AppointmentList() {
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelLoading, setCancelLoading] = useState(false);
+
+  useEffect(() => {
+    if (search.create === 'true') {
+      const timer = setTimeout(() => {
+        setCreateModalOpen(true);
+        navigate({ to: '/appointments', replace: true });
+      }, 0);
+      return () => clearTimeout(timer);
+    }
+  }, [search.create, navigate]);
 
   const fetchDentists = async () => {
     try {

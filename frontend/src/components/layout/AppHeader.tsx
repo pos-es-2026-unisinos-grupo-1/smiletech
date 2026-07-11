@@ -1,7 +1,5 @@
 import {
   Menu,
-  Bell,
-  Search,
   Sun,
   Moon,
   LogOut,
@@ -152,22 +150,6 @@ export function AppHeader({ onToggleSidebar, onToggleMobileSidebar, user, onLogo
         >
           <Menu size={20} />
         </button>
-
-        {/* Search bar */}
-        <div className="hidden md:flex items-center gap-2 ml-2">
-          <div className="relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 opacity-40" style={{ color: 'var(--st-header-color)' }} />
-            <input
-              type="text"
-              placeholder="Buscar..."
-              className="pl-9 pr-4 py-1.5 text-sm rounded-md border bg-transparent focus:outline-none focus:ring-2 focus:ring-[var(--st-primary)]/30 w-56"
-              style={{
-                borderColor: 'var(--st-header-border)',
-                color: 'var(--st-header-color)',
-              }}
-            />
-          </div>
-        </div>
       </div>
 
       {/* Clinic Selector */}
@@ -205,16 +187,6 @@ export function AppHeader({ onToggleSidebar, onToggleMobileSidebar, user, onLogo
           title={darkMode ? 'Modo claro' : 'Modo escuro'}
         >
           {darkMode ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
-
-        {/* Notifications */}
-        <button
-          className="relative flex items-center justify-center w-9 h-9 rounded-md hover:bg-black/5 transition-colors"
-          style={{ color: 'var(--st-header-color)' }}
-          title="Notificações"
-        >
-          <Bell size={18} />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500" />
         </button>
 
         {/* Separator */}

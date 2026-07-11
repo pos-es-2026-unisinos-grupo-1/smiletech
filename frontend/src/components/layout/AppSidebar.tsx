@@ -65,7 +65,7 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile, user }: AppSi
               ...(canManageAppointments(role)
                 ? [{ label: 'Agendamentos', icon: List, path: '/appointments' }]
                 : []),
-              ...(role === 'RECEPTIONIST'
+              ...(role === 'RECEPTIONIST' || role === 'ADMIN'
                 ? [{ label: 'Grade de Horários', icon: Clock, path: '/settings/schedules' }]
                 : []),
               ...(role === 'DENTIST'
@@ -83,7 +83,6 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile, user }: AppSi
           { label: 'Geral', icon: Settings, path: '/settings/general' },
             { label: 'Usuários', icon: Users, path: '/settings/users' },
             { label: 'Clínicas', icon: Building, path: '/settings/clinics' },
-            { label: 'Grade de Horários', icon: Clock, path: '/settings/schedules' },
           ]},
       ] : []),
   ];
