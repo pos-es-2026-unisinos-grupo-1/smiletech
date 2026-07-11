@@ -11,9 +11,13 @@ import {
   Settings,
   ClipboardList,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ContentHeader } from '@/components/layout/ContentHeader';
 import { InfoBox } from '@/components/widgets/InfoBox';
+import { useNavigate } from '@tanstack/react-router';
+import { useApi } from '@/contexts/ApiContext';
+import { fetchSummary, formatCents, type FinancialSummary } from '@/components/financial/data';
 
 interface DashboardData {
   stats: {
@@ -83,6 +87,16 @@ export function Dashboard() {
 
     loadDashboard();
   }, []);
+  const navigate = useNavigate();
+  
+  const { apiUrl } = useApi();
+  const [summary, setSummary] = useState<FinancialSummary | null>(null);
+
+  useEffect(() => {
+    fetchSummary(apiUrl)
+      .then(setSummary)
+      .catch(() => setSummary(null));
+  }, [apiUrl]);
 
   const appointments = dashboard.appointments;
 
@@ -158,9 +172,9 @@ export function Dashboard() {
             icon={DollarSign}
             iconBg="rgba(34,197,94,0.1)"
             iconColor="var(--st-success)"
-            title="Faturamento (Est)"
-            value={formatRevenue(dashboard.stats.estimatedRevenue)}
-            subtitle="Metas mensais atingidas"
+            title="Faturamento Recebido"
+            value={summary ? formatCents(summary.totalReceivedCents) : '—'}
+            subtitle={summary ? `${summary.pendingCount + summary.overdueCount} cobranças em aberto` : 'Carregando...'}
           />
         </div>
 
