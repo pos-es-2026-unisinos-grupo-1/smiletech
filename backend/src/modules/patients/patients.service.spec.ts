@@ -9,7 +9,7 @@ import { Readable } from 'stream';
 describe('PatientsService', () => {
   let service: PatientsService;
 
-  const mockPrismaService = {
+  const mockPrismaService: any = {
     patient: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -26,7 +26,7 @@ describe('PatientsService', () => {
       delete: jest.fn(),
       findFirst: jest.fn(),
     },
-    $transaction: jest.fn((callback) => callback(mockPrismaService)),
+    $transaction: jest.fn((callback: any) => callback(mockPrismaService)),
   };
 
   const mockStorageProvider = {
@@ -186,7 +186,7 @@ describe('PatientsService', () => {
       };
 
       mockPrismaService.patient.findFirst.mockResolvedValue(null); // No CPF conflicts
-      mockPrismaService.patient.create.mockImplementation(({ data }) =>
+      mockPrismaService.patient.create.mockImplementation(({ data }: any) =>
         Promise.resolve({ id: 'pat-new', ...data }),
       );
 

@@ -17,15 +17,13 @@ export class DashboardService {
     private readonly financialService: FinancialService,
   ) {}
 
-  async getSummary(
-    clinicId: string,
-    role?: string,
-    userId?: string,
-  ) {
+  async getSummary(clinicId: string, role?: string, userId?: string) {
     const now = new Date();
     const todayStart = this.startOfDay(now);
     const todayEnd = this.endOfDay(now);
-    const weekStart = this.startOfDay(new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000));
+    const weekStart = this.startOfDay(
+      new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000),
+    );
 
     const dentistFilter =
       role === 'DENTIST' && userId ? { dentistId: userId } : {};
@@ -37,35 +35,40 @@ export class DashboardService {
       status: { not: 'CANCELLED' },
     };
 
-    const [todayAppointments, activePatients, newPatientsThisWeek, weekAppointments, financial] =
-      await Promise.all([
-        this.prisma.appointment.findMany({
-          where: todayWhere,
-          include: {
-            patient: { select: { name: true } },
-          },
-          orderBy: { scheduledAt: 'asc' },
-        }),
-        this.prisma.patient.count({
-          where: { clinicId, active: true },
-        }),
-        this.prisma.patient.count({
-          where: {
-            clinicId,
-            createdAt: { gte: weekStart },
-          },
-        }),
-        this.prisma.appointment.findMany({
-          where: {
-            clinicId,
-            ...dentistFilter,
-            scheduledAt: { gte: weekStart, lte: now },
-            status: { in: ['ATTENDED', 'CANCELLED', 'SCHEDULED', 'CONFIRMED'] },
-          },
-          select: { status: true, scheduledAt: true },
-        }),
-        this.financialService.getSummary(clinicId),
-      ]);
+    const [
+      todayAppointments,
+      activePatients,
+      newPatientsThisWeek,
+      weekAppointments,
+      financial,
+    ] = await Promise.all([
+      this.prisma.appointment.findMany({
+        where: todayWhere,
+        include: {
+          patient: { select: { name: true } },
+        },
+        orderBy: { scheduledAt: 'asc' },
+      }),
+      this.prisma.patient.count({
+        where: { clinicId, active: true },
+      }),
+      this.prisma.patient.count({
+        where: {
+          clinicId,
+          createdAt: { gte: weekStart },
+        },
+      }),
+      this.prisma.appointment.findMany({
+        where: {
+          clinicId,
+          ...dentistFilter,
+          scheduledAt: { gte: weekStart, lte: now },
+          status: { in: ['ATTENDED', 'CANCELLED', 'SCHEDULED', 'CONFIRMED'] },
+        },
+        select: { status: true, scheduledAt: true },
+      }),
+      this.financialService.getSummary(clinicId),
+    ]);
 
     const completedToday = todayAppointments.filter(
       (appointment) => appointment.status === 'ATTENDED',

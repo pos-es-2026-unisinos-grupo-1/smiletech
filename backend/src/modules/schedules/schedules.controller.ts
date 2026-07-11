@@ -34,10 +34,6 @@ export class SchedulesController {
     @Param('dentistId') dentistId: string,
     @Body() body: UpsertScheduleDto,
   ) {
-    return this.schedulesService.upsertSchedule(
-      clinicId,
-      dentistId,
-      body.days,
-    );
+    return this.schedulesService.upsertSchedule(clinicId, dentistId, body.days);
   }
 }

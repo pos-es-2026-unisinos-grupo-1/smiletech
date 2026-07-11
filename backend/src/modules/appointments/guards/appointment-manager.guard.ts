@@ -18,9 +18,7 @@ export class AppointmentManagerGuard implements CanActivate {
     const role = request.user?.role;
 
     if (role !== 'ADMIN' && role !== 'RECEPTIONIST' && role !== 'DENTIST') {
-      throw new ForbiddenException(
-        'Acesso negado à gestão de agendamentos.',
-      );
+      throw new ForbiddenException('Acesso negado à gestão de agendamentos.');
     }
 
     return true;

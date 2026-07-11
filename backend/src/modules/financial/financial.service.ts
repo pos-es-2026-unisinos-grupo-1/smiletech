@@ -14,8 +14,18 @@ const VALID_METHODS = ['Pix', 'Boleto', 'Cartão', 'Dinheiro'];
 const BRASILAPI_TAXAS_URL = 'https://brasilapi.com.br/api/taxas/v1';
 const INDICATOR_NAMES = ['Selic', 'CDI', 'IPCA'];
 const MONTH_LABELS_PT = [
-  'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
-  'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
+  'Jan',
+  'Fev',
+  'Mar',
+  'Abr',
+  'Mai',
+  'Jun',
+  'Jul',
+  'Ago',
+  'Set',
+  'Out',
+  'Nov',
+  'Dez',
 ];
 
 type InvoiceWithPatient = Invoice & { patient: { name: string } };
@@ -115,7 +125,9 @@ export class FinancialService {
     }
 
     const installments =
-      dto.installments && dto.installments > 1 ? Math.floor(dto.installments) : 1;
+      dto.installments && dto.installments > 1
+        ? Math.floor(dto.installments)
+        : 1;
     const baseDue = new Date(dto.dueDate);
     if (isNaN(baseDue.getTime())) {
       throw new BadRequestException('Data de vencimento inválida.');
@@ -180,7 +192,9 @@ export class FinancialService {
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 5000);
-      const res = await fetch(BRASILAPI_TAXAS_URL, { signal: controller.signal });
+      const res = await fetch(BRASILAPI_TAXAS_URL, {
+        signal: controller.signal,
+      });
       clearTimeout(timeout);
       if (!res.ok) return [];
       const taxas = (await res.json()) as { nome: string; valor: number }[];
@@ -372,8 +386,12 @@ export class FinancialService {
    */
   async getSummary(clinicId: string) {
     const now = new Date();
-    const invoices = await this.prisma.invoice.findMany({ where: { clinicId } });
-    const expenses = await this.prisma.expense.findMany({ where: { clinicId } });
+    const invoices = await this.prisma.invoice.findMany({
+      where: { clinicId },
+    });
+    const expenses = await this.prisma.expense.findMany({
+      where: { clinicId },
+    });
 
     let totalReceivedCents = 0;
     let totalPendingCents = 0;
@@ -428,7 +446,11 @@ export class FinancialService {
         )
         .reduce((acc, e) => acc + e.amountCents, 0);
 
-      monthly.push({ label: MONTH_LABELS_PT[month], revenueCents, expenseCents });
+      monthly.push({
+        label: MONTH_LABELS_PT[month],
+        revenueCents,
+        expenseCents,
+      });
     }
 
     return {

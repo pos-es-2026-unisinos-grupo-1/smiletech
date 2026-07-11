@@ -393,13 +393,16 @@ Isso instalará os pacotes do backend e frontend de forma unificada e criará as
 2. Configure as variáveis de ambiente copiando o `.env.example` para `.env` na raiz.
 3. Se necessário, sincronize o schema do banco rodando o prisma de dentro do workspace do backend:
    ```bash
-   npx prisma db push -w backend
+   npx prisma db push backend
    ```
 4. Execute o comando para subir os apps na raiz:
    ```bash
    npm run dev
    ```
-
+5. Execute o comando para incluir as seed's (dados iniciais do banco):
+   ```bash
+   npx prisma db seed
+   ```
 ---
 
 ### Comandos do Monorepo (NPM Workspaces)
@@ -437,8 +440,65 @@ Durante o desenvolvimento local, você não precisa de uma conexão ativa com o 
 
 ---
 
+## Gestão do Banco de Dados (Prisma)
+
+A gestão do banco de dados PostgreSQL é realizada por meio do **Prisma ORM**. Abaixo estão descritos os fluxos ideais e dicas de gerenciamento para evitar erros de consistência ou perda de dados.
+
+### 🛠️ Ambiente de Desenvolvimento (Dev)
+
+No desenvolvimento local, o foco é ter agilidade para testar novas modelagens e atualizar o schema.
+
+1. **Alteração do Schema**:
+   Sempre que modificar o arquivo [schema.prisma](file:///home/cassiofiuza/Projetos/smiletech/backend/prisma/schema.prisma), gere e aplique a migração local rodando o comando a partir do diretório `backend`:
+   ```bash
+   npx prisma migrate dev --name <nome_da_sua_migracao>
+   ```
+   *Este comando cria os scripts SQL correspondentes em `prisma/migrations` e atualiza seu banco de dados de desenvolvimento local.*
+
+2. **Resetar o Banco e Popular Dados (Seed)**:
+   Se você quiser limpar o banco local completamente, aplicar todas as migrações e popular com dados de teste do zero, rode:
+   ```bash
+   npx prisma migrate reset --force
+   ```
+   *Isso irá excluir e recriar o esquema do banco de dados, aplicando todas as migrations e executando automaticamente o script [seed.ts](file:///home/cassiofiuza/Projetos/smiletech/backend/prisma/seed.ts).*
+
+3. **Popular o Banco Manualmente**:
+   Para rodar apenas o script de seed sem resetar a estrutura de tabelas:
+   ```bash
+   npx prisma db seed
+   ```
+
+4. **⚠️ Dica de Resolução de Problemas (`P3015`)**:
+   Se ocorrer um erro do tipo `P3015` indicando que o arquivo `migration.sql` não pôde ser encontrado, verifique se há pastas vazias sob `backend/prisma/migrations/` (geralmente geradas por comandos interrompidos). Apague a pasta vazia manualmente e execute `npx prisma migrate dev` para sincronizar.
+
+---
+
+### 🚀 Ambiente de Produção (Prod)
+
+Em ambiente de produção, **segurança e persistência de dados são prioridades absolutas**.
+
+> [!CAUTION]
+> **NUNCA** execute `npx prisma migrate dev` ou `npx prisma db push` em produção. Esses comandos comparam o schema e podem resetar/apagar tabelas de forma destrutiva para aplicar modificações.
+
+1. **Deploy Seguro de Migrações**:
+   Para aplicar novas migrações que já foram criadas e testadas localmente (armazenadas em `prisma/migrations/`), execute o comando:
+   ```bash
+   npx prisma migrate deploy
+   ```
+   *Este comando apenas aplica as migrations pendentes de forma incremental, sem limpar os dados existentes.*
+
+2. **Gestão de Seeds em Produção**:
+   * O arquivo de seed de desenvolvimento ([seed.ts](file:///home/cassiofiuza/Projetos/smiletech/backend/prisma/seed.ts)) utiliza comandos destrutivos como `.deleteMany()` e cria dados de teste de forma estática. Não execute o seed de desenvolvimento em produção.
+   * Se precisar carregar dados estáticos indispensáveis para o sistema (ex: perfis de usuário padrão, tipos de procedimentos básicos), crie migrações de dados baseadas em comandos de `upsert` (insere se não existe, atualiza se necessário) ou scripts independentes de provisionamento.
+
+3. **Backup Pré-Deploy**:
+   * Crie o hábito de rodar um dump de backup do banco de dados PostgreSQL antes de executar qualquer comando de deploy de migrações (`npx prisma migrate deploy`).
+
+---
+
 # Licença
 
 Proprietário - SmileTech
 
 Todos os direitos reservados.
+

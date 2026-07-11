@@ -61,12 +61,7 @@ export class AppointmentsService {
     });
   }
 
-  async findOne(
-    clinicId: string,
-    id: string,
-    role?: string,
-    userId?: string,
-  ) {
+  async findOne(clinicId: string, id: string, role?: string, userId?: string) {
     const appointment = await this.prisma.appointment.findFirst({
       where: { id, clinicId },
       include: this.defaultInclude(),
@@ -137,7 +132,11 @@ export class AppointmentsService {
 
     const dayStart = this.parseStrictDateInput(date);
     if (!dayStart) {
-      return this.emptyAvailableSlotsResponse(date, dentistId, 'Data inválida.');
+      return this.emptyAvailableSlotsResponse(
+        date,
+        dentistId,
+        'Data inválida.',
+      );
     }
 
     await this.ensureDentist(clinicId, dentistId);
@@ -181,7 +180,9 @@ export class AppointmentsService {
           dentistId,
           status: { in: ACTIVE_STATUSES },
           scheduledAt: { gte: dayStart, lte: dayEnd },
-          ...(excludeAppointmentId ? { id: { not: excludeAppointmentId } } : {}),
+          ...(excludeAppointmentId
+            ? { id: { not: excludeAppointmentId } }
+            : {}),
         },
       }),
     ]);
@@ -214,7 +215,9 @@ export class AppointmentsService {
           appointment.scheduledAt,
           appointment.durationMinutes,
         );
-        return appointment.scheduledAt < slotEnd && appointmentEnd > scheduledAt;
+        return (
+          appointment.scheduledAt < slotEnd && appointmentEnd > scheduledAt
+        );
       });
 
       if (!isPast && !isBlocked && !hasConflict) {
@@ -524,7 +527,11 @@ export class AppointmentsService {
 
   private isWithinSchedule(
     scheduledAt: Date,
-    schedule: { startTime: string; endTime: string; slotIntervalMinutes: number },
+    schedule: {
+      startTime: string;
+      endTime: string;
+      slotIntervalMinutes: number;
+    },
   ): boolean {
     const appointmentMinutes = this.timeToMinutes(
       scheduledAt.getHours(),
@@ -533,10 +540,7 @@ export class AppointmentsService {
     const startMinutes = this.parseTimeString(schedule.startTime);
     const endMinutes = this.parseTimeString(schedule.endTime);
 
-    if (
-      appointmentMinutes < startMinutes ||
-      appointmentMinutes >= endMinutes
-    ) {
+    if (appointmentMinutes < startMinutes || appointmentMinutes >= endMinutes) {
       return false;
     }
 

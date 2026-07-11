@@ -14,7 +14,8 @@ interface RequestWithUser {
 @Injectable()
 export class ScheduleBlockGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
-    const role = context.switchToHttp().getRequest<RequestWithUser>().user?.role;
+    const role = context.switchToHttp().getRequest<RequestWithUser>()
+      .user?.role;
 
     if (role !== 'ADMIN' && role !== 'DENTIST') {
       throw new ForbiddenException(
