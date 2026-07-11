@@ -209,10 +209,10 @@ export function Dashboard() {
                   <ArrowRight size={13} className="opacity-40" />
                 </Button>
               {user.role === 'ADMIN' && (
-                <Button variant="outline" className="w-full justify-between text-sm h-10">
+                <Button onClick={() => navigate({ to: '/settings' })} variant="outline" className="w-full justify-between text-sm h-10">
                   <span className="flex items-center gap-2">
                     <Settings size={14} />
-                    Configurações Clínica
+                    Configurações da Clínica
                   </span>
                   <ArrowRight size={13} className="opacity-40" />
                 </Button>
