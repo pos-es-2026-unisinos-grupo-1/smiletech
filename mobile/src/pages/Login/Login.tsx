@@ -18,21 +18,28 @@ const Login: React.FC = () => {
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const emailIsValid = isValidEmail(email);
 
   const handleEmailChange = (value: string) => {
     setEmail(formatEmail(value));
+    setError(null);
   };
 
   const handleSubmit = async () => {
     if (!emailIsValid || loading) return;
 
     setLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    login(email);
-    setLoading(false);
-    history.push('/verify');
+    setError(null);
+    try {
+      await login(email);
+      history.push('/verify');
+    } catch (err: any) {
+      setError(err.message || 'Falha ao enviar código. Verifique se o e-mail está cadastrado.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -51,6 +58,12 @@ const Login: React.FC = () => {
               <p className="auth-subtitle">
                 Entre com seu e-mail para receber o código de acesso por e-mail.
               </p>
+
+              {error && (
+                <div style={{ color: '#ef4444', backgroundColor: '#fef2f2', border: '1px solid #fee2e2', padding: '12px', borderRadius: '8px', marginBottom: '16px', fontSize: '14px' }}>
+                  {error}
+                </div>
+              )}
 
               <label className="auth-label" htmlFor="email-input">
                 E-mail
@@ -83,6 +96,7 @@ const Login: React.FC = () => {
                 </p>
               </div>
             </div>
+
 
             <footer className="auth-footer">
               <div className="auth-footer-links">

@@ -15,6 +15,7 @@ import { ScheduleBlocksModule } from './modules/schedule-blocks/schedule-blocks.
 import { FinancialModule } from './modules/financial/financial.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { ClinicActiveGuard } from './common/guards/clinic-active.guard';
+import { BffModule } from './modules/bff/bff.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { ClinicActiveGuard } from './common/guards/clinic-active.guard';
     ScheduleBlocksModule,
     FinancialModule,
     DashboardModule,
+    BffModule,
   ],
   controllers: [AppController],
   providers: [

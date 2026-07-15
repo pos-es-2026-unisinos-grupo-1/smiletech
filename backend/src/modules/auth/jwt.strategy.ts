@@ -37,6 +37,37 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       throw new UnauthorizedException('Token inválido');
     }
 
+    // Se a role for PATIENT, busca e valida na tabela Patient
+    if (payload.role === 'PATIENT') {
+      const patient = await this.prisma.patient.findUnique({
+        where: { id: payload.sub },
+      });
+
+      if (!patient) {
+        throw new UnauthorizedException('Paciente não encontrado');
+      }
+
+      if (!patient.active) {
+        throw new UnauthorizedException(
+          'Conta de paciente desativada. Contate a clínica.',
+        );
+      }
+
+      if (patient.clinicId !== payload.clinicId) {
+        throw new UnauthorizedException(
+          'Acesso negado para a clínica especificada.',
+        );
+      }
+
+      return {
+        userId: patient.id,
+        email: patient.email || '',
+        role: 'PATIENT',
+        clinicId: patient.clinicId,
+        name: patient.name,
+      };
+    }
+
     // Buscar usuário no banco de dados para validar regras de ativo/bloqueado
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },

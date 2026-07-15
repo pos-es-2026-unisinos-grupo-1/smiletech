@@ -204,3 +204,15 @@ model Document {
   updatedAt    DateTime @updatedAt
 }
 
+model PatientOtp {
+  id        String   @id @default(uuid())
+  email     String
+  code      String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+

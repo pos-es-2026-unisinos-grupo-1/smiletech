@@ -9,9 +9,11 @@ const OTP_LENGTH = 6;
 
 const VerifyOtp: React.FC = () => {
   const history = useHistory();
-  const { email, verifyOtp } = useAuth();
+  const { email, verifyOtp, login } = useAuth();
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [resendStatus, setResendStatus] = useState<string | null>(null);
 
   if (!email) {
     return <Redirect to="/login" />;
@@ -23,13 +25,30 @@ const VerifyOtp: React.FC = () => {
     if (!codeIsValid || loading) return;
 
     setLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    if (verifyOtp(code)) {
-      history.replace('/app/agenda');
+    setError(null);
+    try {
+      const success = await verifyOtp(code);
+      if (success) {
+        history.replace('/app/agenda');
+      }
+    } catch (err: any) {
+      setError(err.message || 'Código inválido ou expirado.');
+    } finally {
+      setLoading(false);
     }
+  };
 
-    setLoading(false);
+  const handleResend = async () => {
+    setError(null);
+    setResendStatus('Reenviando código...');
+    try {
+      await login(email);
+      setResendStatus('Novo código enviado com sucesso!');
+      setTimeout(() => setResendStatus(null), 5000);
+    } catch (err: any) {
+      setResendStatus(null);
+      setError(err.message || 'Falha ao reenviar código. Tente novamente mais tarde.');
+    }
   };
 
   return (
@@ -53,6 +72,18 @@ const VerifyOtp: React.FC = () => {
                 Verifique sua caixa de entrada em <strong>{email}</strong> e insira o código de 6
                 dígitos abaixo.
               </p>
+
+              {error && (
+                <div style={{ color: '#ef4444', backgroundColor: '#fef2f2', border: '1px solid #fee2e2', padding: '12px', borderRadius: '8px', marginBottom: '16px', fontSize: '14px' }}>
+                  {error}
+                </div>
+              )}
+
+              {resendStatus && (
+                <div style={{ color: '#0d9488', backgroundColor: '#f0fdf4', border: '1px solid #dcfce7', padding: '12px', borderRadius: '8px', marginBottom: '16px', fontSize: '14px' }}>
+                  {resendStatus}
+                </div>
+              )}
 
               <label className="auth-label" htmlFor="otp-input">
                 Código de acesso
@@ -81,10 +112,11 @@ const VerifyOtp: React.FC = () => {
                 {loading ? 'Entrando...' : 'Entrar'}
               </IonButton>
 
-              <button type="button" className="auth-resend">
+              <button type="button" className="auth-resend" onClick={handleResend}>
                 Não recebi o código — reenviar
               </button>
             </div>
+
 
             <footer className="auth-footer auth-footer-centered">
               <p>© {new Date().getFullYear()} SmileTech. Todos os direitos reservados.</p>

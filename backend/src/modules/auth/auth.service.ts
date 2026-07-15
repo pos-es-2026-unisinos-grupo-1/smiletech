@@ -10,6 +10,7 @@ import { verifyPassword, hashPassword } from '../../common/utils/crypto';
 import * as jwt from 'jsonwebtoken';
 import * as crypto from 'crypto';
 import { Clinic } from '@prisma/client';
+import { MailService } from '../mail/mail.service';
 
 @Injectable()
 export class AuthService {
@@ -18,6 +19,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
+    private readonly mailService: MailService,
   ) {
     this.jwtSecret =
       this.configService.get<string>('JWT_SECRET') ||
@@ -453,6 +455,149 @@ export class AuthService {
         name: user.name,
         role: user.role,
         clinicId: clinic.id,
+      },
+    };
+  }
+
+  /**
+   * Solicita o envio do código OTP para o e-mail do paciente.
+   */
+  async sendPatientOtp(email: string) {
+    if (!email) {
+      throw new BadRequestException('E-mail é obrigatório');
+    }
+
+    const trimmedEmail = email.trim().toLowerCase();
+
+    // 1. Buscar paciente ativo
+    const patient = await this.prisma.patient.findFirst({
+      where: { email: trimmedEmail, active: true },
+    });
+
+    if (!patient) {
+      throw new BadRequestException('Paciente não cadastrado ou inativo.');
+    }
+
+    // 2. Limite de reenvio em 60 segundos (cooldown)
+    const oneMinuteAgo = new Date(Date.now() - 60 * 1000);
+    const recentOtp = await this.prisma.patientOtp.findFirst({
+      where: {
+        email: trimmedEmail,
+        createdAt: { gte: oneMinuteAgo },
+      },
+    });
+
+    if (recentOtp) {
+      throw new BadRequestException(
+        'Por favor, aguarde 60 segundos antes de solicitar um novo código.',
+      );
+    }
+
+    // 3. Invalida OTPs anteriores
+    await this.prisma.patientOtp.updateMany({
+      where: { email: trimmedEmail, used: false },
+      data: { used: true },
+    });
+
+    // 4. Gerar OTP de 6 dígitos
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutos
+
+    // 5. Salvar OTP no banco
+    await this.prisma.patientOtp.create({
+      data: {
+        email: trimmedEmail,
+        code: otpCode,
+        expiresAt,
+      },
+    });
+
+    // 6. Enviar e-mail
+    await this.mailService.sendOtpEmail(trimmedEmail, patient.name, otpCode);
+
+    return { message: 'Código OTP enviado com sucesso.' };
+  }
+
+  /**
+   * Valida o código OTP e emite o token JWT de 2 dias.
+   */
+  async verifyPatientOtp(email: string, code: string) {
+    if (!email || !code) {
+      throw new BadRequestException('E-mail e código são obrigatórios');
+    }
+
+    const trimmedEmail = email.trim().toLowerCase();
+
+    // 1. Obter OTP ativo para este e-mail
+    const otp = await this.prisma.patientOtp.findFirst({
+      where: { email: trimmedEmail, used: false },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!otp) {
+      throw new UnauthorizedException('Código inválido ou expirado.');
+    }
+
+    // 2. Verificar expiração
+    if (otp.expiresAt < new Date()) {
+      throw new UnauthorizedException('Código expirado.');
+    }
+
+    // 3. Verificar código e rastrear tentativas
+    if (otp.code !== code) {
+      const updatedAttempts = otp.attempts + 1;
+
+      if (updatedAttempts >= 5) {
+        // Invalida o código após 5 erros
+        await this.prisma.patientOtp.update({
+          where: { id: otp.id },
+          data: { attempts: updatedAttempts, used: true },
+        });
+        throw new UnauthorizedException(
+          'Código inválido. Limite de tentativas excedido. Solicite um novo código.',
+        );
+      }
+
+      await this.prisma.patientOtp.update({
+        where: { id: otp.id },
+        data: { attempts: updatedAttempts },
+      });
+
+      throw new UnauthorizedException('Código inválido.');
+    }
+
+    // 4. Marcar OTP como utilizado
+    await this.prisma.patientOtp.update({
+      where: { id: otp.id },
+      data: { used: true },
+    });
+
+    // 5. Buscar paciente para dados do JWT
+    const patient = await this.prisma.patient.findFirst({
+      where: { email: trimmedEmail, active: true },
+    });
+
+    if (!patient) {
+      throw new UnauthorizedException('Paciente não encontrado ou inativo.');
+    }
+
+    // 6. Gerar Token JWT com duração de 2 dias
+    const payload = {
+      sub: patient.id,
+      email: patient.email,
+      role: 'PATIENT',
+      clinicId: patient.clinicId,
+    };
+
+    const token = jwt.sign(payload, this.jwtSecret, { expiresIn: '2d' });
+
+    return {
+      token,
+      patient: {
+        id: patient.id,
+        email: patient.email,
+        name: patient.name,
+        clinicId: patient.clinicId,
       },
     };
   }

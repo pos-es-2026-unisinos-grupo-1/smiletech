@@ -4,6 +4,7 @@ import {
   IonIcon,
   IonLabel,
   IonRouterOutlet,
+  IonSpinner,
   IonTabBar,
   IonTabButton,
   IonTabs,
@@ -91,7 +92,16 @@ const PrivateTabs: React.FC = () => (
 );
 
 const AppRoutes: React.FC = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, initialLoading } = useAuth();
+
+  if (initialLoading) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#0f172a', color: '#fff' }}>
+        <IonSpinner name="crescent" color="primary" />
+        <p style={{ marginTop: '16px', color: '#94a3b8' }}>Carregando sessão...</p>
+      </div>
+    );
+  }
 
   return (
     <IonRouterOutlet>

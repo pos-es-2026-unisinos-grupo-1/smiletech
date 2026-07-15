@@ -5,10 +5,16 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { hashPassword } from '../../common/utils/crypto';
+import { MailService } from '../mail/mail.service';
+
 
 describe('AuthService', () => {
   let service: AuthService;
   let prisma: PrismaService;
+
+  const mockMailService = {
+    sendOtpEmail: jest.fn().mockResolvedValue(true),
+  };
 
   const mockPrismaService = {
     user: {
@@ -30,6 +36,16 @@ describe('AuthService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
     },
+    patient: {
+      findFirst: jest.fn(),
+      findUnique: jest.fn(),
+    },
+    patientOtp: {
+      findFirst: jest.fn(),
+      updateMany: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
     $transaction: jest.fn((promises) => Promise.all(promises)),
   };
 
@@ -46,8 +62,10 @@ describe('AuthService', () => {
         AuthService,
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: ConfigService, useValue: mockConfigService },
+        { provide: MailService, useValue: mockMailService },
       ],
     }).compile();
+
 
     service = module.get<AuthService>(AuthService);
     prisma = module.get<PrismaService>(PrismaService);

@@ -143,4 +143,57 @@ export class MailService {
       return false;
     }
   }
+
+  /**
+   * Envia um e-mail com o código OTP de acesso para o paciente.
+   * @param email E-mail de destino do paciente.
+   * @param name Nome do paciente.
+   * @param code Código OTP de 6 dígitos.
+   */
+  async sendOtpEmail(
+    email: string,
+    name: string,
+    code: string,
+  ): Promise<boolean> {
+    const mailOptions = {
+      from: '"SmileTech" <noreply@smiletech.com.br>',
+      to: email,
+      subject: `Seu código de acesso SmileTech: ${code}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
+          <h2 style="color: #0d9488; text-align: center;">SmileTech — Código de Acesso</h2>
+          <p style="font-size: 16px; color: #334155; line-height: 1.5;">
+            Olá, ${name}!
+          </p>
+          <p style="font-size: 16px; color: #334155; line-height: 1.5;">
+            Você solicitou o acesso ao Portal do Paciente SmileTech. Use o código de 6 dígitos abaixo para concluir o seu login:
+          </p>
+          <div style="text-align: center; margin: 30px 0; background-color: #f1f5f9; padding: 20px; border-radius: 8px; font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #0d9488;">
+            ${code}
+          </div>
+          <p style="font-size: 14px; color: #64748b; line-height: 1.5;">
+            Este código é válido por <strong>10 minutos</strong>. Se você não solicitou este código, por favor desconsidere este e-mail.
+          </p>
+          <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
+          <p style="font-size: 12px; color: #94a3b8; text-align: center;">
+            Este é um e-mail automático. Por favor, não responda a esta mensagem.
+          </p>
+        </div>
+      `,
+    };
+
+    try {
+      await this.transporter.sendMail(mailOptions);
+      this.logger.log(
+        `E-mail com código OTP enviado com sucesso para: ${email}`,
+      );
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `Falha ao enviar e-mail de código OTP para: ${email}`,
+        error,
+      );
+      return false;
+    }
+  }
 }

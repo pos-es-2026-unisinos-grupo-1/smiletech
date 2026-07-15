@@ -61,4 +61,16 @@ export class AuthController {
     const userId = req.user?.userId ?? '';
     return this.authService.switchClinic(userId, clinicId);
   }
+
+  @Post('patient/otp')
+  @HttpCode(HttpStatus.OK)
+  sendPatientOtp(@Body('email') email: string) {
+    return this.authService.sendPatientOtp(email);
+  }
+
+  @Post('patient/verify')
+  @HttpCode(HttpStatus.OK)
+  verifyPatientOtp(@Body('email') email: string, @Body('code') code: string) {
+    return this.authService.verifyPatientOtp(email, code);
+  }
 }

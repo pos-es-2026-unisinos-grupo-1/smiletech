@@ -1,22 +1,39 @@
-import { useState } from 'react';
-import { IonContent, IonIcon, IonPage } from '@ionic/react';
+import { useEffect, useState } from 'react';
+import { IonContent, IonIcon, IonPage, IonSpinner } from '@ionic/react';
 import { chevronForwardOutline } from 'ionicons/icons';
 import PaymentSheet, { type PaymentSheetMode } from '../../components/PaymentSheet';
 import StatusBadge from '../../components/StatusBadge';
-import {
-  formatCurrency,
-  openPayments,
-  paymentHistory,
-  totalOpenAmount,
-} from '../../data/mockData';
+import { useAuth } from '../../contexts/AuthContext';
+import { formatCurrency } from '../../data/mockData';
 import type { Payment } from '../../types';
 import '../../styles/app.css';
 import './Financeiro.css';
 
 const Financeiro: React.FC = () => {
+  const { apiFetch } = useAuth();
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'open' | 'history'>('open');
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
   const [sheetMode, setSheetMode] = useState<PaymentSheetMode>('options');
+
+  useEffect(() => {
+    async function loadFinanceiro() {
+      try {
+        const data = await apiFetch('/v1/bff/financeiro');
+        setPayments(data);
+      } catch (error) {
+        console.error('Falha ao carregar financeiro:', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadFinanceiro();
+  }, []);
+
+  const openPayments = payments.filter((p) => p.status === 'Em aberto' || p.status === 'Vencido');
+  const paymentHistory = payments.filter((p) => p.status === 'Pago');
+  const totalOpenAmount = openPayments.reduce((sum, p) => sum + p.amount, 0);
 
   const openPayment = (payment: Payment) => {
     setSelectedPayment(payment);
@@ -41,6 +58,7 @@ const Financeiro: React.FC = () => {
             <p>{openPayments.length} cobranças pendentes</p>
           </div>
 
+
           <div className="app-segment">
             <button
               type="button"
@@ -58,8 +76,17 @@ const Financeiro: React.FC = () => {
             </button>
           </div>
 
-          {tab === 'open'
-            ? openPayments.map((payment) => (
+          {loading ? (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '200px' }}>
+              <IonSpinner color="primary" name="crescent" />
+            </div>
+          ) : tab === 'open' ? (
+            openPayments.length === 0 ? (
+              <div className="app-card" style={{ padding: '20px', textAlign: 'center', color: '#64748b' }}>
+                Nenhuma cobrança em aberto.
+              </div>
+            ) : (
+              openPayments.map((payment) => (
                 <button
                   key={payment.id}
                   type="button"
@@ -85,19 +112,26 @@ const Financeiro: React.FC = () => {
                   <IonIcon icon={chevronForwardOutline} className="finance-card-chevron" />
                 </button>
               ))
-            : paymentHistory.map((payment) => (
-                <div key={payment.id} className="finance-card finance-card--static">
-                  <div className="finance-card-icon history" />
-                  <div className="finance-card-body">
-                    <div className="finance-card-header">
-                      <h3>{payment.title}</h3>
-                      <strong className="finance-card-amount">{formatCurrency(payment.amount)}</strong>
-                    </div>
-                    <p className="finance-card-due">Venc. {payment.dueDate}</p>
-                    <StatusBadge status={payment.status} />
+            )
+          ) : paymentHistory.length === 0 ? (
+            <div className="app-card" style={{ padding: '20px', textAlign: 'center', color: '#64748b' }}>
+              Nenhum histórico de pagamentos.
+            </div>
+          ) : (
+            paymentHistory.map((payment) => (
+              <div key={payment.id} className="finance-card finance-card--static">
+                <div className="finance-card-icon history" />
+                <div className="finance-card-body">
+                  <div className="finance-card-header">
+                    <h3>{payment.title}</h3>
+                    <strong className="finance-card-amount">{formatCurrency(payment.amount)}</strong>
                   </div>
+                  <p className="finance-card-due">Venc. {payment.dueDate}</p>
+                  <StatusBadge status={payment.status} />
                 </div>
-              ))}
+              </div>
+            ))
+          )}
         </div>
       </IonContent>
 
