@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { User, Clock, Play, CheckCircle, RefreshCw, AlertCircle, Sparkles, HelpCircle } from 'lucide-react';
+import { User, Clock, Play, CheckCircle, RefreshCw, AlertCircle, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ContentHeader } from '@/components/layout/ContentHeader';
 import { useApi } from '@/contexts/ApiContext';
