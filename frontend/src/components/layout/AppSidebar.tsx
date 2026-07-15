@@ -62,6 +62,7 @@ export function AppSidebar({ collapsed, mobileOpen, onCloseMobile, user }: AppSi
             icon: Calendar,
             children: [
               { label: 'Calendário', icon: CalendarDays, path: '/appointments/calendar' },
+              { label: 'Fila de Atendimento', icon: Stethoscope, path: '/appointments/queue' },
               ...(canManageAppointments(role)
                 ? [{ label: 'Agendamentos', icon: List, path: '/appointments' }]
                 : []),

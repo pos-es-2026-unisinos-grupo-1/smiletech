@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
@@ -94,17 +98,26 @@ export class BffService {
       if (
         app.status !== 'CANCELLED' &&
         app.status !== 'ATTENDED' &&
-        scheduledDate >= now
+        (scheduledDate >= now ||
+          app.status === 'WAITING' ||
+          app.status === 'IN_PROGRESS')
       ) {
         group = 'upcoming';
       }
 
       // Mapeia o status do backend para o exibido no frontend
-      let status: 'Confirmado' | 'Agendado' | 'Atendido' | 'Cancelado' =
-        'Agendado';
+      let status:
+        | 'Confirmado'
+        | 'Agendado'
+        | 'Atendido'
+        | 'Cancelado'
+        | 'Aguardando'
+        | 'Em atendimento' = 'Agendado';
       if (app.status === 'CONFIRMED') status = 'Confirmado';
       else if (app.status === 'ATTENDED') status = 'Atendido';
       else if (app.status === 'CANCELLED') status = 'Cancelado';
+      else if (app.status === 'WAITING') status = 'Aguardando';
+      else if (app.status === 'IN_PROGRESS') status = 'Em atendimento';
 
       return {
         id: app.id,
@@ -114,6 +127,8 @@ export class BffService {
         time,
         status,
         group,
+        clinicId: app.clinicId,
+        scheduledAt: app.scheduledAt.toISOString(),
       };
     });
   }
@@ -219,6 +234,124 @@ export class BffService {
     return {
       documents,
       anamneses,
+    };
+  }
+
+  private getDistance(
+    lat1: number,
+    lon1: number,
+    lat2: number,
+    lon2: number,
+  ): number {
+    const R = 6371e3; // Raio da Terra em metros
+    const φ1 = (lat1 * Math.PI) / 180;
+    const φ2 = (lat2 * Math.PI) / 180;
+    const Δφ = ((lat2 - lat1) * Math.PI) / 180;
+    const Δλ = ((lon2 - lon1) * Math.PI) / 180;
+
+    const a =
+      Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+      Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    return R * c; // em metros
+  }
+
+  async checkin(
+    patientId: string,
+    body: {
+      latitude?: number;
+      longitude?: number;
+      clinicId?: string;
+      type: 'proximity' | 'qr';
+    },
+  ) {
+    const { latitude, longitude, clinicId, type } = body;
+
+    // 1. Encontrar o agendamento de hoje para o paciente que está ativo (SCHEDULED ou CONFIRMED)
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const todayEnd = new Date();
+    todayEnd.setHours(23, 59, 59, 999);
+
+    const appointment = await this.prisma.appointment.findFirst({
+      where: {
+        patientId,
+        scheduledAt: {
+          gte: todayStart,
+          lte: todayEnd,
+        },
+        status: {
+          in: ['SCHEDULED', 'CONFIRMED'],
+        },
+      },
+      include: {
+        clinic: true,
+      },
+    });
+
+    if (!appointment) {
+      throw new BadRequestException(
+        'Nenhum agendamento ativo encontrado para o dia de hoje.',
+      );
+    }
+
+    const clinic = appointment.clinic;
+
+    if (type === 'proximity') {
+      if (latitude === undefined || longitude === undefined) {
+        throw new BadRequestException(
+          'Coordenadas de latitude e longitude são obrigatórias para check-in por aproximação.',
+        );
+      }
+
+      if (clinic.latitude === null || clinic.longitude === null) {
+        throw new BadRequestException(
+          'Esta clínica não possui coordenadas cadastradas. Por favor, faça o check-in via QR Code.',
+        );
+      }
+
+      const distance = this.getDistance(
+        latitude,
+        longitude,
+        clinic.latitude,
+        clinic.longitude,
+      );
+
+      if (distance > 100) {
+        throw new BadRequestException(
+          `Você está a ${Math.round(distance)} metros da clínica. O limite máximo é 100 metros para o check-in por aproximação.`,
+        );
+      }
+    } else if (type === 'qr') {
+      if (!clinicId) {
+        throw new BadRequestException(
+          'O ID da clínica é obrigatório para check-in por QR Code.',
+        );
+      }
+
+      if (clinic.id !== clinicId) {
+        throw new BadRequestException(
+          'O QR Code lido pertence a outra clínica diferente da qual você possui agendamento.',
+        );
+      }
+    } else {
+      throw new BadRequestException('Tipo de check-in inválido.');
+    }
+
+    // Realizar o check-in: alterar status para WAITING e gravar checkedInAt
+    await this.prisma.appointment.update({
+      where: { id: appointment.id },
+      data: {
+        status: 'WAITING',
+        checkedInAt: new Date(),
+      },
+    });
+
+    return {
+      message: 'Check-in realizado com sucesso!',
+      appointmentId: appointment.id,
     };
   }
 }

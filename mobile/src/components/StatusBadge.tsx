@@ -10,6 +10,8 @@ const statusClassMap: Record<string, string> = {
   Agendado: 'status-badge--agendado',
   Atendido: 'status-badge--atendido',
   Cancelado: 'status-badge--cancelado',
+  Aguardando: 'status-badge--em-aberto',
+  'Em atendimento': 'status-badge--pago',
   'Em aberto': 'status-badge--em-aberto',
   Vencido: 'status-badge--vencido',
   Pago: 'status-badge--pago',

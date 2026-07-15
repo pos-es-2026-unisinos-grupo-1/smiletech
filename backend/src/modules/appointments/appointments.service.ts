@@ -625,4 +625,88 @@ export class AppointmentsService {
   private addMinutes(date: Date, minutes: number): Date {
     return new Date(date.getTime() + minutes * 60 * 1000);
   }
+
+  async getQueue(clinicId: string, userId: string, role: string) {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
+
+    const where: Prisma.AppointmentWhereInput = {
+      clinicId,
+      scheduledAt: {
+        gte: start,
+        lte: end,
+      },
+      status: {
+        in: ['WAITING', 'IN_PROGRESS'],
+      },
+    };
+
+    if (role === 'DENTIST') {
+      where.dentistId = userId;
+    }
+
+    return this.prisma.appointment.findMany({
+      where,
+      include: {
+        patient: true,
+        dentist: true,
+      },
+      orderBy: {
+        checkedInAt: 'asc',
+      },
+    });
+  }
+
+  async callPatient(
+    clinicId: string,
+    id: string,
+    userId: string,
+    role: string,
+  ) {
+    const appointment = await this.findOne(clinicId, id, role, userId);
+
+    if (appointment.status !== 'WAITING') {
+      throw new BadRequestException(
+        'O paciente não está aguardando atendimento.',
+      );
+    }
+
+    return this.prisma.appointment.update({
+      where: { id },
+      data: {
+        status: 'IN_PROGRESS',
+        updatedById: userId,
+      },
+      include: this.defaultInclude(),
+    });
+  }
+
+  async concludeAppointment(
+    clinicId: string,
+    id: string,
+    userId: string,
+    role: string,
+    sessionNotes?: string,
+  ) {
+    const appointment = await this.findOne(clinicId, id, role, userId);
+
+    if (appointment.status !== 'IN_PROGRESS') {
+      throw new BadRequestException(
+        'O paciente precisa estar em atendimento para poder ser concluído.',
+      );
+    }
+
+    return this.prisma.appointment.update({
+      where: { id },
+      data: {
+        status: 'ATTENDED',
+        sessionNotes: sessionNotes?.trim() || null,
+        updatedById: userId,
+      },
+      include: this.defaultInclude(),
+    });
+  }
 }

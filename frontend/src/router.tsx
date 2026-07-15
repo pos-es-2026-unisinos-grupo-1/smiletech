@@ -16,6 +16,7 @@ import { MyScheduleSettings } from './components/settings/MyScheduleSettings';
 import { RegisterClinic } from './components/auth/RegisterClinic';
 import { ClinicsManagement } from './components/settings/ClinicsManagement';
 import { FinancialOverview } from './components/financial/FinancialOverview';
+import { AppointmentQueue } from './components/appointments/AppointmentQueue';
 
 function isAuthenticated(): boolean {
   return !!localStorage.getItem('smiletech_token');
@@ -237,6 +238,17 @@ export const appointmentCalendarRoute = createRoute({
   component: AppointmentCalendar,
 });
 
+export const appointmentQueueRoute = createRoute({
+  getParentRoute: () => dashboardLayoutRoute,
+  path: '/appointments/queue',
+  beforeLoad: () => {
+    if (!canViewCalendar()) {
+      throw redirect({ to: '/dashboard' });
+    }
+  },
+  component: AppointmentQueue,
+});
+
 function canViewSchedules(): boolean {
   const role = getStoredUserRole();
   return role === 'ADMIN' || role === 'RECEPTIONIST';
@@ -294,6 +306,7 @@ const routeTree = rootRoute.addChildren([
     patientDetailRoute,
     appointmentsRoute,
     appointmentCalendarRoute,
+    appointmentQueueRoute,
     scheduleSettingsRoute,
     myScheduleRoute,
     financialRoute,

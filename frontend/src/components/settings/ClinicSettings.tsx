@@ -40,6 +40,8 @@ export function ClinicSettings() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
+  const [latitude, setLatitude] = useState('');
+  const [longitude, setLongitude] = useState('');
   const [submitLoading, setSubmitLoading] = useState(false);
 
   // Deactivate modal state
@@ -68,6 +70,8 @@ export function ClinicSettings() {
       setPhone(data.phone || '');
       setEmail(data.email || '');
       setAddress(data.address || '');
+      setLatitude(data.latitude !== null && data.latitude !== undefined ? String(data.latitude) : '');
+      setLongitude(data.longitude !== null && data.longitude !== undefined ? String(data.longitude) : '');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erro inesperado.';
       setError(msg);
@@ -102,6 +106,8 @@ export function ClinicSettings() {
           phone,
           email,
           address,
+          latitude: latitude.trim() !== '' ? parseFloat(latitude) : null,
+          longitude: longitude.trim() !== '' ? parseFloat(longitude) : null,
         }),
       });
 
@@ -358,6 +364,37 @@ export function ClinicSettings() {
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       className="w-full pl-9 pr-3 py-2 text-sm rounded-md border bg-transparent focus:outline-none focus:ring-2 focus:ring-[var(--st-primary)]/30"
+                      style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
+                    />
+                  </div>
+                </div>
+
+                {/* Coordinates (Latitude & Longitude) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Latitude */}
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold opacity-70">Latitude (Check-in por Aproximação)</label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="Ex: -29.7949"
+                      value={latitude}
+                      onChange={(e) => setLatitude(e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-md border bg-transparent focus:outline-none focus:ring-2 focus:ring-[var(--st-primary)]/30"
+                      style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
+                    />
+                  </div>
+
+                  {/* Longitude */}
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold opacity-70">Longitude (Check-in por Aproximação)</label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="Ex: -51.1472"
+                      value={longitude}
+                      onChange={(e) => setLongitude(e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-md border bg-transparent focus:outline-none focus:ring-2 focus:ring-[var(--st-primary)]/30"
                       style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
                     />
                   </div>

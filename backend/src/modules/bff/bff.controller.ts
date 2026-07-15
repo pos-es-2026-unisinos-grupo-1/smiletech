@@ -1,4 +1,12 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  UseGuards,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AllowPatient } from '../auth/decorators/allow-patient.decorator';
 import { GetUser } from '../../common/decorators/get-user.decorator';
@@ -28,5 +36,20 @@ export class BffController {
   @Get('documentos')
   getDocumentos(@GetUser('userId') patientId: string) {
     return this.bffService.getDocumentos(patientId);
+  }
+
+  @Post('checkin')
+  @HttpCode(HttpStatus.OK)
+  checkin(
+    @GetUser('userId') patientId: string,
+    @Body()
+    body: {
+      latitude?: number;
+      longitude?: number;
+      clinicId?: string;
+      type: 'proximity' | 'qr';
+    },
+  ) {
+    return this.bffService.checkin(patientId, body);
   }
 }

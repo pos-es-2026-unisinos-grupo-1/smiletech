@@ -1,0 +1,241 @@
+.checkin-sheet-root {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+}
+
+.checkin-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: rgba(15, 23, 42, 0.45);
+  cursor: pointer;
+}
+
+.checkin-sheet-panel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: min(88vh, 760px);
+  padding: 12px 20px calc(env(safe-area-inset-bottom, 0px) + 20px);
+  border-radius: 20px 20px 0 0;
+  background: #ffffff;
+  box-shadow: 0 -8px 32px rgba(15, 23, 42, 0.15);
+  overflow-y: auto;
+  animation: checkin-sheet-slide-up 0.28s ease-out;
+}
+
+@keyframes checkin-sheet-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.checkin-sheet-handle {
+  width: 42px;
+  height: 4px;
+  margin: 0 auto 16px;
+  border-radius: 999px;
+  background: #cbd5e1;
+}
+
+.checkin-sheet-panel h2 {
+  margin: 0 0 4px;
+  color: var(--st-text);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.checkin-sheet-subtitle {
+  margin: 0 0 20px;
+  color: var(--st-text-muted);
+  font-size: 0.875rem;
+}
+
+.checkin-help-text {
+  margin: 0 0 16px;
+  color: var(--st-text-muted);
+  font-size: 0.875rem;
+}
+
+.checkin-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.checkin-btn {
+  margin: 0;
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.checkin-btn--primary {
+  --background: var(--st-primary-dark);
+  --background-activated: var(--st-primary-darker);
+  --border-radius: 12px;
+  --box-shadow: none;
+  --color: #ffffff;
+}
+
+.checkin-btn--outline {
+  --border-color: var(--st-border);
+  --border-radius: 12px;
+  --color: var(--st-text);
+}
+
+.checkin-sheet-close {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 10px;
+  border: none;
+  background: none;
+  color: var(--st-text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Status views */
+.checkin-status-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 30px 20px;
+}
+
+.checkin-status-container ion-icon {
+  font-size: 4rem;
+  margin-bottom: 16px;
+}
+
+.checkin-status-container h3 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--st-text);
+}
+
+.checkin-status-container p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--st-text-muted);
+  line-height: 1.5;
+}
+
+.checkin-error-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+}
+
+.checkin-error-box ion-icon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.checkin-error-box p {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+/* QR Code Container */
+.checkin-qr-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.checkin-qr-scanner-mock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  border: 2px dashed #94a3b8;
+  border-radius: 16px;
+  background: #f8fafc;
+  color: #64748b;
+  overflow: hidden;
+}
+
+.checkin-qr-scanner-mock ion-icon {
+  font-size: 3.5rem;
+  margin-bottom: 12px;
+}
+
+.checkin-qr-scanner-mock span {
+  font-size: 0.75rem;
+  text-align: center;
+  padding: 0 20px;
+}
+
+.scanner-laser {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+  animation: laser-scan 2s infinite ease-in-out;
+}
+
+@keyframes laser-scan {
+  0% {
+    top: 10%;
+  }
+  50% {
+    top: 90%;
+  }
+  100% {
+    top: 10%;
+  }
+}
+
+.checkin-qr-manual {
+  border-top: 1px solid var(--st-border);
+  padding-top: 16px;
+  margin-top: 8px;
+}
+
+.checkin-qr-manual p {
+  margin: 0 0 8px;
+  font-size: 0.8125rem;
+  color: var(--st-text-muted);
+}
+
+.manual-input-row {
+  display: flex;
+  gap: 10px;
+}
+
+.manual-input-row ion-input {
+  --background: #f1f5f9;
+  --border-radius: 8px;
+  --padding-start: 12px;
+  font-size: 0.875rem;
+}
+
+.manual-input-row ion-button {
+  --border-radius: 8px;
+  margin: 0;
+}

@@ -28,6 +28,8 @@ export const appointments: Appointment[] = [
     time: '09:00',
     status: 'Confirmado',
     group: 'upcoming',
+    clinicId: 'mock-clinic-id',
+    scheduledAt: '2026-07-15T09:00:00.000Z',
   },
   {
     id: '2',
@@ -37,6 +39,8 @@ export const appointments: Appointment[] = [
     time: '14:30',
     status: 'Agendado',
     group: 'upcoming',
+    clinicId: 'mock-clinic-id',
+    scheduledAt: '2026-08-03T14:30:00.000Z',
   },
   {
     id: '3',
@@ -46,6 +50,8 @@ export const appointments: Appointment[] = [
     time: '10:00',
     status: 'Atendido',
     group: 'history',
+    clinicId: 'mock-clinic-id',
+    scheduledAt: '2026-06-20T10:00:00.000Z',
   },
   {
     id: '4',
@@ -55,6 +61,8 @@ export const appointments: Appointment[] = [
     time: '15:00',
     status: 'Cancelado',
     group: 'history',
+    clinicId: 'mock-clinic-id',
+    scheduledAt: '2026-05-12T15:00:00.000Z',
   },
 ];
 

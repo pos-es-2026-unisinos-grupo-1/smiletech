@@ -7,7 +7,6 @@ import { UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { hashPassword } from '../../common/utils/crypto';
 import { MailService } from '../mail/mail.service';
 
-
 describe('AuthService', () => {
   let service: AuthService;
   let prisma: PrismaService;
@@ -65,7 +64,6 @@ describe('AuthService', () => {
         { provide: MailService, useValue: mockMailService },
       ],
     }).compile();
-
 
     service = module.get<AuthService>(AuthService);
     prisma = module.get<PrismaService>(PrismaService);

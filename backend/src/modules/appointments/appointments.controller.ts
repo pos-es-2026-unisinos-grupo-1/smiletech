@@ -89,6 +89,16 @@ export class AppointmentsController {
     );
   }
 
+  @Get('queue')
+  @UseGuards(CalendarViewerGuard)
+  async getQueue(
+    @GetUser('clinicId') clinicId: string,
+    @GetUser('userId') userId: string,
+    @GetUser('role') role: string,
+  ) {
+    return this.appointmentsService.getQueue(clinicId, userId, role);
+  }
+
   @Get(':id')
   @UseGuards(AppointmentManagerGuard)
   async retrieve(
@@ -98,6 +108,48 @@ export class AppointmentsController {
     @Param('id') id: string,
   ) {
     return this.appointmentsService.findOne(clinicId, id, role, userId);
+  }
+
+  @Patch(':id/call')
+  @UseGuards(CalendarViewerGuard)
+  async callPatient(
+    @GetUser('clinicId') clinicId: string,
+    @GetUser('userId') userId: string,
+    @GetUser('role') role: string,
+    @Param('id') id: string,
+  ) {
+    const appointment = await this.appointmentsService.callPatient(
+      clinicId,
+      id,
+      userId,
+      role,
+    );
+    return {
+      message: 'Paciente chamado para atendimento.',
+      appointment,
+    };
+  }
+
+  @Patch(':id/conclude')
+  @UseGuards(CalendarViewerGuard)
+  async conclude(
+    @GetUser('clinicId') clinicId: string,
+    @GetUser('userId') userId: string,
+    @GetUser('role') role: string,
+    @Param('id') id: string,
+    @Body('sessionNotes') sessionNotes?: string,
+  ) {
+    const appointment = await this.appointmentsService.concludeAppointment(
+      clinicId,
+      id,
+      userId,
+      role,
+      sessionNotes,
+    );
+    return {
+      message: 'Atendimento concluído com sucesso.',
+      appointment,
+    };
   }
 
   @Post()

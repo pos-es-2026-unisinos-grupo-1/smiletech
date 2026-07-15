@@ -39,10 +39,12 @@ export class ClinicsService {
       phone?: string;
       email?: string;
       address?: string;
+      latitude?: number;
+      longitude?: number;
     },
     creatorUserId: string,
   ) {
-    const { name, cnpj, phone, email, address } = data;
+    const { name, cnpj, phone, email, address, latitude, longitude } = data;
 
     if (!name || !cnpj) {
       throw new BadRequestException('Nome da clínica e CNPJ são obrigatórios.');
@@ -73,6 +75,8 @@ export class ClinicsService {
         phone: phone?.trim(),
         email: email?.trim(),
         address: address?.trim(),
+        latitude: latitude !== undefined ? latitude : null,
+        longitude: longitude !== undefined ? longitude : null,
         active: true,
         createdById: creatorUserId,
         users: {
@@ -240,6 +244,8 @@ export class ClinicsService {
         phone: data.phone?.trim(),
         email: data.email?.trim(),
         address: data.address?.trim(),
+        latitude: data.latitude !== undefined ? data.latitude : undefined,
+        longitude: data.longitude !== undefined ? data.longitude : undefined,
       },
     });
 

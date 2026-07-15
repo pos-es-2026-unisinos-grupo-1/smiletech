@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useHistory } from 'react-router-dom';
 import { IonButton, IonContent, IonIcon, IonPage, IonSpinner } from '@ionic/react';
 import { chevronForwardOutline } from 'ionicons/icons';
 import StatusBadge from '../../components/StatusBadge';
+import CheckinSheet from '../../components/CheckinSheet';
 import { useAuth } from '../../contexts/AuthContext';
 import type { Appointment } from '../../types';
 import { getAppointmentEmoji, getAppointmentIconColor } from '../../utils/appointments';
@@ -15,24 +16,44 @@ const Agenda: React.FC = () => {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function loadAgenda() {
-      try {
-        const data = await apiFetch('/v1/bff/agenda');
-        setAppointments(data);
-      } catch (error) {
-        console.error('Falha ao carregar agenda:', error);
-      } finally {
-        setLoading(false);
-      }
+  const [checkinAppt, setCheckinAppt] = useState<Appointment | null>(null);
+  const [isCheckinOpen, setIsCheckinOpen] = useState(false);
+
+  const loadAgenda = useCallback(async () => {
+    try {
+      const data = await apiFetch('/v1/bff/agenda');
+      setAppointments(data);
+    } catch (error) {
+      console.error('Falha ao carregar agenda:', error);
+    } finally {
+      setLoading(false);
     }
+  }, [apiFetch]);
+
+  useEffect(() => {
     loadAgenda();
-  }, []);
+  }, [loadAgenda]);
 
   const upcoming = appointments.filter((item) => item.group === 'upcoming');
   const historyItems = appointments.filter((item) => item.group === 'history');
   const firstName = patientInfo?.name ? patientInfo.name.split(' ')[0] : 'Paciente';
 
+  const isToday = (dateString: string) => {
+    if (!dateString) return false;
+    const apptDate = new Date(dateString);
+    const today = new Date();
+    return (
+      apptDate.getDate() === today.getDate() &&
+      apptDate.getMonth() === today.getMonth() &&
+      apptDate.getFullYear() === today.getFullYear()
+    );
+  };
+
+  const todayAppointment = appointments.find(
+    (item) =>
+      isToday(item.scheduledAt) &&
+      (item.status === 'Agendado' || item.status === 'Confirmado')
+  );
 
   return (
     <IonPage>
@@ -50,6 +71,24 @@ const Agenda: React.FC = () => {
               Nova consulta
             </IonButton>
           </div>
+
+          {todayAppointment && (
+            <div className="agenda-checkin-banner">
+              <div className="banner-info">
+                <h3>Você tem uma consulta hoje!</h3>
+                <p>{todayAppointment.title} às {todayAppointment.time} com {todayAppointment.dentist}</p>
+              </div>
+              <IonButton
+                className="banner-checkin-btn"
+                onClick={() => {
+                  setCheckinAppt(todayAppointment);
+                  setIsCheckinOpen(true);
+                }}
+              >
+                Fazer Check-in
+              </IonButton>
+            </div>
+          )}
 
           {loading ? (
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '200px' }}>
@@ -126,6 +165,13 @@ const Agenda: React.FC = () => {
               )}
             </>
           )}
+          
+          <CheckinSheet
+            isOpen={isCheckinOpen}
+            appointment={checkinAppt}
+            onClose={() => setIsCheckinOpen(false)}
+            onSuccess={loadAgenda}
+          />
         </div>
       </IonContent>
     </IonPage>

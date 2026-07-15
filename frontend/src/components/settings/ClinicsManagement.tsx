@@ -25,6 +25,8 @@ interface Clinic {
   phone: string | null;
   email: string | null;
   address: string | null;
+  latitude: number | null;
+  longitude: number | null;
   active: boolean;
   createdAt: string;
 }
@@ -49,6 +51,8 @@ export function ClinicsManagement() {
     phone: '',
     email: '',
     address: '',
+    latitude: '',
+    longitude: '',
   });
   const [submitLoading, setSubmitLoading] = useState(false);
   const [deactivateConfirmText, setDeactivateConfirmText] = useState('');
@@ -99,18 +103,22 @@ export function ClinicsManagement() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          latitude: formData.latitude.trim() !== '' ? parseFloat(formData.latitude) : null,
+          longitude: formData.longitude.trim() !== '' ? parseFloat(formData.longitude) : null,
+        }),
       });
-
+ 
       const result = await response.json();
-
+ 
       if (!response.ok) {
         throw new Error(result.message || 'Falha ao criar clínica');
       }
-
+ 
       setSuccessMessage('Clínica criada com sucesso!');
       setCreateModalOpen(false);
-      setFormData({ name: '', cnpj: '', phone: '', email: '', address: '' });
+      setFormData({ name: '', cnpj: '', phone: '', email: '', address: '', latitude: '', longitude: '' });
       fetchClinics();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Erro ao criar clínica.';
@@ -119,14 +127,14 @@ export function ClinicsManagement() {
       setSubmitLoading(false);
     }
   };
-
+ 
   const handleEditClinic = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedClinic) return;
     setSubmitLoading(true);
     setError(null);
     setSuccessMessage(null);
-
+ 
     try {
       const token = localStorage.getItem('smiletech_token');
       const response = await fetch(`${apiUrl}/clinics/${selectedClinic.id}`, {
@@ -140,15 +148,17 @@ export function ClinicsManagement() {
           phone: formData.phone,
           email: formData.email,
           address: formData.address,
+          latitude: formData.latitude.trim() !== '' ? parseFloat(formData.latitude) : null,
+          longitude: formData.longitude.trim() !== '' ? parseFloat(formData.longitude) : null,
         }),
       });
-
+ 
       const result = await response.json();
-
+ 
       if (!response.ok) {
         throw new Error(result.message || 'Falha ao atualizar clínica');
       }
-
+ 
       setSuccessMessage('Clínica atualizada com sucesso!');
       setEditModalOpen(false);
       setSelectedClinic(null);
@@ -220,7 +230,7 @@ export function ClinicsManagement() {
   };
 
   const openCreateModal = () => {
-    setFormData({ name: '', cnpj: '', phone: '', email: '', address: '' });
+    setFormData({ name: '', cnpj: '', phone: '', email: '', address: '', latitude: '', longitude: '' });
     setError(null);
     setCreateModalOpen(true);
   };
@@ -233,6 +243,8 @@ export function ClinicsManagement() {
       phone: clinic.phone || '',
       email: clinic.email || '',
       address: clinic.address || '',
+      latitude: clinic.latitude !== null && clinic.latitude !== undefined ? String(clinic.latitude) : '',
+      longitude: clinic.longitude !== null && clinic.longitude !== undefined ? String(clinic.longitude) : '',
     });
     setError(null);
     setEditModalOpen(true);
@@ -517,6 +529,34 @@ export function ClinicsManagement() {
                 </div>
               </div>
 
+              {/* Coordinates */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold opacity-70">Latitude (Check-in)</label>
+                  <input
+                    type="number"
+                    step="any"
+                    placeholder="Ex: -29.7949"
+                    value={formData.latitude}
+                    onChange={(e) => setFormData({ ...formData, latitude: e.target.value })}
+                    className="w-full px-3 py-2 text-sm rounded-md border bg-transparent focus:outline-none focus:ring-2 focus:ring-[var(--st-primary)]/30"
+                    style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold opacity-70">Longitude (Check-in)</label>
+                  <input
+                    type="number"
+                    step="any"
+                    placeholder="Ex: -51.1472"
+                    value={formData.longitude}
+                    onChange={(e) => setFormData({ ...formData, longitude: e.target.value })}
+                    className="w-full px-3 py-2 text-sm rounded-md border bg-transparent focus:outline-none focus:ring-2 focus:ring-[var(--st-primary)]/30"
+                    style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
+                  />
+                </div>
+              </div>
+
               <div className="border-t pt-4 mt-6 flex justify-end gap-2" style={{ borderColor: 'var(--st-card-border)' }}>
                 <Button type="button" variant="outline" onClick={() => setCreateModalOpen(false)}>
                   Cancelar
@@ -639,6 +679,34 @@ export function ClinicsManagement() {
                     value={formData.address}
                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                     className="w-full pl-9 pr-3 py-2 text-sm rounded-md border bg-transparent focus:outline-none focus:ring-2 focus:ring-[var(--st-primary)]/30"
+                    style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
+                  />
+                </div>
+              </div>
+
+              {/* Coordinates */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold opacity-70">Latitude (Check-in)</label>
+                  <input
+                    type="number"
+                    step="any"
+                    placeholder="Ex: -29.7949"
+                    value={formData.latitude}
+                    onChange={(e) => setFormData({ ...formData, latitude: e.target.value })}
+                    className="w-full px-3 py-2 text-sm rounded-md border bg-transparent focus:outline-none focus:ring-2 focus:ring-[var(--st-primary)]/30"
+                    style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold opacity-70">Longitude (Check-in)</label>
+                  <input
+                    type="number"
+                    step="any"
+                    placeholder="Ex: -51.1472"
+                    value={formData.longitude}
+                    onChange={(e) => setFormData({ ...formData, longitude: e.target.value })}
+                    className="w-full px-3 py-2 text-sm rounded-md border bg-transparent focus:outline-none focus:ring-2 focus:ring-[var(--st-primary)]/30"
                     style={{ borderColor: 'var(--st-card-border)', color: 'var(--st-header-color)' }}
                   />
                 </div>

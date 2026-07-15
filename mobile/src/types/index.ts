@@ -1,4 +1,4 @@
-export type AppointmentStatus = 'Confirmado' | 'Agendado' | 'Atendido' | 'Cancelado';
+export type AppointmentStatus = 'Confirmado' | 'Agendado' | 'Atendido' | 'Cancelado' | 'Aguardando' | 'Em atendimento';
 
 export type PaymentStatus = 'Em aberto' | 'Vencido' | 'Pago';
 
@@ -10,6 +10,8 @@ export interface Appointment {
   time: string;
   status: AppointmentStatus;
   group: 'upcoming' | 'history';
+  clinicId: string;
+  scheduledAt: string;
 }
 
 export interface Payment {
