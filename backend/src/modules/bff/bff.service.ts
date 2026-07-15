@@ -4,10 +4,22 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AppointmentsService } from '../appointments/appointments.service';
+
+export class CreateAppointmentBody {
+  dentist!: string;
+  date!: string;
+  time!: string;
+  procedure!: string;
+  notes?: string;
+}
 
 @Injectable()
 export class BffService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly appointmentsService: AppointmentsService,
+  ) {}
 
   private formatPortugueseDate(date: Date, includeDayOfWeek = false): string {
     const days = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'];
@@ -133,6 +145,66 @@ export class BffService {
         scheduledAt: app.scheduledAt.toISOString(),
       };
     });
+  }
+
+  async getAppointmentDetail(patientId: string, id: string) {
+    const app = await this.prisma.appointment.findFirst({
+      where: { id, patientId },
+      include: {
+        dentist: true,
+        clinic: true,
+      },
+    });
+
+    if (!app) {
+      throw new NotFoundException('Agendamento não encontrado.');
+    }
+
+    const scheduledDate = new Date(app.scheduledAt);
+    const hours = String(scheduledDate.getHours()).padStart(2, '0');
+    const minutes = String(scheduledDate.getMinutes()).padStart(2, '0');
+    const time = `${hours}:${minutes}`;
+
+    const now = new Date();
+    let group: 'upcoming' | 'history' = 'history';
+    if (
+      app.status !== 'CANCELLED' &&
+      app.status !== 'ATTENDED' &&
+      (scheduledDate >= now ||
+        app.status === 'WAITING' ||
+        app.status === 'IN_PROGRESS')
+    ) {
+      group = 'upcoming';
+    }
+
+    let status:
+      | 'Confirmado'
+      | 'Agendado'
+      | 'Atendido'
+      | 'Cancelado'
+      | 'Aguardando'
+      | 'Em atendimento' = 'Agendado';
+    if (app.status === 'CONFIRMED') status = 'Confirmado';
+    else if (app.status === 'ATTENDED') status = 'Atendido';
+    else if (app.status === 'CANCELLED') status = 'Cancelado';
+    else if (app.status === 'WAITING') status = 'Aguardando';
+    else if (app.status === 'IN_PROGRESS') status = 'Em atendimento';
+
+    return {
+      id: app.id,
+      title: app.procedureType,
+      dentist: app.dentist.name,
+      dateLabel: this.formatPortugueseDate(scheduledDate, true),
+      time,
+      status,
+      group,
+      clinicName: app.clinic.name,
+      clinicAddress: app.clinic.address || '',
+      notes: app.notes || '',
+      sessionNotes: app.sessionNotes || '',
+      clinicId: app.clinicId,
+      scheduledAt: app.scheduledAt.toISOString(),
+    };
   }
 
   async getFinanceiro(patientId: string) {
@@ -375,5 +447,102 @@ export class BffService {
     });
 
     return { message: 'Biometria registrada com sucesso.' };
+  }
+
+  
+  async getDentists(patientId: string) {
+    const patient = await this.prisma.patient.findUnique({
+      where: { id: patientId },
+    });
+    if (!patient) throw new NotFoundException('Paciente não encontrado.');
+
+    const dentistsList = await this.appointmentsService.listDentists(
+      patient.clinicId,
+    );
+    return dentistsList.map((d) => d.name);
+  }
+
+  async getAvailableSlots(patientId: string, dentistId: string, date: string) {
+    const patient = await this.prisma.patient.findUnique({
+      where: { id: patientId },
+    });
+    if (!patient) throw new NotFoundException('Paciente não encontrado.');
+
+    // Encontrar o dentista correspondente pelo nome se o app enviar o nome dele
+    let resolvedDentistId = dentistId;
+    const dentistByName = await this.prisma.user.findFirst({
+      where: {
+        name: dentistId,
+        role: 'DENTIST',
+        clinics: { some: { id: patient.clinicId } },
+      },
+    });
+    if (dentistByName) {
+      resolvedDentistId = dentistByName.id;
+    }
+
+    const response = await this.appointmentsService.getAvailableSlots(
+      patient.clinicId,
+      resolvedDentistId,
+      date,
+      undefined,
+      'PATIENT',
+      patientId,
+    );
+
+    return response.slots;
+  }
+
+  async createAppointment(patientId: string, body: CreateAppointmentBody) {
+    const patient = await this.prisma.patient.findUnique({
+      where: { id: patientId },
+    });
+    if (!patient) throw new NotFoundException('Paciente não encontrado.');
+
+    const creator = await this.prisma.user.findFirst({
+      where: {
+        clinics: { some: { id: patient.clinicId } },
+        role: 'ADMIN',
+        active: true,
+      },
+    });
+    if (!creator) {
+      throw new BadRequestException(
+        'Nenhum administrador ativo nesta clínica.',
+      );
+    }
+
+    // Encontrar o dentista correspondente pelo nome
+    const dentist = await this.prisma.user.findFirst({
+      where: {
+        name: body.dentist,
+        role: 'DENTIST',
+        clinics: { some: { id: patient.clinicId } },
+      },
+    });
+    if (!dentist) {
+      throw new BadRequestException('Dentista não encontrado.');
+    }
+
+    // Parse date & time to ISO scheduledAt
+    // Ex: date = '2026-07-15', time = '09:00' -> '2026-07-15T09:00:00'
+    const scheduledAtStr = `${body.date}T${body.time}:00`;
+    const scheduledAt = new Date(scheduledAtStr);
+    if (isNaN(scheduledAt.getTime())) {
+      throw new BadRequestException('Data ou horário inválidos.');
+    }
+
+    return this.appointmentsService.create(
+      patient.clinicId,
+      creator.id,
+      'ADMIN',
+      {
+        patientId,
+        dentistId: dentist.id,
+        scheduledAt: scheduledAt.toISOString(),
+        procedureType: body.procedure,
+        notes: body.notes || undefined,
+      },
+    );
   }
 }

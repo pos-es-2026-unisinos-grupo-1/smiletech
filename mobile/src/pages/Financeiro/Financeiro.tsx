@@ -4,7 +4,7 @@ import { chevronForwardOutline } from 'ionicons/icons';
 import PaymentSheet, { type PaymentSheetMode } from '../../components/PaymentSheet';
 import StatusBadge from '../../components/StatusBadge';
 import { useAuth } from '../../contexts/AuthContext';
-import { formatCurrency } from '../../data/mockData';
+import { formatCurrency } from '../../utils/format';
 import type { Payment } from '../../types';
 import '../../styles/app.css';
 import './Financeiro.css';

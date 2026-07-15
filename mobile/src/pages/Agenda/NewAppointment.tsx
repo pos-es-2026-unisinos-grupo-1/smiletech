@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { useHistory } from 'react-router-dom';
 import {
   IonButton,
@@ -8,8 +8,9 @@ import {
   IonSelect,
   IonSelectOption,
   IonTextarea,
+  IonSpinner,
 } from '@ionic/react';
-import { dentists, timeSlots } from '../../data/mockData';
+import { useAuth } from '../../contexts/AuthContext';
 import type { NewAppointmentDraft } from '../../types';
 import '../../styles/app.css';
 import './NewAppointment.css';
@@ -24,8 +25,57 @@ const emptyDraft: NewAppointmentDraft = {
 
 const NewAppointment: React.FC = () => {
   const history = useHistory();
+  const { apiFetch } = useAuth();
   const [step, setStep] = useState(1);
   const [draft, setDraft] = useState<NewAppointmentDraft>(emptyDraft);
+  
+  // Real API states
+  const [dentists, setDentists] = useState<string[]>([]);
+  const [dentistsLoading, setDentistsLoading] = useState(true);
+  const [slots, setSlots] = useState<string[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Load dentists
+  useEffect(() => {
+    async function loadDentists() {
+      try {
+        const list = await apiFetch('/v1/bff/agenda/dentistas');
+        setDentists(list);
+      } catch (err) {
+        console.error('Falha ao obter dentistas:', err);
+      } finally {
+        setDentistsLoading(false);
+      }
+    }
+    loadDentists();
+  }, [apiFetch]);
+
+  // Load slots when dentist and date changes
+  useEffect(() => {
+    if (!draft.dentist || !draft.date) {
+      setSlots([]);
+      return;
+    }
+    async function loadSlots() {
+      setSlotsLoading(true);
+      try {
+        const list = await apiFetch(`/v1/bff/agenda/slots?dentistId=${encodeURIComponent(draft.dentist)}&date=${draft.date}`);
+        setSlots(list);
+        // Clear selected time if it's not in the new slot list
+        if (draft.time && !list.includes(draft.time)) {
+          updateDraft('time', '');
+        }
+      } catch (err) {
+        console.error('Falha ao obter horários:', err);
+        setSlots([]);
+      } finally {
+        setSlotsLoading(false);
+      }
+    }
+    loadSlots();
+  }, [draft.dentist, draft.date, apiFetch]);
 
   const step1Valid = Boolean(draft.dentist && draft.date && draft.time);
   const step2Valid = Boolean(draft.procedure.trim());
@@ -39,16 +89,35 @@ const NewAppointment: React.FC = () => {
     setDraft((current) => ({ ...current, [field]: value }));
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (step === 1 && step1Valid) setStep(2);
     if (step === 2 && step2Valid) setStep(3);
     if (step === 3) {
-      history.replace('/app/agenda/nova/sucesso', {
-        procedure: draft.procedure,
-        dentist: draft.dentist,
-        date: draft.date,
-        time: draft.time,
-      });
+      setSubmitting(true);
+      setError(null);
+      try {
+        await apiFetch('/v1/bff/agenda', {
+          method: 'POST',
+          body: JSON.stringify({
+            dentist: draft.dentist,
+            date: draft.date,
+            time: draft.time,
+            procedure: draft.procedure,
+            notes: draft.notes,
+          }),
+        });
+
+        history.replace('/app/agenda/nova/sucesso', {
+          procedure: draft.procedure,
+          dentist: draft.dentist,
+          date: draft.date,
+          time: draft.time,
+        });
+      } catch (err: any) {
+        setError(err.message || 'Erro ao agendar consulta. Tente novamente.');
+      } finally {
+        setSubmitting(false);
+      }
     }
   };
 
@@ -65,6 +134,12 @@ const NewAppointment: React.FC = () => {
             ))}
           </div>
 
+          {error && (
+            <div className="error-banner" style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.2)', padding: '12px', borderRadius: '8px', marginBottom: '16px', fontSize: '0.875rem' }}>
+              {error}
+            </div>
+          )}
+
           {step === 1 && (
             <>
               <h2 className="step-title">Escolha o dentista e a data</h2>
@@ -73,19 +148,26 @@ const NewAppointment: React.FC = () => {
               </p>
 
               <label className="field-label">Dentista *</label>
-              <IonSelect
-                className="field-input"
-                interface="popover"
-                placeholder="Selecione o dentista"
-                value={draft.dentist}
-                onIonChange={(event) => updateDraft('dentist', event.detail.value)}
-              >
-                {dentists.map((dentist) => (
-                  <IonSelectOption key={dentist} value={dentist}>
-                    {dentist}
-                  </IonSelectOption>
-                ))}
-              </IonSelect>
+              {dentistsLoading ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 0' }}>
+                  <IonSpinner name="crescent" />
+                  <span style={{ fontSize: '0.875rem', opacity: 0.7 }}>Buscando dentistas...</span>
+                </div>
+              ) : (
+                <IonSelect
+                  className="field-input"
+                  interface="popover"
+                  placeholder="Selecione o dentista"
+                  value={draft.dentist}
+                  onIonChange={(event) => updateDraft('dentist', event.detail.value)}
+                >
+                  {dentists.map((dentist) => (
+                    <IonSelectOption key={dentist} value={dentist}>
+                      {dentist}
+                    </IonSelectOption>
+                  ))}
+                </IonSelect>
+              )}
 
               <label className="field-label">Data *</label>
               <IonInput
@@ -98,18 +180,27 @@ const NewAppointment: React.FC = () => {
               {draft.dentist && draft.date && (
                 <>
                   <label className="field-label">Horário disponível *</label>
-                  <div className="time-grid">
-                    {timeSlots.map((slot) => (
-                      <button
-                        key={slot}
-                        type="button"
-                        className={`time-slot ${draft.time === slot ? 'active' : ''}`}
-                        onClick={() => updateDraft('time', slot)}
-                      >
-                        {slot}
-                      </button>
-                    ))}
-                  </div>
+                  {slotsLoading ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 0' }}>
+                      <IonSpinner name="crescent" />
+                      <span style={{ fontSize: '0.875rem', opacity: 0.7 }}>Buscando horários livres...</span>
+                    </div>
+                  ) : slots.length === 0 ? (
+                    <p style={{ fontSize: '0.875rem', color: '#ef4444', margin: '8px 0' }}>Nenhum horário disponível para esta data.</p>
+                  ) : (
+                    <div className="time-grid">
+                      {slots.map((slot) => (
+                        <button
+                          key={slot}
+                          type="button"
+                          className={`time-slot ${draft.time === slot ? 'active' : ''}`}
+                          onClick={() => updateDraft('time', slot)}
+                        >
+                          {slot}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </>
               )}
             </>
@@ -160,14 +251,20 @@ const NewAppointment: React.FC = () => {
             disabled={
               (step === 1 && !step1Valid) ||
               (step === 2 && !step2Valid) ||
-              step === 3 && !step1Valid
+              (step === 3 && (!step1Valid || submitting))
             }
             onClick={handleContinue}
           >
-            {step === 3 ? 'Confirmar agendamento' : 'Continuar'}
+            {submitting ? (
+              <IonSpinner name="crescent" color="light" />
+            ) : step === 3 ? (
+              'Confirmar agendamento'
+            ) : (
+              'Continuar'
+            )}
           </IonButton>
 
-          <IonButton fill="clear" onClick={() => (step === 1 ? history.goBack() : setStep(step - 1))}>
+          <IonButton fill="clear" disabled={submitting} onClick={() => (step === 1 ? history.goBack() : setStep(step - 1))}>
             {step === 1 ? 'Cancelar' : 'Voltar'}
           </IonButton>
         </div>
