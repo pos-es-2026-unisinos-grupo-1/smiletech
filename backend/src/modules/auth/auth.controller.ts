@@ -73,4 +73,20 @@ export class AuthController {
   verifyPatientOtp(@Body('email') email: string, @Body('code') code: string) {
     return this.authService.verifyPatientOtp(email, code);
   }
+
+  @Post('patient/biometric/challenge')
+  @HttpCode(HttpStatus.OK)
+  getPatientBiometricChallenge(@Body('email') email: string) {
+    return this.authService.getPatientBiometricChallenge(email);
+  }
+
+  @Post('patient/biometric/login')
+  @HttpCode(HttpStatus.OK)
+  loginPatientBiometric(
+    @Body('email') email: string,
+    @Body('signature') signature: string,
+    @Body('challengeToken') challengeToken: string,
+  ) {
+    return this.authService.loginPatientBiometric(email, signature, challengeToken);
+  }
 }

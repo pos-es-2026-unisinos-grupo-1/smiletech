@@ -92,6 +92,8 @@ model Patient {
   clinic       Clinic     @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
+  biometricPublicKey  String?
+  biometricDeviceName String?
   anamneses    Anamnese[]
   documents    Document[]
   appointments Appointment[]

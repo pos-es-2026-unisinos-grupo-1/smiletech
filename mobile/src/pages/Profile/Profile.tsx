@@ -32,7 +32,14 @@ const documentIcons = {
 };
 
 const Profile: React.FC = () => {
-  const { apiFetch } = useAuth();
+  const {
+    apiFetch,
+    isBiometricSupported,
+    isBiometricRegistered,
+    biometricDeviceName,
+    registerBiometrics,
+    unregisterBiometrics,
+  } = useAuth();
   const [tab, setTab] = useState<ProfileTab>('dados');
   const [editing, setEditing] = useState(false);
 
@@ -159,6 +166,50 @@ const Profile: React.FC = () => {
               <p className="profile-note">
                 Para alterar CPF, nome ou endereço, entre em contato com a clínica.
               </p>
+
+              {isBiometricSupported && (
+                <>
+                  <h2 className="app-section-label" style={{ marginTop: '24px' }}>SEGURANÇA</h2>
+                  <div className="profile-data-card" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <span style={{ fontSize: '24px' }}>🔑</span>
+                      <div>
+                        <span style={{ fontSize: '11px', color: '#64748b', display: 'block', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Login por Biometria</span>
+                        <strong style={{ fontSize: '15px', color: '#0f172a', fontWeight: '600' }}>
+                          {isBiometricRegistered ? `Ativo (${biometricDeviceName || 'Este Dispositivo'})` : 'Desativado'}
+                        </strong>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          if (isBiometricRegistered) {
+                            await unregisterBiometrics();
+                          } else {
+                            await registerBiometrics('Dispositivo Móvel');
+                          }
+                        } catch (err: any) {
+                          alert(err.message || 'Falha ao alterar biometria.');
+                        }
+                      }}
+                      style={{
+                        background: isBiometricRegistered ? '#ef4444' : '#3b82f6',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '8px',
+                        padding: '8px 16px',
+                        fontWeight: 'bold',
+                        fontSize: '14px',
+                        cursor: 'pointer',
+                        transition: 'background 0.2s'
+                      }}
+                    >
+                      {isBiometricRegistered ? 'Desativar' : 'Ativar'}
+                    </button>
+                  </div>
+                </>
+              )}
             </>
           )}
 

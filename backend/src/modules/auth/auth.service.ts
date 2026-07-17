@@ -601,4 +601,135 @@ export class AuthService {
       },
     };
   }
+
+  /**
+   * Registra a chave pública biométrica do paciente.
+   */
+  async registerPatientBiometric(patientId: string, publicKey: string, deviceName?: string) {
+    const patient = await this.prisma.patient.findUnique({
+      where: { id: patientId },
+    });
+
+    if (!patient || !patient.active) {
+      throw new BadRequestException('Paciente não encontrado ou inativo.');
+    }
+
+    await this.prisma.patient.update({
+      where: { id: patientId },
+      data: {
+        biometricPublicKey: publicKey,
+        biometricDeviceName: deviceName || 'Meu Dispositivo',
+      },
+    });
+
+    return { message: 'Biometria registrada com sucesso.' };
+  }
+
+  /**
+   * Gera um desafio criptográfico temporário para o login biométrico.
+   */
+  async getPatientBiometricChallenge(email: string) {
+    if (!email) {
+      throw new BadRequestException('E-mail é obrigatório');
+    }
+
+    const trimmedEmail = email.trim().toLowerCase();
+
+    const patient = await this.prisma.patient.findFirst({
+      where: { email: trimmedEmail, active: true },
+    });
+
+    if (!patient || !patient.biometricPublicKey) {
+      throw new BadRequestException('Biometria não configurada para este paciente.');
+    }
+
+    // Gerar um UUID/desafio aleatório
+    const challenge = crypto.randomUUID();
+    
+    // Assinar stateless challengeToken com validade de 5 minutos
+    const challengePayload = {
+      challenge,
+      email: trimmedEmail,
+      expiresAt: Date.now() + 5 * 60 * 1000,
+    };
+
+    const challengeToken = jwt.sign(challengePayload, this.jwtSecret, { expiresIn: '5m' });
+
+    return { challenge, challengeToken };
+  }
+
+  /**
+   * Valida a assinatura do desafio e emite o token JWT de 2 dias do paciente.
+   */
+  async loginPatientBiometric(email: string, signature: string, challengeToken: string) {
+    if (!email || !signature || !challengeToken) {
+      throw new BadRequestException('E-mail, assinatura e challengeToken são obrigatórios.');
+    }
+
+    const trimmedEmail = email.trim().toLowerCase();
+
+    // 1. Decodificar e validar o challengeToken
+    let payload: any;
+    try {
+      payload = jwt.verify(challengeToken, this.jwtSecret);
+    } catch (err) {
+      throw new UnauthorizedException('Desafio inválido ou expirado.');
+    }
+
+    if (!payload || payload.email !== trimmedEmail || payload.expiresAt < Date.now()) {
+      throw new UnauthorizedException('Desafio inválido ou expirado.');
+    }
+
+    const { challenge } = payload;
+
+    // 2. Buscar paciente
+    const patient = await this.prisma.patient.findFirst({
+      where: { email: trimmedEmail, active: true },
+    });
+
+    if (!patient || !patient.biometricPublicKey) {
+      throw new UnauthorizedException('Biometria não configurada para este paciente.');
+    }
+
+    // 3. Importar chave pública e verificar assinatura
+    try {
+      const pubKey = crypto.createPublicKey({
+        key: JSON.parse(patient.biometricPublicKey),
+        format: 'jwk',
+      });
+
+      const isValid = crypto.verify(
+        'sha256',
+        Buffer.from(challenge),
+        pubKey,
+        Buffer.from(signature, 'base64')
+      );
+
+      if (!isValid) {
+        throw new UnauthorizedException('Assinatura biométrica inválida.');
+      }
+    } catch (err) {
+      throw new UnauthorizedException('Falha na verificação da assinatura biométrica.');
+    }
+
+    // 4. Login bem-sucedido: gerar token de 2 dias
+    const jwtPayload = {
+      sub: patient.id,
+      email: patient.email,
+      role: 'PATIENT',
+      clinicId: patient.clinicId,
+    };
+
+    const token = jwt.sign(jwtPayload, this.jwtSecret, { expiresIn: '2d' });
+
+    return {
+      token,
+      patient: {
+        id: patient.id,
+        email: patient.email,
+        name: patient.name,
+        clinicId: patient.clinicId,
+      },
+    };
+  }
 }

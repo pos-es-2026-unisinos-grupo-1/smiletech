@@ -69,6 +69,8 @@ export class BffService {
       phone: patient.phone || 'Não informado',
       email: patient.email || 'Não informado',
       address,
+      biometricEnabled: !!patient.biometricPublicKey,
+      biometricDeviceName: patient.biometricDeviceName || null,
     };
   }
 
@@ -353,5 +355,25 @@ export class BffService {
       message: 'Check-in realizado com sucesso!',
       appointmentId: appointment.id,
     };
+  }
+
+  async registerBiometrics(patientId: string, publicKey: string, deviceName?: string) {
+    const patient = await this.prisma.patient.findUnique({
+      where: { id: patientId },
+    });
+
+    if (!patient || !patient.active) {
+      throw new NotFoundException('Paciente não encontrado ou inativo.');
+    }
+
+    await this.prisma.patient.update({
+      where: { id: patientId },
+      data: {
+        biometricPublicKey: publicKey,
+        biometricDeviceName: deviceName || 'Meu Dispositivo',
+      },
+    });
+
+    return { message: 'Biometria registrada com sucesso.' };
   }
 }

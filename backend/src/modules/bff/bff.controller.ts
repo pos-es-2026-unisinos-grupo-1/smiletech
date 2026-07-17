@@ -52,4 +52,14 @@ export class BffController {
   ) {
     return this.bffService.checkin(patientId, body);
   }
+
+  @Post('biometrics/register')
+  @HttpCode(HttpStatus.OK)
+  registerBiometrics(
+    @GetUser('userId') patientId: string,
+    @Body('publicKey') publicKey: string,
+    @Body('deviceName') deviceName?: string,
+  ) {
+    return this.bffService.registerBiometrics(patientId, publicKey, deviceName);
+  }
 }

@@ -47,6 +47,8 @@ export interface PatientProfile {
   phone: string;
   email: string;
   address: string;
+  biometricEnabled?: boolean;
+  biometricDeviceName?: string | null;
 }
 
 export interface NewAppointmentDraft {
