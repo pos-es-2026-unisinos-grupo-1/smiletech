@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { IonButton, IonIcon } from '@ionic/react';
 import { copyOutline } from 'ionicons/icons';
-import { formatCurrency } from '../data/mockData';
+import { formatCurrency } from '../utils/format';
 import type { Payment } from '../types';
 import './PaymentSheet.css';
 

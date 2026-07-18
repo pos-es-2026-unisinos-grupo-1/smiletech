@@ -1,4 +1,5 @@
 import { useHistory, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import {
   IonBackButton,
   IonButton,
@@ -8,16 +9,53 @@ import {
   IonPage,
   IonTitle,
   IonToolbar,
+  IonSpinner,
 } from '@ionic/react';
 import StatusBadge from '../../components/StatusBadge';
-import { appointments } from '../../data/mockData';
+import { useAuth } from '../../contexts/AuthContext';
 import '../../styles/app.css';
 import './AppointmentDetail.css';
 
 const AppointmentDetail: React.FC = () => {
   const history = useHistory();
   const { id } = useParams<{ id: string }>();
-  const appointment = appointments.find((item) => item.id === id);
+  const { apiFetch } = useAuth();
+  const [appointment, setAppointment] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadDetail() {
+      try {
+        const data = await apiFetch(`/v1/bff/agenda/${id}`);
+        setAppointment(data);
+      } catch (err) {
+        console.error('Falha ao carregar detalhes da consulta:', err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadDetail();
+  }, [id, apiFetch]);
+
+  if (loading) {
+    return (
+      <IonPage>
+        <IonHeader className="stack-header">
+          <IonToolbar>
+            <IonButtons slot="start">
+              <IonBackButton defaultHref="/app/agenda" text="" />
+            </IonButtons>
+            <IonTitle>Detalhes da consulta</IonTitle>
+          </IonToolbar>
+        </IonHeader>
+        <IonContent className="app-screen">
+          <div className="app-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '200px' }}>
+            <IonSpinner color="primary" name="crescent" />
+          </div>
+        </IonContent>
+      </IonPage>
+    );
+  }
 
   if (!appointment) {
     return (
@@ -68,6 +106,28 @@ const AppointmentDetail: React.FC = () => {
               <span>Profissional</span>
               <strong>{appointment.dentist}</strong>
             </div>
+            <div className="appointment-detail-row">
+              <span>Clínica</span>
+              <strong>{appointment.clinicName}</strong>
+            </div>
+            {appointment.clinicAddress && (
+              <div className="appointment-detail-row">
+                <span>Endereço</span>
+                <strong>{appointment.clinicAddress}</strong>
+              </div>
+            )}
+            {appointment.notes && (
+              <div className="appointment-detail-row" style={{ flexDirection: 'column', alignItems: 'flex-start', borderTop: '1px solid var(--st-border)', paddingTop: '10px', marginTop: '10px' }}>
+                <span style={{ marginBottom: '4px' }}>Minhas observações</span>
+                <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--st-text)', lineHeight: 1.4 }}>{appointment.notes}</p>
+              </div>
+            )}
+            {appointment.sessionNotes && (
+              <div className="appointment-detail-row" style={{ flexDirection: 'column', alignItems: 'flex-start', borderTop: '1px solid var(--st-border)', paddingTop: '10px', marginTop: '10px', background: 'rgba(236, 253, 245, 0.5)', padding: '10px', borderRadius: '8px' }}>
+                <span style={{ color: '#047857', fontWeight: 600, marginBottom: '4px' }}>Resumo do Atendimento (Clínico)</span>
+                <p style={{ margin: 0, fontSize: '0.875rem', color: '#065f46', lineHeight: 1.4 }}>{appointment.sessionNotes}</p>
+              </div>
+            )}
           </div>
 
           {appointment.group === 'upcoming' && (
