@@ -110,6 +110,27 @@ export class AppointmentsController {
     return this.appointmentsService.findOne(clinicId, id, role, userId);
   }
 
+  @Post(':id/notification')
+  @UseGuards(AppointmentManagerGuard)
+  async queueNotification(
+    @GetUser('clinicId') clinicId: string,
+    @GetUser('userId') userId: string,
+    @GetUser('role') role: string,
+    @Param('id') id: string,
+  ) {
+    const notification = await this.appointmentsService.queueNotification(
+      clinicId,
+      id,
+      role,
+      userId,
+    );
+
+    return {
+      message: 'Notificação enviada para o aplicativo do paciente.',
+      notification,
+    };
+  }
+
   @Patch(':id/call')
   @UseGuards(CalendarViewerGuard)
   async callPatient(

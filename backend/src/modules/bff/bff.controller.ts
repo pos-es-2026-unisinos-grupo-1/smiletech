@@ -4,6 +4,7 @@ import {
   UseGuards,
   Post,
   Body,
+  Param,
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
@@ -26,6 +27,20 @@ export class BffController {
   @Get('agenda')
   getAgenda(@GetUser('userId') patientId: string) {
     return this.bffService.getAgenda(patientId);
+  }
+
+  @Get('notifications')
+  getPendingNotifications(@GetUser('userId') patientId: string) {
+    return this.bffService.getPendingNotifications(patientId);
+  }
+
+  @Post('notifications/:id/consume')
+  @HttpCode(HttpStatus.OK)
+  consumeNotification(
+    @GetUser('userId') patientId: string,
+    @Param('id') notificationId: string,
+  ) {
+    return this.bffService.consumeNotification(patientId, notificationId);
   }
 
   @Get('financeiro')

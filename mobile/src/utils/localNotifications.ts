@@ -4,17 +4,20 @@ import type { Appointment } from '../types';
 
 const REMINDER_CHANNEL_ID = 'appointment-reminders';
 
-function notificationId(appointmentId: string) {
+function notificationId(notificationKey: string) {
   let hash = 0;
 
-  for (const character of appointmentId) {
+  for (const character of notificationKey) {
     hash = (hash * 31 + character.charCodeAt(0)) & 0x7fffffff;
   }
 
   return hash || 1;
 }
 
-export async function sendAppointmentReminder(appointment: Appointment) {
+export async function sendAppointmentReminder(
+  appointment: Appointment,
+  options: { delayMs?: number; notificationKey?: string } = {},
+) {
   if (!Capacitor.isNativePlatform()) {
     throw new Error('As notificações nativas só podem ser testadas no app Android ou iOS.');
   }
@@ -43,10 +46,10 @@ export async function sendAppointmentReminder(appointment: Appointment) {
   await LocalNotifications.schedule({
     notifications: [
       {
-        id: notificationId(appointment.id),
+        id: notificationId(options.notificationKey ?? appointment.id),
         title: 'Lembrete SmileTech',
         body: `${appointment.title} em ${appointment.dateLabel}, às ${appointment.time}, com ${appointment.dentist}.`,
-        schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true },
+        schedule: { at: new Date(Date.now() + (options.delayMs ?? 1500)), allowWhileIdle: true },
         channelId: Capacitor.getPlatform() === 'android' ? REMINDER_CHANNEL_ID : undefined,
         extra: { appointmentId: appointment.id },
       },

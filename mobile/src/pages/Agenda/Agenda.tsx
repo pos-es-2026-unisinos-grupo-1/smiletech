@@ -1,7 +1,7 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { useHistory } from 'react-router-dom';
-import { IonButton, IonContent, IonIcon, IonPage, IonSpinner, IonToast } from '@ionic/react';
-import { chevronForwardOutline, notificationsOutline } from 'ionicons/icons';
+import { IonButton, IonContent, IonIcon, IonPage, IonSpinner, IonToast, useIonViewWillEnter } from '@ionic/react';
+import { chevronForwardOutline } from 'ionicons/icons';
 import StatusBadge from '../../components/StatusBadge';
 import CheckinSheet from '../../components/CheckinSheet';
 import { useAuth } from '../../contexts/AuthContext';
@@ -16,7 +16,6 @@ const Agenda: React.FC = () => {
   const { apiFetch, patientInfo } = useAuth();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [sendingNotificationId, setSendingNotificationId] = useState<string | null>(null);
   const [notificationFeedback, setNotificationFeedback] = useState<{
     message: string;
     color: 'success' | 'danger';
@@ -36,9 +35,48 @@ const Agenda: React.FC = () => {
     }
   }, [apiFetch]);
 
-  useEffect(() => {
-    loadAgenda();
-  }, [loadAgenda]);
+  const loadPendingNotifications = useCallback(async () => {
+    try {
+      const pending = await apiFetch('/v1/bff/notifications') as Array<{
+        id: string;
+        appointment: Appointment;
+      }>;
+
+      let scheduledCount = 0;
+      for (const notification of pending) {
+        try {
+          await sendAppointmentReminder(notification.appointment, {
+            delayMs: 15000,
+            notificationKey: notification.id,
+          });
+          await apiFetch(`/v1/bff/notifications/${notification.id}/consume`, {
+            method: 'POST',
+          });
+          scheduledCount += 1;
+        } catch (error) {
+          console.error('Falha ao agendar notificação pendente:', error);
+          setNotificationFeedback({
+            message: error instanceof Error ? error.message : 'Não foi possível agendar o lembrete.',
+            color: 'danger',
+          });
+        }
+      }
+
+      if (scheduledCount > 0) {
+        setNotificationFeedback({
+          message: `${scheduledCount} lembrete${scheduledCount > 1 ? 's' : ''} agendado${scheduledCount > 1 ? 's' : ''}. A notificação chegará em 15 segundos.`,
+          color: 'success',
+        });
+      }
+    } catch (error) {
+      console.error('Falha ao buscar notificações pendentes:', error);
+    }
+  }, [apiFetch]);
+
+  useIonViewWillEnter(() => {
+    void loadAgenda();
+    void loadPendingNotifications();
+  }, [loadAgenda, loadPendingNotifications]);
 
   const upcoming = appointments.filter((item) => item.group === 'upcoming');
   const historyItems = appointments.filter((item) => item.group === 'history');
@@ -60,25 +98,6 @@ const Agenda: React.FC = () => {
       isToday(item.scheduledAt) &&
       (item.status === 'Agendado' || item.status === 'Confirmado')
   );
-
-  const handleSendNotification = async (appointment: Appointment) => {
-    setSendingNotificationId(appointment.id);
-
-    try {
-      await sendAppointmentReminder(appointment);
-      setNotificationFeedback({
-        message: 'Lembrete enviado. A notificação aparecerá em instantes.',
-        color: 'success',
-      });
-    } catch (error) {
-      setNotificationFeedback({
-        message: error instanceof Error ? error.message : 'Não foi possível enviar o lembrete.',
-        color: 'danger',
-      });
-    } finally {
-      setSendingNotificationId(null);
-    }
-  };
 
   return (
     <IonPage>
@@ -128,17 +147,11 @@ const Agenda: React.FC = () => {
                 </div>
               ) : (
                 upcoming.map((appointment) => (
-                  <div
+                  <button
                     key={appointment.id}
+                    type="button"
                     className="app-card app-card-clickable"
-                    role="button"
-                    tabIndex={0}
                     onClick={() => history.push(`/app/agenda/${appointment.id}`)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        history.push(`/app/agenda/${appointment.id}`);
-                      }
-                    }}
                   >
                     <div
                       className="app-card-icon"
@@ -156,28 +169,8 @@ const Agenda: React.FC = () => {
                         {appointment.dateLabel} • {appointment.time}
                       </p>
                     </div>
-                    <div className="agenda-card-actions">
-                      <IonButton
-                        className="agenda-notification-button"
-                        fill="clear"
-                        aria-label={`Enviar notificação de ${appointment.title}`}
-                        title="Enviar notificação"
-                        disabled={sendingNotificationId === appointment.id}
-                        onKeyDown={(event) => event.stopPropagation()}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          void handleSendNotification(appointment);
-                        }}
-                      >
-                        {sendingNotificationId === appointment.id ? (
-                          <IonSpinner name="crescent" />
-                        ) : (
-                          <IonIcon slot="icon-only" icon={notificationsOutline} />
-                        )}
-                      </IonButton>
-                      <IonIcon icon={chevronForwardOutline} className="app-card-chevron" />
-                    </div>
-                  </div>
+                    <IonIcon icon={chevronForwardOutline} className="app-card-chevron" />
+                  </button>
                 ))
               )}
 

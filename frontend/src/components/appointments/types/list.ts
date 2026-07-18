@@ -36,4 +36,6 @@ export interface AppointmentTableProps {
   isDentist: boolean;
   onEdit: (appointment: Appointment) => void;
   onCancel: (appointment: Appointment) => void;
+  onNotify: (appointment: Appointment) => void;
+  notifyingAppointmentId: string | null;
 }

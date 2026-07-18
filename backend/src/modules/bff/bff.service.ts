@@ -5,6 +5,15 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
+type MobileAppointmentInput = {
+  id: string;
+  clinicId: string;
+  procedureType: string;
+  scheduledAt: Date;
+  status: string;
+  dentist: { name: string };
+};
+
 @Injectable()
 export class BffService {
   constructor(private readonly prisma: PrismaService) {}
@@ -85,54 +94,95 @@ export class BffService {
       },
     });
 
-    const now = new Date();
+    return appointments.map((appointment) =>
+      this.toMobileAppointment(appointment),
+    );
+  }
 
-    return appointments.map((app) => {
-      const scheduledDate = new Date(app.scheduledAt);
-
-      // Formata a hora: HH:mm
-      const hours = String(scheduledDate.getHours()).padStart(2, '0');
-      const minutes = String(scheduledDate.getMinutes()).padStart(2, '0');
-      const time = `${hours}:${minutes}`;
-
-      // Determina o grupo (upcoming ou history)
-      let group: 'upcoming' | 'history' = 'history';
-      if (
-        app.status !== 'CANCELLED' &&
-        app.status !== 'ATTENDED' &&
-        (scheduledDate >= now ||
-          app.status === 'WAITING' ||
-          app.status === 'IN_PROGRESS')
-      ) {
-        group = 'upcoming';
-      }
-
-      // Mapeia o status do backend para o exibido no frontend
-      let status:
-        | 'Confirmado'
-        | 'Agendado'
-        | 'Atendido'
-        | 'Cancelado'
-        | 'Aguardando'
-        | 'Em atendimento' = 'Agendado';
-      if (app.status === 'CONFIRMED') status = 'Confirmado';
-      else if (app.status === 'ATTENDED') status = 'Atendido';
-      else if (app.status === 'CANCELLED') status = 'Cancelado';
-      else if (app.status === 'WAITING') status = 'Aguardando';
-      else if (app.status === 'IN_PROGRESS') status = 'Em atendimento';
-
-      return {
-        id: app.id,
-        title: app.procedureType,
-        dentist: app.dentist.name,
-        dateLabel: this.formatPortugueseDate(scheduledDate, true),
-        time,
-        status,
-        group,
-        clinicId: app.clinicId,
-        scheduledAt: app.scheduledAt.toISOString(),
-      };
+  async getPendingNotifications(patientId: string) {
+    const notifications = await this.prisma.appointmentNotification.findMany({
+      where: {
+        consumedAt: null,
+        appointment: {
+          patientId,
+          status: { in: ['SCHEDULED', 'CONFIRMED'] },
+        },
+      },
+      include: {
+        appointment: { include: { dentist: true } },
+      },
+      orderBy: { createdAt: 'asc' },
     });
+
+    return notifications.map((notification) => ({
+      id: notification.id,
+      createdAt: notification.createdAt.toISOString(),
+      appointment: this.toMobileAppointment(notification.appointment),
+    }));
+  }
+
+  async consumeNotification(patientId: string, notificationId: string) {
+    const notification = await this.prisma.appointmentNotification.findFirst({
+      where: {
+        id: notificationId,
+        consumedAt: null,
+        appointment: { patientId },
+      },
+    });
+
+    if (!notification) {
+      throw new NotFoundException('Notificação pendente não encontrada.');
+    }
+
+    await this.prisma.appointmentNotification.update({
+      where: { id: notification.id },
+      data: { consumedAt: new Date() },
+    });
+
+    return { message: 'Notificação consumida com sucesso.' };
+  }
+
+  private toMobileAppointment(app: MobileAppointmentInput) {
+    const now = new Date();
+    const scheduledDate = new Date(app.scheduledAt);
+    const hours = String(scheduledDate.getHours()).padStart(2, '0');
+    const minutes = String(scheduledDate.getMinutes()).padStart(2, '0');
+
+    let group: 'upcoming' | 'history' = 'history';
+    if (
+      app.status !== 'CANCELLED' &&
+      app.status !== 'ATTENDED' &&
+      (scheduledDate >= now ||
+        app.status === 'WAITING' ||
+        app.status === 'IN_PROGRESS')
+    ) {
+      group = 'upcoming';
+    }
+
+    let status:
+      | 'Confirmado'
+      | 'Agendado'
+      | 'Atendido'
+      | 'Cancelado'
+      | 'Aguardando'
+      | 'Em atendimento' = 'Agendado';
+    if (app.status === 'CONFIRMED') status = 'Confirmado';
+    else if (app.status === 'ATTENDED') status = 'Atendido';
+    else if (app.status === 'CANCELLED') status = 'Cancelado';
+    else if (app.status === 'WAITING') status = 'Aguardando';
+    else if (app.status === 'IN_PROGRESS') status = 'Em atendimento';
+
+    return {
+      id: app.id,
+      title: app.procedureType,
+      dentist: app.dentist.name,
+      dateLabel: this.formatPortugueseDate(scheduledDate, true),
+      time: `${hours}:${minutes}`,
+      status,
+      group,
+      clinicId: app.clinicId,
+      scheduledAt: app.scheduledAt.toISOString(),
+    };
   }
 
   async getFinanceiro(patientId: string) {
@@ -357,7 +407,11 @@ export class BffService {
     };
   }
 
-  async registerBiometrics(patientId: string, publicKey: string, deviceName?: string) {
+  async registerBiometrics(
+    patientId: string,
+    publicKey: string,
+    deviceName?: string,
+  ) {
     const patient = await this.prisma.patient.findUnique({
       where: { id: patientId },
     });

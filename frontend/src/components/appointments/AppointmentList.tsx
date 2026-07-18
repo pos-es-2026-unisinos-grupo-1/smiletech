@@ -43,6 +43,7 @@ export function AppointmentList() {
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelLoading, setCancelLoading] = useState(false);
+  const [notifyingAppointmentId, setNotifyingAppointmentId] = useState<string | null>(null);
 
   useEffect(() => {
     if (search.create === 'true') {
@@ -157,6 +158,36 @@ export function AppointmentList() {
     setEditModalOpen(true);
   };
 
+  const handleNotify = async (appointment: Appointment) => {
+    setNotifyingAppointmentId(appointment.id);
+    setError(null);
+    setSuccessMessage(null);
+
+    try {
+      const token = localStorage.getItem('smiletech_token');
+      const response = await fetch(
+        `${apiUrl}/appointments/${appointment.id}/notification`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Falha ao enviar notificação.');
+      }
+
+      setSuccessMessage(
+        result.message || 'Notificação enviada para o aplicativo do paciente.',
+      );
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Erro ao enviar notificação.');
+    } finally {
+      setNotifyingAppointmentId(null);
+    }
+  };
+
   return (
     <>
       <ContentHeader
@@ -240,6 +271,8 @@ export function AppointmentList() {
               isDentist={isDentist}
               onEdit={openEditModal}
               onCancel={openCancelModal}
+              onNotify={handleNotify}
+              notifyingAppointmentId={notifyingAppointmentId}
             />
           )}
         </div>

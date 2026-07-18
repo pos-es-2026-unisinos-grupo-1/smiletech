@@ -9,51 +9,51 @@ datasource db {
 }
 
 model Clinic {
-  id          String    @id @default(uuid())
-  name        String
-  cnpj        String?   @unique
-  phone       String?
-  email       String?
-  address     String?
-  active      Boolean   @default(true)
-  latitude    Float?
-  longitude   Float?
-  createdById String?
-  createdBy   User?     @relation("ClinicCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  users       User[]    @relation("ClinicToUser")
-  patients    Patient[]
-  appointments Appointment[]
+  id               String            @id @default(uuid())
+  name             String
+  cnpj             String?           @unique
+  phone            String?
+  email            String?
+  address          String?
+  active           Boolean           @default(true)
+  latitude         Float?
+  longitude        Float?
+  createdById      String?
+  createdBy        User?             @relation("ClinicCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  users            User[]            @relation("ClinicToUser")
+  patients         Patient[]
+  appointments     Appointment[]
   dentistSchedules DentistSchedule[]
-  scheduleBlocks ScheduleBlock[]
-  invoices    Invoice[]
-  expenses    Expense[]
+  scheduleBlocks   ScheduleBlock[]
+  invoices         Invoice[]
+  expenses         Expense[]
 }
 
 model User {
-  id             String    @id @default(uuid())
-  email          String    @unique
-  passwordHash   String    // Hash da senha gerado com crypto PBKDF2
-  name           String
-  role           String    // "ADMIN" | "DENTIST" | "RECEPTIONIST"
-  active         Boolean   @default(true)
-  blockedUntil   DateTime? // Bloqueio temporário por excesso de tentativas falhas
-  createdById    String?
-  createdBy      User?     @relation("UserCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  createdUsers   User[]    @relation("UserCreator")
-  createdClinics Clinic[]  @relation("ClinicCreator")
-  clinics        Clinic[]  @relation("ClinicToUser")
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-  anamneses      Anamnese[]
-  documents      Document[]
-  dentistAppointments Appointment[] @relation("AppointmentDentist")
-  createdAppointments Appointment[] @relation("AppointmentCreator")
-  updatedAppointments Appointment[] @relation("AppointmentUpdater")
-  dentistSchedules DentistSchedule[]
-  scheduleBlocks ScheduleBlock[]
-  createdScheduleBlocks ScheduleBlock[] @relation("ScheduleBlockCreator")
+  id                    String            @id @default(uuid())
+  email                 String            @unique
+  passwordHash          String // Hash da senha gerado com crypto PBKDF2
+  name                  String
+  role                  String // "ADMIN" | "DENTIST" | "RECEPTIONIST"
+  active                Boolean           @default(true)
+  blockedUntil          DateTime? // Bloqueio temporário por excesso de tentativas falhas
+  createdById           String?
+  createdBy             User?             @relation("UserCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers          User[]            @relation("UserCreator")
+  createdClinics        Clinic[]          @relation("ClinicCreator")
+  clinics               Clinic[]          @relation("ClinicToUser")
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  anamneses             Anamnese[]
+  documents             Document[]
+  dentistAppointments   Appointment[]     @relation("AppointmentDentist")
+  createdAppointments   Appointment[]     @relation("AppointmentCreator")
+  updatedAppointments   Appointment[]     @relation("AppointmentUpdater")
+  dentistSchedules      DentistSchedule[]
+  scheduleBlocks        ScheduleBlock[]
+  createdScheduleBlocks ScheduleBlock[]   @relation("ScheduleBlockCreator")
 }
 
 model LoginAttempt {
@@ -74,30 +74,30 @@ model PasswordRecoveryToken {
 }
 
 model Patient {
-  id           String     @id @default(uuid())
-  name         String
-  email        String?
-  phone        String?
-  cpf          String?
-  birthDate    DateTime?
-  active       Boolean    @default(true)
-  cep          String?
-  street       String?
-  number       String?
-  complement   String?
-  neighborhood String?
-  city         String?
-  state        String?
-  clinicId     String
-  clinic       Clinic     @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  id                  String        @id @default(uuid())
+  name                String
+  email               String?
+  phone               String?
+  cpf                 String?
+  birthDate           DateTime?
+  active              Boolean       @default(true)
+  cep                 String?
+  street              String?
+  number              String?
+  complement          String?
+  neighborhood        String?
+  city                String?
+  state               String?
+  clinicId            String
+  clinic              Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
   biometricPublicKey  String?
   biometricDeviceName String?
-  anamneses    Anamnese[]
-  documents    Document[]
-  appointments Appointment[]
-  invoices     Invoice[]
+  anamneses           Anamnese[]
+  documents           Document[]
+  appointments        Appointment[]
+  invoices            Invoice[]
 }
 
 model DentistSchedule {
@@ -106,9 +106,9 @@ model DentistSchedule {
   clinic              Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   dentistId           String
   dentist             User     @relation(fields: [dentistId], references: [id], onDelete: Cascade)
-  dayOfWeek           Int      // 0 = Domingo, 6 = Sábado
-  startTime           String   // "HH:mm"
-  endTime             String   // "HH:mm"
+  dayOfWeek           Int // 0 = Domingo, 6 = Sábado
+  startTime           String // "HH:mm"
+  endTime             String // "HH:mm"
   slotIntervalMinutes Int      @default(30)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
@@ -132,27 +132,38 @@ model ScheduleBlock {
 }
 
 model Appointment {
-  id              String   @id @default(uuid())
+  id              String                    @id @default(uuid())
   clinicId        String
-  clinic          Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic          Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patientId       String
-  patient         Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patient         Patient                   @relation(fields: [patientId], references: [id], onDelete: Cascade)
   dentistId       String
-  dentist         User     @relation("AppointmentDentist", fields: [dentistId], references: [id])
+  dentist         User                      @relation("AppointmentDentist", fields: [dentistId], references: [id])
   scheduledAt     DateTime
-  durationMinutes Int      @default(30)
+  durationMinutes Int                       @default(30)
   procedureType   String
   notes           String?
   sessionNotes    String?
   checkedInAt     DateTime?
-  status          String   @default("SCHEDULED") // SCHEDULED | CONFIRMED | ATTENDED | CANCELLED
+  status          String                    @default("SCHEDULED") // SCHEDULED | CONFIRMED | ATTENDED | CANCELLED
   cancelReason    String?
   createdById     String
-  createdBy       User     @relation("AppointmentCreator", fields: [createdById], references: [id])
+  createdBy       User                      @relation("AppointmentCreator", fields: [createdById], references: [id])
   updatedById     String?
-  updatedBy       User?    @relation("AppointmentUpdater", fields: [updatedById], references: [id])
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  updatedBy       User?                     @relation("AppointmentUpdater", fields: [updatedById], references: [id])
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+  notifications   AppointmentNotification[]
+}
+
+model AppointmentNotification {
+  id            String      @id @default(uuid())
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  consumedAt    DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([appointmentId, consumedAt])
 }
 
 model Invoice {
@@ -202,7 +213,7 @@ model Document {
   patient      Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
   fileUrl      String
   fileName     String
-  fileType     String   // "EXAME" | "RADIOGRAFIA" | "DOCUMENTO_PESSOAL" | "OUTRO"
+  fileType     String // "EXAME" | "RADIOGRAFIA" | "DOCUMENTO_PESSOAL" | "OUTRO"
   description  String?
   uploadedById String
   uploadedBy   User     @relation(fields: [uploadedById], references: [id])
@@ -220,5 +231,3 @@ model PatientOtp {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
-
-

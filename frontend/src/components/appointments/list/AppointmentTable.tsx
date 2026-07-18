@@ -1,4 +1,4 @@
-import { Ban, Calendar, Clock, Edit2, Loader2, Stethoscope, User } from 'lucide-react';
+import { Ban, Bell, Calendar, Clock, Edit2, Loader2, Stethoscope, User } from 'lucide-react';
 import type { AppointmentTableProps } from '../types';
 import { formatDateTime } from '../utils/list-utils';
 
@@ -25,6 +25,8 @@ export function AppointmentTable({
   isDentist,
   onEdit,
   onCancel,
+  onNotify,
+  notifyingAppointmentId,
 }: AppointmentTableProps) {
   return (
     <div className="overflow-x-auto">
@@ -84,6 +86,19 @@ export function AppointmentTable({
               <td className="py-3 px-5 text-right space-x-1 whitespace-nowrap">
                 {canModify(apt.status) && (
                   <>
+                    <button
+                      onClick={() => onNotify(apt)}
+                      disabled={notifyingAppointmentId === apt.id}
+                      className="inline-flex items-center justify-center p-1.5 rounded-md hover:bg-black/5 text-teal-600 hover:text-teal-800 disabled:opacity-50 dark:hover:bg-white/5 transition-colors"
+                      title="Enviar notificação ao paciente"
+                      aria-label={`Enviar notificação para ${apt.patient.name}`}
+                    >
+                      {notifyingAppointmentId === apt.id ? (
+                        <Loader2 size={15} className="animate-spin" />
+                      ) : (
+                        <Bell size={15} />
+                      )}
+                    </button>
                     <button
                       onClick={() => onEdit(apt)}
                       className="inline-flex items-center justify-center p-1.5 rounded-md hover:bg-black/5 text-gray-500 hover:text-gray-800 dark:hover:bg-white/5 dark:text-gray-400 dark:hover:text-white transition-colors"

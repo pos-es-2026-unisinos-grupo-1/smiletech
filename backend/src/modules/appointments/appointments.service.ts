@@ -76,6 +76,43 @@ export class AppointmentsService {
     return appointment;
   }
 
+  async queueNotification(
+    clinicId: string,
+    appointmentId: string,
+    role?: string,
+    userId?: string,
+  ) {
+    const appointment = await this.findOne(
+      clinicId,
+      appointmentId,
+      role,
+      userId,
+    );
+
+    if (
+      appointment.status !== 'SCHEDULED' &&
+      appointment.status !== 'CONFIRMED'
+    ) {
+      throw new BadRequestException(
+        'Só é possível notificar consultas agendadas ou confirmadas.',
+      );
+    }
+
+    const pending = await this.prisma.appointmentNotification.findFirst({
+      where: { appointmentId, consumedAt: null },
+    });
+
+    if (pending) {
+      throw new ConflictException(
+        'Já existe uma notificação pendente para este agendamento.',
+      );
+    }
+
+    return this.prisma.appointmentNotification.create({
+      data: { appointmentId },
+    });
+  }
+
   async listDentists(clinicId: string) {
     return this.prisma.user.findMany({
       where: {
