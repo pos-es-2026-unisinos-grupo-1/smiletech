@@ -77,7 +77,7 @@ O Monólito Modular organiza o domínio em módulos desacoplados (`Auth`, `Clini
 *   **Decisão:** Armazenamento em centavos (`amountCents`) e status de vencimento derivado em tempo real [31].
 *   **Referências Visuais:** `financeiro.jpeg` [32] e `nova-cobrança.jpeg` [33].
 *   [Tela de Financeiro](financeiro.jpeg)
-*   [Modal de Nova Cobrança](nova-cobrança.jpeg)
+*   [Modal de Nova Cobranca](nova-cobranca.jpeg)
 
 ### ADR 009: Dashboard Operacional (BFF)
 *   **Status:** Proposto.
