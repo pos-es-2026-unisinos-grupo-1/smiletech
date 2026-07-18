@@ -28,6 +28,32 @@
   text-align: left;
 }
 
+.agenda-card-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  align-self: center;
+  gap: 2px;
+}
+
+.agenda-notification-button {
+  --color: var(--st-primary-dark);
+  --padding-start: 8px;
+  --padding-end: 8px;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+}
+
+.agenda-notification-button ion-icon {
+  font-size: 1.25rem;
+}
+
+.agenda-notification-button ion-spinner {
+  width: 18px;
+  height: 18px;
+}
+
 .agenda-checkin-banner {
   margin-top: 16px;
   margin-bottom: 8px;

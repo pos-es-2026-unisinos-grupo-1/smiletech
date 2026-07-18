@@ -1,12 +1,13 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useHistory } from 'react-router-dom';
-import { IonButton, IonContent, IonIcon, IonPage, IonSpinner } from '@ionic/react';
-import { chevronForwardOutline } from 'ionicons/icons';
+import { IonButton, IonContent, IonIcon, IonPage, IonSpinner, IonToast } from '@ionic/react';
+import { chevronForwardOutline, notificationsOutline } from 'ionicons/icons';
 import StatusBadge from '../../components/StatusBadge';
 import CheckinSheet from '../../components/CheckinSheet';
 import { useAuth } from '../../contexts/AuthContext';
 import type { Appointment } from '../../types';
 import { getAppointmentEmoji, getAppointmentIconColor } from '../../utils/appointments';
+import { sendAppointmentReminder } from '../../utils/localNotifications';
 import '../../styles/app.css';
 import './Agenda.css';
 
@@ -15,6 +16,11 @@ const Agenda: React.FC = () => {
   const { apiFetch, patientInfo } = useAuth();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sendingNotificationId, setSendingNotificationId] = useState<string | null>(null);
+  const [notificationFeedback, setNotificationFeedback] = useState<{
+    message: string;
+    color: 'success' | 'danger';
+  } | null>(null);
 
   const [checkinAppt, setCheckinAppt] = useState<Appointment | null>(null);
   const [isCheckinOpen, setIsCheckinOpen] = useState(false);
@@ -54,6 +60,25 @@ const Agenda: React.FC = () => {
       isToday(item.scheduledAt) &&
       (item.status === 'Agendado' || item.status === 'Confirmado')
   );
+
+  const handleSendNotification = async (appointment: Appointment) => {
+    setSendingNotificationId(appointment.id);
+
+    try {
+      await sendAppointmentReminder(appointment);
+      setNotificationFeedback({
+        message: 'Lembrete enviado. A notificação aparecerá em instantes.',
+        color: 'success',
+      });
+    } catch (error) {
+      setNotificationFeedback({
+        message: error instanceof Error ? error.message : 'Não foi possível enviar o lembrete.',
+        color: 'danger',
+      });
+    } finally {
+      setSendingNotificationId(null);
+    }
+  };
 
   return (
     <IonPage>
@@ -103,11 +128,17 @@ const Agenda: React.FC = () => {
                 </div>
               ) : (
                 upcoming.map((appointment) => (
-                  <button
+                  <div
                     key={appointment.id}
-                    type="button"
                     className="app-card app-card-clickable"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => history.push(`/app/agenda/${appointment.id}`)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        history.push(`/app/agenda/${appointment.id}`);
+                      }
+                    }}
                   >
                     <div
                       className="app-card-icon"
@@ -125,8 +156,28 @@ const Agenda: React.FC = () => {
                         {appointment.dateLabel} • {appointment.time}
                       </p>
                     </div>
-                    <IonIcon icon={chevronForwardOutline} className="app-card-chevron" />
-                  </button>
+                    <div className="agenda-card-actions">
+                      <IonButton
+                        className="agenda-notification-button"
+                        fill="clear"
+                        aria-label={`Enviar notificação de ${appointment.title}`}
+                        title="Enviar notificação"
+                        disabled={sendingNotificationId === appointment.id}
+                        onKeyDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          void handleSendNotification(appointment);
+                        }}
+                      >
+                        {sendingNotificationId === appointment.id ? (
+                          <IonSpinner name="crescent" />
+                        ) : (
+                          <IonIcon slot="icon-only" icon={notificationsOutline} />
+                        )}
+                      </IonButton>
+                      <IonIcon icon={chevronForwardOutline} className="app-card-chevron" />
+                    </div>
+                  </div>
                 ))
               )}
 
@@ -171,6 +222,14 @@ const Agenda: React.FC = () => {
             appointment={checkinAppt}
             onClose={() => setIsCheckinOpen(false)}
             onSuccess={loadAgenda}
+          />
+          <IonToast
+            isOpen={notificationFeedback !== null}
+            message={notificationFeedback?.message}
+            color={notificationFeedback?.color}
+            duration={3000}
+            position="bottom"
+            onDidDismiss={() => setNotificationFeedback(null)}
           />
         </div>
       </IonContent>
