@@ -67,7 +67,7 @@ O Monólito Modular organiza o domínio em módulos desacoplados (`Auth`, `Clini
 *   **Status:** Proposto.
 *   **Contexto:** Organização da grade diária e prevenção de conflitos de horários [25].
 *   **Decisão:** Slots calculados em runtime baseados na grade semanal configurável do dentista [26].
-*   [Tela de Calendário](calendário.jpeg)
+*   [Tela de Calendário](calendario.jpeg)
 *   [Tela de Agendamentos](agendamentos.jpeg)
 *   [Modal de Novo Agendamento](novo-agendamento.jpeg)
 
