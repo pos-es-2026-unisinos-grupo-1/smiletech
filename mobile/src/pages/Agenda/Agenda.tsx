@@ -46,7 +46,7 @@ const Agenda: React.FC = () => {
       for (const notification of pending) {
         try {
           await sendAppointmentReminder(notification.appointment, {
-            delayMs: 15000,
+            delayMs: 5000,
             notificationKey: notification.id,
           });
           await apiFetch(`/v1/bff/notifications/${notification.id}/consume`, {
@@ -64,7 +64,7 @@ const Agenda: React.FC = () => {
 
       if (scheduledCount > 0) {
         setNotificationFeedback({
-          message: `${scheduledCount} lembrete${scheduledCount > 1 ? 's' : ''} agendado${scheduledCount > 1 ? 's' : ''}. A notificação chegará em 15 segundos.`,
+          message: `${scheduledCount} lembrete${scheduledCount > 1 ? 's' : ''} agendado${scheduledCount > 1 ? 's' : ''}. A notificação chegará em 5 segundos.`,
           color: 'success',
         });
       }

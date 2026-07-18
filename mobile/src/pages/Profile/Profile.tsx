@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useHistory } from 'react-router-dom';
 import {
+  IonButton,
   IonContent,
   IonIcon,
   IonInput,
@@ -12,6 +14,7 @@ import {
   createOutline,
   documentTextOutline,
   locationOutline,
+  logOutOutline,
   mailOutline,
   personOutline,
 } from 'ionicons/icons';
@@ -32,8 +35,10 @@ const documentIcons = {
 };
 
 const Profile: React.FC = () => {
+  const history = useHistory();
   const {
     apiFetch,
+    logout,
     isBiometricSupported,
     isBiometricRegistered,
     biometricDeviceName,
@@ -48,6 +53,7 @@ const Profile: React.FC = () => {
   const [documents, setDocuments] = useState<PatientDocument[]>([]);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [loadingDocs, setLoadingDocs] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -92,6 +98,18 @@ const Profile: React.FC = () => {
       });
     }
     setEditing((value) => !value);
+  };
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+    try {
+      await logout();
+      history.replace('/login');
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
 
@@ -269,6 +287,17 @@ const Profile: React.FC = () => {
               )}
             </>
           )}
+
+          <IonButton
+            expand="block"
+            fill="outline"
+            className="profile-logout-button"
+            disabled={loggingOut}
+            onClick={() => void handleLogout()}
+          >
+            <IonIcon slot="start" icon={logOutOutline} />
+            {loggingOut ? 'Saindo...' : 'Sair da conta'}
+          </IonButton>
         </div>
       </IonContent>
     </IonPage>

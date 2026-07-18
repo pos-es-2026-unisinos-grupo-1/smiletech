@@ -139,3 +139,15 @@
   color: var(--st-text-muted);
   font-size: 0.8125rem;
 }
+
+.profile-logout-button {
+  --border-color: #ef4444;
+  --border-radius: 12px;
+  --color: #dc2626;
+  --background-activated: #fef2f2;
+  margin: 28px 0 0;
+  min-height: 46px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-transform: none;
+}
