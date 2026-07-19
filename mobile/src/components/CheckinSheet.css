@@ -164,78 +164,36 @@
   gap: 16px;
 }
 
-.checkin-qr-scanner-mock {
-  position: relative;
+/* QR Code Live Camera Scanner */
+.checkin-camera-wrapper {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  height: 200px;
-  border: 2px dashed #94a3b8;
-  border-radius: 16px;
-  background: #f8fafc;
-  color: #64748b;
+  width: 100%;
   overflow: hidden;
+  border-radius: 16px;
 }
 
-.checkin-qr-scanner-mock ion-icon {
-  font-size: 3.5rem;
-  margin-bottom: 12px;
+#qr-reader {
+  width: 100%;
+  max-width: 320px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid var(--st-border, #e2e8f0);
+  background: #000000;
 }
 
-.checkin-qr-scanner-mock span {
-  font-size: 0.75rem;
-  text-align: center;
-  padding: 0 20px;
+#qr-reader video {
+  width: 100% !important;
+  height: auto !important;
+  border-radius: 12px;
+  object-fit: cover;
 }
 
-.scanner-laser {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: #ef4444;
-  box-shadow: 0 0 8px #ef4444;
-  animation: laser-scan 2s infinite ease-in-out;
-}
-
-@keyframes laser-scan {
-  0% {
-    top: 10%;
-  }
-  50% {
-    top: 90%;
-  }
-  100% {
-    top: 10%;
-  }
-}
-
-.checkin-qr-manual {
-  border-top: 1px solid var(--st-border);
-  padding-top: 16px;
-  margin-top: 8px;
-}
-
-.checkin-qr-manual p {
-  margin: 0 0 8px;
+.scanner-instruction {
+  margin-top: 12px;
   font-size: 0.8125rem;
   color: var(--st-text-muted);
+  text-align: center;
 }
 
-.manual-input-row {
-  display: flex;
-  gap: 10px;
-}
-
-.manual-input-row ion-input {
-  --background: #f1f5f9;
-  --border-radius: 8px;
-  --padding-start: 12px;
-  font-size: 0.875rem;
-}
-
-.manual-input-row ion-button {
-  --border-radius: 8px;
-  margin: 0;
-}

@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { IonButton, IonIcon, IonSpinner, IonInput } from '@ionic/react';
+import { IonButton, IonIcon, IonSpinner } from '@ionic/react';
 import { pinOutline, qrCodeOutline, alertCircleOutline, checkmarkCircleOutline } from 'ionicons/icons';
+import { BarcodeScanner, BarcodeFormat } from '@capacitor-mlkit/barcode-scanning';
 import { useAuth } from '../contexts/AuthContext';
 import type { Appointment } from '../types';
 import './CheckinSheet.css';
@@ -26,7 +27,80 @@ const CheckinSheet: React.FC<CheckinSheetProps> = ({
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const [manualCode, setManualCode] = useState('');
+
+  // QR Code check-in API call
+  const handleQrCheckin = useCallback(async (codeValue: string) => {
+    if (!appointment) return;
+    setChecking(true);
+    setError(null);
+
+    // Extract clinicId from format: smiletech-checkin:clinicId or use raw uuid
+    let clinicId = codeValue.trim();
+    if (clinicId.startsWith('smiletech-checkin:')) {
+      clinicId = clinicId.replace('smiletech-checkin:', '');
+    }
+
+    try {
+      await apiFetch('/v1/bff/checkin', {
+        method: 'POST',
+        body: JSON.stringify({
+          type: 'qr',
+          clinicId,
+        }),
+      });
+
+      setSuccess(true);
+      setTimeout(() => {
+        onSuccess();
+        onClose();
+      }, 2000);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Erro ao realizar check-in por QR Code.';
+      setError(message);
+    } finally {
+      setChecking(false);
+    }
+  }, [appointment, apiFetch, onSuccess, onClose]);
+
+  // Native Barcode Scanner using Capacitor MLKit
+  const startNativeBarcodeScan = useCallback(async () => {
+    setError(null);
+    try {
+      // Check & request camera permissions
+      const status = await BarcodeScanner.requestPermissions();
+      if (status.camera !== 'granted' && status.camera !== 'limited') {
+        setError('Permissão de câmera negada. Por favor, solicite o check-in na recepção.');
+        return;
+      }
+
+      // Ensure Google Barcode Scanner module is installed (Android)
+      try {
+        const isAvailable = await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable();
+        if (!isAvailable.available) {
+          await BarcodeScanner.installGoogleBarcodeScannerModule();
+        }
+      } catch {
+        // Fallback for non-Android platforms
+      }
+
+      // Execute native camera scan
+      const { barcodes } = await BarcodeScanner.scan({
+        formats: [BarcodeFormat.QrCode],
+      });
+
+      if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+        handleQrCheckin(barcodes[0].rawValue);
+      }
+    } catch (err: unknown) {
+      console.error('Erro no scanner nativo:', err);
+      const msg = err instanceof Error ? err.message : '';
+      if (!msg.toLowerCase().includes('canceled') && !msg.toLowerCase().includes('cancelled')) {
+        setError(
+          'Não foi possível acessar a câmera nativa. Por favor, verifique as permissões do aplicativo ou solicite o check-in na recepção.'
+        );
+      }
+    }
+  }, [handleQrCheckin]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -36,7 +110,6 @@ const CheckinSheet: React.FC<CheckinSheetProps> = ({
     setChecking(false);
     setError(null);
     setSuccess(false);
-    setManualCode('');
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -46,8 +119,15 @@ const CheckinSheet: React.FC<CheckinSheetProps> = ({
     };
   }, [isOpen]);
 
+  // Auto trigger native scanner when mode changes to 'qr'
+  useEffect(() => {
+    if (mode === 'qr' && !checking && !success) {
+      startNativeBarcodeScan();
+    }
+  }, [mode, checking, success, startNativeBarcodeScan]);
+
   // Proximity Geolocation flow
-  const handleProximityCheckin = () => {
+  const handleProximityCheckin = useCallback(() => {
     if (!appointment) return;
     setMode('proximity');
     setChecking(true);
@@ -77,8 +157,9 @@ const CheckinSheet: React.FC<CheckinSheetProps> = ({
             onSuccess();
             onClose();
           }, 2000);
-        } catch (err: any) {
-          setError(err.message || 'Erro ao realizar check-in por aproximação.');
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : 'Erro ao realizar check-in por aproximação.';
+          setError(message);
         } finally {
           setChecking(false);
         }
@@ -93,40 +174,7 @@ const CheckinSheet: React.FC<CheckinSheetProps> = ({
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
-  };
-
-  // QR Code flow
-  const handleQrCheckin = async (codeValue: string) => {
-    if (!appointment) return;
-    setChecking(true);
-    setError(null);
-
-    // Extract clinicId from format: smiletech-checkin:clinicId or use raw uuid
-    let clinicId = codeValue.trim();
-    if (clinicId.startsWith('smiletech-checkin:')) {
-      clinicId = clinicId.replace('smiletech-checkin:', '');
-    }
-
-    try {
-      await apiFetch('/v1/bff/checkin', {
-        method: 'POST',
-        body: JSON.stringify({
-          type: 'qr',
-          clinicId,
-        }),
-      });
-
-      setSuccess(true);
-      setTimeout(() => {
-        onSuccess();
-        onClose();
-      }, 2000);
-    } catch (err: any) {
-      setError(err.message || 'Erro ao realizar check-in por QR Code.');
-    } finally {
-      setChecking(false);
-    }
-  };
+  }, [appointment, apiFetch, onSuccess, onClose]);
 
   if (!isOpen || !appointment) return null;
 
@@ -237,38 +285,27 @@ const CheckinSheet: React.FC<CheckinSheetProps> = ({
                       </div>
                     )}
 
-                    <div className="checkin-qr-scanner-mock">
-                      <div className="scanner-laser" />
-                      <IonIcon icon={qrCodeOutline} />
-                      <span>Alinhe o QR Code impresso no balcão da clínica</span>
+                    <div className="checkin-camera-wrapper">
+                      <IonIcon icon={qrCodeOutline} style={{ fontSize: '3.5rem', color: 'var(--st-primary)' }} />
+                      <p className="scanner-instruction">
+                        Alinhe o QR Code impresso no balcão da clínica na tela da câmera.
+                      </p>
                     </div>
 
                     <IonButton
                       expand="block"
                       className="checkin-btn checkin-btn--primary"
-                      onClick={() => handleQrCheckin(`smiletech-checkin:${appointment.clinicId}`)}
+                      onClick={startNativeBarcodeScan}
                     >
-                      Simular Leitura do QR Code da Clínica
+                      <IonIcon slot="start" icon={qrCodeOutline} />
+                      Abrir Câmera do Leitor
                     </IonButton>
 
-                    <div className="checkin-qr-manual">
-                      <p>Ou digite o código do QR Code manualmente:</p>
-                      <div className="manual-input-row">
-                        <IonInput
-                          value={manualCode}
-                          placeholder="Ex: smiletech-checkin:uuid"
-                          onIonInput={(e) => setManualCode(e.detail.value ?? '')}
-                        />
-                        <IonButton
-                          onClick={() => handleQrCheckin(manualCode)}
-                          disabled={!manualCode.trim()}
-                        >
-                          Ok
-                        </IonButton>
-                      </div>
-                    </div>
-
-                    <button type="button" className="checkin-sheet-close" onClick={() => setMode('select')}>
+                    <button
+                      type="button"
+                      className="checkin-sheet-close"
+                      onClick={() => setMode('select')}
+                    >
                       Voltar
                     </button>
                   </>
@@ -284,3 +321,5 @@ const CheckinSheet: React.FC<CheckinSheetProps> = ({
 };
 
 export default CheckinSheet;
+
+

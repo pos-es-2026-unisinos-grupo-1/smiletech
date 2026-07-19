@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { User, Clock, Play, CheckCircle, RefreshCw, AlertCircle, Sparkles } from 'lucide-react';
+import { User, Clock, Play, CheckCircle, RefreshCw, AlertCircle, Sparkles, QrCode, X, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ContentHeader } from '@/components/layout/ContentHeader';
 import { useApi } from '@/contexts/ApiContext';
+import { QRCodeSVG } from 'qrcode.react';
+import { generateCheckinQrValue } from './checkin-qr';
 
 interface Patient {
   id: string;
@@ -40,6 +42,59 @@ export function AppointmentQueue() {
   const [sessionNotes, setSessionNotes] = useState('');
   const [concludeLoading, setConcludeLoading] = useState(false);
 
+  // QR Code Modal state
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [activeClinicId] = useState<string>(() => {
+    const userRaw = localStorage.getItem('smiletech_user');
+    if (userRaw) {
+      try {
+        const user = JSON.parse(userRaw);
+        return user?.clinicId || '';
+      } catch (err) {
+        console.error('Erro ao ler clinicId do usuário', err);
+      }
+    }
+    return '';
+  });
+  const [clinicName, setClinicName] = useState<string>('');
+
+  useEffect(() => {
+    let isMounted = true;
+    async function fetchClinicName() {
+      try {
+        const token = localStorage.getItem('smiletech_token');
+        if (!token || !activeClinicId) return;
+
+        const response = await fetch(`${apiUrl}/clinics`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        
+        if (response.ok) {
+          const clinics = await response.json();
+          const activeClinic = clinics.find((c: { id: string; name: string }) => c.id === activeClinicId);
+          if (activeClinic && isMounted) {
+            setClinicName(activeClinic.name);
+          }
+        }
+      } catch (err) {
+        console.error('Erro ao obter dados da clínica', err);
+      }
+    }
+
+    const timer = setTimeout(() => {
+      if (activeClinicId) {
+        fetchClinicName();
+      }
+    }, 0);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
+  }, [apiUrl, activeClinicId]);
+
   const fetchQueue = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     else setIsRefreshing(true);
@@ -70,14 +125,19 @@ export function AppointmentQueue() {
   }, [apiUrl]);
 
   useEffect(() => {
-    fetchQueue();
+    const timer = setTimeout(() => {
+      fetchQueue();
+    }, 0);
 
     // Auto refresh every 15 seconds
     const interval = setInterval(() => {
       fetchQueue(true);
     }, 15000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(interval);
+    };
   }, [fetchQueue]);
 
   const handleCallPatient = async (apptId: string) => {
@@ -150,6 +210,117 @@ export function AppointmentQueue() {
     }
   };
 
+  const handlePrint = () => {
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      alert('Por favor, ative as janelas pop-up para permitir a impressão do QR Code.');
+      return;
+    }
+    const qrSvgElement = document.getElementById('checkin-qr-code-svg');
+    const qrSvgHtml = qrSvgElement ? qrSvgElement.outerHTML : '';
+
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Imprimir QR Code - ${clinicName || 'SmileTech'}</title>
+          <style>
+            body {
+              font-family: system-ui, -apple-system, sans-serif;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              min-height: 100vh;
+              margin: 0;
+              padding: 20px;
+              box-sizing: border-box;
+              text-align: center;
+              color: #0f172a;
+              background-color: #ffffff;
+            }
+            .container {
+              max-width: 400px;
+              border: 2px dashed #cbd5e1;
+              border-radius: 1.5rem;
+              padding: 40px;
+              background: white;
+            }
+            h1 {
+              font-size: 1.75rem;
+              font-weight: 800;
+              margin: 0 0 10px 0;
+              letter-spacing: -0.025em;
+            }
+            h2 {
+              font-size: 1.125rem;
+              color: #0f766e;
+              margin: 0 0 30px 0;
+              font-weight: 600;
+            }
+            .qr-wrapper {
+              margin-bottom: 30px;
+              padding: 15px;
+              border: 1px solid #e2e8f0;
+              border-radius: 1rem;
+              display: inline-block;
+              background: #f8fafc;
+            }
+            .qr-wrapper svg {
+              display: block;
+              width: 240px;
+              height: 240px;
+            }
+            p {
+              font-size: 0.875rem;
+              line-height: 1.6;
+              color: #475569;
+              margin: 0;
+            }
+            .badge {
+              display: inline-block;
+              margin-top: 15px;
+              font-size: 0.75rem;
+              font-weight: 700;
+              text-transform: uppercase;
+              letter-spacing: 0.05em;
+              background-color: #f0fdf4;
+              color: #15803d;
+              padding: 4px 12px;
+              border-radius: 9999px;
+            }
+            @media print {
+              body {
+                min-height: auto;
+              }
+              .container {
+                border: none;
+                padding: 20px;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <h1>Check-in por QR Code</h1>
+            <h2>${clinicName || 'SmileTech'}</h2>
+            <div class="qr-wrapper">
+              ${qrSvgHtml}
+            </div>
+            <p>Abra o aplicativo <strong>SmileTech Paciente</strong> no celular e use o leitor de QR Code para confirmar sua presença na fila.</p>
+            <div class="badge">Check-in Ativo</div>
+          </div>
+          <script>
+            window.onload = function() {
+              window.print();
+              setTimeout(function() { window.close(); }, 500);
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+  };
+
   const formatTime = (isoString: string | null) => {
     if (!isoString) return '--:--';
     const d = new Date(isoString);
@@ -165,16 +336,41 @@ export function AppointmentQueue() {
         title="Fila de Atendimento"
         subtitle="Monitore e controle a chegada e chamada dos pacientes em tempo real"
       >
-        <Button
-          variant="outline"
-          size="sm"
-          className="flex items-center gap-1.5"
-          onClick={() => fetchQueue(true)}
-          disabled={isRefreshing}
-        >
-          <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
-          {isRefreshing ? 'Atualizando...' : 'Atualizar'}
-        </Button>
+        <div className="flex items-center gap-2">
+          {activeClinicId && (
+            <div className="relative group">
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-1.5 hover:bg-slate-50 dark:hover:bg-slate-900/20"
+                onClick={() => setQrModalOpen(true)}
+              >
+                <QrCode size={14} />
+                QR Code de Check-in
+              </Button>
+              <div className="absolute right-0 top-full mt-2 hidden group-hover:block z-50 w-56 p-2.5 text-[11px] rounded-lg shadow-xl border bg-slate-950 text-slate-100 border-slate-800 pointer-events-none transition-all duration-200 leading-normal">
+                Exibe o QR Code na tela para que os pacientes na recepção façam check-in pelo celular.
+              </div>
+            </div>
+          )}
+
+          <div className="relative group">
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex items-center gap-1.5"
+              onClick={() => fetchQueue(true)}
+              disabled={isRefreshing}
+            >
+              <RefreshCw size={14} className={isRefreshing ? 'animate-spin' : ''} />
+              {isRefreshing ? 'Atualizando...' : 'Atualizar'}
+            </Button>
+            <div className="absolute right-0 top-full mt-2 hidden group-hover:block z-50 w-56 p-2.5 text-[11px] rounded-lg shadow-xl border bg-slate-950 text-slate-100 border-slate-800 pointer-events-none transition-all duration-200 leading-normal">
+              Atualiza a fila de atendimento imediatamente.
+              <span className="block mt-1 font-semibold text-[var(--st-primary)] text-[10px]">Atualização automática ativa (a cada 15s).</span>
+            </div>
+          </div>
+        </div>
       </ContentHeader>
 
       {/* Success/Error Alerts */}
@@ -399,6 +595,84 @@ export function AppointmentQueue() {
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* QR CODE MODAL */}
+      {qrModalOpen && activeClinicId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity duration-300"
+            onClick={() => setQrModalOpen(false)}
+          />
+
+          {/* Dialog Panel */}
+          <div
+            className="relative w-full max-w-sm rounded-xl border p-6 space-y-6 shadow-xl transform transition-all scale-100 duration-300 flex flex-col items-center text-center animation-fade-in"
+            style={{
+              backgroundColor: 'var(--st-card-bg)',
+              borderColor: 'var(--st-card-border)',
+            }}
+          >
+            <button
+              onClick={() => setQrModalOpen(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-md opacity-55 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer"
+              style={{ color: 'var(--st-header-color)' }}
+            >
+              <X size={16} />
+            </button>
+
+            <div className="space-y-1">
+              <h2 className="text-base font-bold tracking-tight" style={{ color: 'var(--st-header-color)' }}>
+                Check-in por QR Code
+              </h2>
+              {clinicName && (
+                <p className="text-xs font-semibold text-[var(--st-primary)] leading-none">
+                  {clinicName}
+                </p>
+              )}
+            </div>
+
+            <div className="bg-white p-4 rounded-xl shadow-inner border border-slate-100 flex items-center justify-center">
+              <QRCodeSVG
+                id="checkin-qr-code-svg"
+                value={generateCheckinQrValue(activeClinicId)}
+                size={180}
+                level="Q"
+                includeMargin={false}
+              />
+            </div>
+
+            <div className="space-y-3 max-w-[260px]">
+              <p className="text-xs opacity-70 leading-relaxed" style={{ color: 'var(--st-header-color)' }}>
+                Abra o aplicativo <strong>SmileTech Paciente</strong> no celular e use o leitor de QR Code para confirmar sua presença.
+              </p>
+              <span className="inline-block text-[10px] uppercase tracking-wider font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-full">
+                Check-in Ativo
+              </span>
+            </div>
+
+            <div className="w-full pt-4 border-t flex gap-2" style={{ borderColor: 'var(--st-card-border)' }}>
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1 flex items-center justify-center gap-1.5"
+                onClick={handlePrint}
+              >
+                <Printer size={14} />
+                Imprimir
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                onClick={() => setQrModalOpen(false)}
+              >
+                Fechar
+              </Button>
+            </div>
           </div>
         </div>
       )}

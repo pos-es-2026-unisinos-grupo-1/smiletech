@@ -22,7 +22,7 @@ Implementar check-in de pacientes por aproximação (Geofencing) e QR Code, enca
 - [x] **Tarefa 3.1**: Identificar consultas pré-agendadas do dia em [Agenda.tsx](file:///home/cassiofiuza/Projetos/smiletech/mobile/src/pages/Agenda/Agenda.tsx) e exibir botão "Fazer Check-in".
 - [x] **Tarefa 3.2**: Criar modal/sheet de Check-in no app móvel com opções:
   - "Por Aproximação": Obtém coordenadas por Geolocation API e envia ao backend.
-  - "Leitura de QR Code": Simula a leitura e extração do código `smiletech-checkin:{clinicId}`.
+  - "Leitura de QR Code": Realiza a leitura e extração real do código `smiletech-checkin:{clinicId}` através da câmera do dispositivo (via `html5-qrcode`).
 
 ### Fase 4: Painel Administrativo (Staff Frontend)
 - [x] **Tarefa 4.1**: Atualizar os formulários de cadastro e edição de clínicas ([ClinicSettings.tsx](file:///home/cassiofiuza/Projetos/smiletech/frontend/src/components/settings/ClinicSettings.tsx) e [ClinicsManagement.tsx](file:///home/cassiofiuza/Projetos/smiletech/frontend/src/components/settings/ClinicsManagement.tsx)) para incluir os inputs numéricos de Latitude e Longitude.

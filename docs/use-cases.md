@@ -1,7 +1,7 @@
 # Casos de Uso – SmileTech (MVP)
 
 > Especificação completa dos casos de uso do sistema **SmileTech** para gestão de clínicas odontológicas.
-> **Escopo:** MVP (Escopo Ativo) · **Total:** 25 casos de uso · **8 módulos**
+> **Escopo:** MVP (Escopo Ativo) · **Total:** 37 casos de uso · **12 módulos**
 
 ---
 
@@ -45,6 +45,17 @@
     - [UC_025 – Configurar Permissões (RBAC)](#uc_025--configurar-permissões-rbac)
     - [UC_026 – «L-CRUD» Gerenciar Clínicas](#uc_026--l-crud-gerenciar-clínicas)
     - [UC_027 – Alternar Contexto de Clínica](#uc_027--alternar-contexto-de-clínica)
+12. [Aplicativo Móvel do Paciente](#12-aplicativo-móvel-do-paciente)
+    - [UC_028 – Solicitar Código de Login (OTP)](#uc_028--solicitar-código-de-login-otp)
+    - [UC_029 – Realizar Login no App (OTP)](#uc_029--realizar-login-no-app-otp)
+    - [UC_030 – Consultar Perfil e Dados Pessoais (BFF)](#uc_030--consultar-perfil-e-dados-pessoais-bff)
+    - [UC_031 – Consultar Agenda de Consultas (BFF)](#uc_031--consultar-agenda-de-consultas-bff)
+    - [UC_032 – Consultar Financeiro do Paciente (BFF)](#uc_032--consultar-financeiro-do-paciente-bff)
+    - [UC_033 – Consultar Documentos e Anamneses (BFF)](#uc_033--consultar-documentos-e-anamneses-bff)
+    - [UC_034 – Realizar Check-in por Aproximação (Geofencing)](#uc_034--realizar-check-in-por-aproximação-geofencing)
+    - [UC_035 – Realizar Check-in por Leitura de QR Code](#uc_035--realizar-check-in-por-leitura-de-qr-code)
+    - [UC_036 – Realizar Check-in de Paciente Presencial (Agenda)](#uc_036--realizar-check-in-de-paciente-presencial-agenda)
+    - [UC_037 – Receber Notificação de Chamada In-App](#uc_037--receber-notificação-de-chamada-in-app)
 
 ---
 
@@ -55,6 +66,7 @@
 | **Recepcionista** | Responsável pelo atendimento ao público, gestão da agenda e cadastro de pacientes. | — |
 | **Dentista** | Profissional clínico responsável por atendimentos, prontuário, odontograma e planos de tratamento. | — |
 | **Administrador** | Proprietário ou gestor da clínica com acesso total ao sistema, incluindo financeiro, relatórios e configurações. | Herda de **Dentista** e **Recepcionista** |
+| **Paciente** | Cliente da clínica que utiliza o aplicativo móvel para acessar seu histórico, dados cadastrais e realizar check-in de consultas. | — |
 | **Sistema** | Ator secundário que executa ações automatizadas (geração de cobranças, registros de auditoria). | — |
 
 ---
@@ -1414,34 +1426,370 @@ Fim do caso de uso.
 
 ---
 
+## 12. Aplicativo Móvel do Paciente
+
+### UC_028 – Solicitar Código de Login (OTP)
+
+| Campo | Descrição |
+|---|---|
+| **Atores** | Paciente |
+| **Pré-condições** | O paciente possui um e-mail previamente cadastrado na clínica (via UC_004). |
+| **Pós-condições** | Um código OTP de 6 dígitos é enviado por e-mail e persistido temporariamente com validade de 10 minutos. |
+
+#### Fluxo Principal
+
+1. Paciente abre o aplicativo móvel do SmileTech.
+2. Sistema apresenta a tela inicial solicitando o e-mail do paciente.
+3. Paciente digita seu e-mail e solicita o código de login.
+4. Sistema valida se o e-mail informado pertence a algum paciente ativo cadastrado no banco de dados.
+5. Sistema gera um código numérico aleatório de 6 dígitos (OTP).
+6. Sistema persiste o código OTP associado ao paciente com expiração definida para 10 minutos no futuro.
+7. Sistema envia o código para o e-mail do paciente (processado pelo módulo `mail`).
+8. Sistema exibe a tela de digitação do código OTP com cronômetro regressivo.
+
+Fim do caso de uso.
+
+#### Fluxos de Exceção
+
+**FE_01 – E-mail não cadastrado (Inicia no passo 4)**
+4.a.1) Sistema detecta que o e-mail informado não consta no banco de dados.
+4.a.2) Sistema, por motivos de privacidade e segurança (evitar enumeração de usuários), exibe a mesma mensagem de sucesso de envio do e-mail.
+4.a.3) Sistema não envia e-mail e encerra o fluxo.
+
+Fim do caso de uso.
+
+**FE_02 – Paciente inativo (Inicia no passo 4)**
+4.b.1) Sistema detecta que o paciente está com status inativo no sistema.
+4.b.2) Sistema exibe a mesma mensagem de sucesso de envio do e-mail, mas não dispara o código OTP, impedindo o login de cadastros desativados.
+
+Fim do caso de uso.
+
+---
+
+### UC_029 – Realizar Login no App (OTP)
+
+| Campo | Descrição |
+|---|---|
+| **Atores** | Paciente |
+| **Pré-condições** | Código OTP solicitado e enviado para o e-mail do paciente (UC_028). |
+| **Pós-condições** | JWT de paciente (com expiração de 2 dias) gerado e armazenado de forma segura no dispositivo. |
+
+#### Fluxo Principal
+
+1. Paciente recebe o e-mail contendo o código de 6 dígitos.
+2. Paciente insere o código no aplicativo móvel e confirma.
+3. Sistema valida se o código confere com o valor persistido na tabela `PatientOtp` para o e-mail do paciente.
+4. Sistema valida se a tentativa ocorre dentro do prazo de validade de 10 minutos.
+5. Sistema emite um token JWT contendo `userId`, `email`, papel (`role: 'PATIENT'`) e `clinicId`.
+6. Sistema invalida (remove) o código OTP utilizado no banco de dados.
+7. Sistema retorna o JWT para o aplicativo, que o armazena no dispositivo de forma persistente e criptografada utilizando o Capacitor Secure Storage.
+8. Sistema redireciona o paciente para a tela inicial (Agenda/Home) do aplicativo móvel.
+
+Fim do caso de uso.
+
+#### Fluxos de Exceção
+
+**FE_01 – Código incorreto (Inicia no passo 3)**
+3.a.1) Sistema detecta que o código digitado é incorreto.
+3.a.2) Sistema incrementa o contador de tentativas para o código OTP ativo.
+3.a.3) Se o contador for menor que 5 tentativas, o sistema apresenta a mensagem "Código incorreto. Tente novamente." e mantém a tela de entrada.
+
+Fim do caso de uso.
+
+**FE_02 – Código expirado (Inicia no passo 4)**
+4.a.1) Sistema detecta que o código foi enviado há mais de 10 minutos.
+4.a.2) Sistema invalida o código OTP.
+4.a.3) Sistema apresenta mensagem "Código expirado. Por favor, solicite um novo código de acesso."
+
+Fim do caso de uso.
+
+**FE_03 – Excesso de tentativas (Inicia no passo 3.a.3)**
+3.a.3.a.1) Sistema detecta que o contador de tentativas incorretas atingiu o limite de 5 erros consecutivos.
+3.a.3.a.2) Sistema exclui o registro do código OTP, invalidando-o permanentemente.
+3.a.3.a.3) Sistema apresenta mensagem "Excesso de tentativas incorretas. Por favor, solicite um novo código de acesso." e redireciona o paciente para a tela inicial de inserção de e-mail.
+
+Fim do caso de uso.
+
+---
+
+### UC_030 – Consultar Perfil e Dados Pessoais (BFF)
+
+| Campo | Descrição |
+|---|---|
+| **Atores** | Paciente |
+| **Pré-condições** | Paciente autenticado no aplicativo móvel. |
+| **Pós-condições** | Dados do paciente (pessoais, convênio e contatos) são exibidos no perfil. |
+
+#### Fluxo Principal
+
+1. Paciente acessa a tela de Perfil no aplicativo móvel.
+2. Aplicativo envia uma requisição `GET /api/v1/bff/profile` com o token JWT de paciente.
+3. Sistema valida o token JWT usando a estratégia de segurança autorizada para pacientes (`@AllowPatient`).
+4. Sistema busca os dados cadastrais (nome, e-mail, telefone, CPF, convênio) do paciente no banco de dados.
+5. Sistema retorna os dados formatados em JSON.
+6. Aplicativo exibe as informações estruturadas na tela de Perfil do paciente.
+
+Fim do caso de uso.
+
+---
+
+### UC_031 – Consultar Agenda de Consultas (BFF)
+
+| Campo | Descrição |
+|---|---|
+| **Atores** | Paciente |
+| **Pré-condições** | Paciente autenticado no aplicativo móvel. |
+| **Pós-condições** | Agenda do paciente (consultas passadas e futuras) é exibida cronologicamente. |
+
+#### Fluxo Principal
+
+1. Paciente acessa a tela de Agenda ou Home no aplicativo móvel.
+2. Aplicativo envia uma requisição `GET /api/v1/bff/agenda` com o token JWT do paciente.
+3. Sistema valida o token JWT e busca todos os agendamentos cadastrados para o ID do paciente na clínica.
+4. Sistema retorna a lista de agendamentos contendo data, horário, status, profissional atribuído e nome da clínica.
+5. Aplicativo exibe os agendamentos de forma estruturada (próximas consultas no topo e histórico de consultas passadas abaixo).
+
+Fim do caso de uso.
+
+---
+
+### UC_032 – Consultar Financeiro do Paciente (BFF)
+
+| Campo | Descrição |
+|---|---|
+| **Atores** | Paciente |
+| **Pré-condições** | Paciente autenticado no aplicativo móvel. |
+| **Pós-condições** | Histórico financeiro, faturamentos e links de pagamento são apresentados na tela. |
+
+#### Fluxo Principal
+
+1. Paciente acessa a tela Financeira no aplicativo móvel.
+2. Aplicativo envia uma requisição `GET /api/v1/bff/financeiro` com o token JWT.
+3. Sistema valida o token JWT e busca as cobranças pendentes e pagas associadas ao paciente no banco de dados.
+4. Sistema retorna os lançamentos contendo valores, datas de vencimento, status (Pago, Pendente, Vencido) e, se aplicável, as chaves Pix Copia e Cola ou links de boletos integrados.
+5. Aplicativo exibe o extrato financeiro e disponibiliza as opções de cópia de chave Pix ou visualização de boletos.
+
+Fim do caso de uso.
+
+---
+
+### UC_033 – Consultar Documentos e Anamneses (BFF)
+
+| Campo | Descrição |
+|---|---|
+| **Atores** | Paciente |
+| **Pré-condições** | Paciente autenticado no aplicativo móvel. |
+| **Pós-condições** | Documentos médicos anexados e fichas de anamnese do paciente são exibidos para consulta. |
+
+#### Fluxo Principal
+
+1. Paciente accesses a tela de Documentos no aplicativo móvel.
+2. Aplicativo envia uma requisição `GET /api/v1/bff/documentos` com o token JWT.
+3. Sistema valida o token JWT e busca os registros de anamneses preenchidas e os arquivos de exames carregados no prontuário do paciente.
+4. Sistema retorna um payload contendo a lista de documentos e o status das anamneses.
+5. Aplicativo exibe a lista, oferecendo opções para baixar ou abrir os documentos em formato PDF.
+
+Fim do caso de uso.
+
+---
+
+### UC_034 – Realizar Check-in por Aproximação (Geofencing)
+
+| Campo | Descrição |
+|---|---|
+| **Atores** | Paciente |
+| **Pré-condições** | Paciente possui uma consulta agendada para o dia atual com status "Agendada" ou "Confirmada"; está localizado a até 100 metros da clínica. |
+| **Pós-condições** | Status do agendamento atualizado para `WAITING` e o paciente posicionado na fila de atendimento da clínica. |
+
+#### Fluxo Principal
+
+1. Paciente abre a tela de Agenda do app móvel no dia de sua consulta.
+2. Aplicativo exibe o botão "Fazer Check-in" para a consulta agendada de hoje.
+3. Paciente clica em "Fazer Check-in por Aproximação".
+4. Aplicativo solicita permissão e obtém a geolocalização do dispositivo (latitude e longitude) usando a Geolocation API nativa.
+5. Aplicativo envia as coordenadas em uma requisição `POST /api/v1/bff/checkin`.
+6. Sistema valida o token JWT e busca a latitude e longitude cadastradas para a clínica correspondente à consulta.
+7. Sistema calcula a distância em linha reta entre as coordenadas do paciente e as da clínica (usando a fórmula de Haversine).
+8. Sistema valida que a distância calculada é inferior ou igual a 100 metros.
+9. Sistema atualiza o status do agendamento para `WAITING` (Aguardando atendimento) e define o timestamp de entrada na fila.
+10. Sistema retorna sucesso e o aplicativo exibe a confirmação de entrada na fila de espera da clínica.
+
+Fim do caso de uso.
+
+#### Fluxos de Exceção
+
+**FE_01 – Distância excedida (Inicia no passo 8)**
+8.a.1) Sistema detecta que a distância do paciente até a clínica é superior a 100 metros.
+8.a.2) Sistema nega o check-in e retorna erro HTTP 400.
+8.a.3) Aplicativo apresenta a mensagem "Você está muito distante da clínica para realizar o check-in por aproximação. Aproxime-se do local ou faça a leitura do QR Code na recepção."
+
+Fim do caso de uso.
+
+**FE_02 – Permissão de geolocalização negada (Inicia no passo 4)**
+4.a.1) Aplicativo detecta que o paciente negou as permissões de acesso à localização do dispositivo ou que o GPS está inoperante.
+4.a.2) Aplicativo apresenta a mensagem "Não foi possível obter sua localização. Por favor, ative o GPS do celular ou faça o check-in através da leitura de QR Code."
+
+Fim do caso de uso.
+
+---
+
+### UC_035 – Realizar Check-in por Leitura de QR Code (Fallback)
+
+| Campo | Descrição |
+|---|---|
+| **Atores** | Paciente |
+| **Pré-condições** | Paciente possui uma consulta agendada para o dia atual com status "Agendada" ou "Confirmada"; está presente na recepção onde o QR Code está impresso. |
+| **Pós-condições** | Status do agendamento atualizado para `WAITING` e o paciente posicionado na fila de atendimento da clínica. |
+
+#### Fluxo Principal
+
+1. Paciente abre o aplicativo móvel no dia da consulta, localiza o agendamento de hoje e seleciona a opção "Fazer Check-in por QR Code".
+2. Aplicativo solicita permissão de câmera e exibe a tela de escaneamento.
+3. Paciente aponta o scanner de câmera para a imagem do QR Code exposto na clínica.
+4. Aplicativo realiza a leitura, validando o formato da string: `smiletech-checkin:{clinicId}`.
+5. Aplicativo extrai o `clinicId` e envia os dados no payload do `POST /api/v1/bff/checkin`.
+6. Sistema valida o token JWT e verifica se o `clinicId` lido corresponde à clínica da consulta do paciente.
+7. Sistema atualiza o status do agendamento para `WAITING` e grava a hora do check-in.
+8. Sistema retorna sucesso e o aplicativo apresenta a confirmação de entrada na fila.
+
+Fim do caso de uso.
+
+#### Fluxos de Exceção
+
+**FE_01 – QR Code inválido ou incorreto (Inicia no passo 4 ou 6)**
+4/6.a.1) Aplicativo ou backend detecta que a string lida não corresponde ao padrão esperado ou é de outra clínica.
+4/6.a.2) Sistema apresenta a mensagem "QR Code inválido para esta clínica ou consulta. Por favor, tente novamente ou fale com a recepcionista."
+
+Fim do caso de uso.
+
+**FE_02 – Permissão de câmera negada ou inoperante (Inicia no passo 2)**
+2.a.1) Aplicativo detecta que o paciente negou a permissão de acesso à câmera do celular ou que o hardware da câmera está indisponível/inoperante.
+2.a.2) Aplicativo apresenta a mensagem "Não foi possível acessar a câmera do dispositivo. Por favor, verifique as permissões da câmera ou dirija-se à recepção da clínica para realizar o check-in."
+2.a.3) Paciente é orientado a solicitar o registro presencial de presença na recepção da clínica.
+
+Fim do caso de uso.
+
+---
+
+### UC_036 – Realizar Check-in de Paciente Presencial (Agenda)
+
+| Campo | Descrição |
+|---|---|
+| **Atores** | Recepcionista, Administrador |
+| **Pré-condições** | Paciente com agendamento marcado para o dia atual está fisicamente presente na recepção e solicita registro manual de chegada. |
+| **Pós-condições** | Status do agendamento atualizado para `WAITING` e paciente integrado à fila de atendimento física e digital. |
+
+#### Fluxo Principal
+
+1. Recepcionista acessa a aba Agenda ou Fila de Atendimento no painel administrativo web do SmileTech.
+2. Recepcionista localiza o agendamento correspondente ao paciente que acaba de chegar presencialmente.
+3. Recepcionista aciona o comando "Realizar Check-in" ou "Registrar Presença".
+4. Sistema valida se a consulta é do dia atual.
+5. Sistema atualiza o status da consulta para `WAITING` (Aguardando atendimento).
+6. Sistema registra a hora do check-in manual e atualiza a fila de atendimento em tempo real por ordem de chegada.
+7. Sistema atualiza a tela do painel web exibindo o paciente na fila de espera.
+
+Fim do caso de uso.
+
+---
+
+### UC_037 – Receber Notificação de Chamada In-App
+
+| Campo | Descrição |
+|---|---|
+| **Atores** | Paciente, Sistema |
+| **Pré-condições** | Paciente com check-in realizado e consulta no status `WAITING` (Aguardando atendimento). O aplicativo do paciente está aberto (em primeiro plano). |
+| **Pós-condições** | O paciente é alertado visualmente na tela de que foi chamado e deve ir ao consultório. |
+
+#### Fluxo Principal
+
+1. O dentista ou recepcionista altera o status do agendamento para `IN_PROGRESS` (Em atendimento) no painel web (UC_014).
+2. Sistema detecta a mudança de status e envia um evento em tempo real (via WebSocket ou Server-Sent Events / polling de curta duração) para a conexão ativa do aplicativo móvel do paciente.
+3. O aplicativo móvel do paciente (em primeiro plano) recebe o evento de chamada.
+4. O aplicativo exibe um alerta de chamada destacado cobrindo a tela: "Você foi chamado! Dirija-se ao consultório do(a) Dr(a) [Nome do Dentista]." com feedback de vibração no celular.
+5. Paciente visualiza o alerta e clica em "Entendi".
+6. O aplicativo remove o alerta e atualiza a exibição visual da consulta na tela para o status "Em atendimento".
+
+Fim do caso de uso.
+
+---
+
+### UC_038 – Exibir QR Code de Check-in na Fila de Atendimento
+
+| Campo | Descrição |
+|---|---|
+| **Atores** | Recepcionista, Administrador, Dentista |
+| **Pré-condições** | Usuário administrativo autenticado no painel web; na tela Fila de Atendimento. |
+| **Pós-condições** | O QR Code correspondente à clínica ativa é renderizado e exibido na tela para escaneamento. |
+
+#### Fluxo Principal
+
+1. O usuário acessa a tela de Fila de Atendimento no painel web.
+2. O sistema carrega as informações do usuário e da clínica ativa (`clinicId`).
+3. O usuário clica no botão "QR Code de Check-in" posicionado no canto superior direito do cabeçalho da Fila.
+4. O sistema abre um Modal de exibição na tela.
+5. O sistema obtém o `clinicId` e gera em tempo real a string de check-in: `smiletech-checkin:{clinicId}`.
+6. O sistema renderiza o QR Code correspondente e o exibe no centro do Modal com instruções claras para o paciente.
+7. O paciente aponta a câmera do celular para a tela e realiza o escaneamento para fazer o check-in (UC_035).
+8. Opcionalmente, o usuário clica no botão "Imprimir" para gerar uma versão impressa do QR Code (FA_01).
+9. O usuário clica no botão "Fechar" ou fora do Modal para encerrar a visualização.
+10. O sistema fecha o Modal.
+
+Fim do caso de uso.
+
+#### Fluxos Alternativos
+
+**FA_01 – Imprimir QR Code (Inicia no passo 8)**
+1. O usuário seleciona a opção "Imprimir".
+2. O sistema abre uma nova janela do navegador formatada especificamente para impressão.
+3. O sistema renderiza o QR Code, o nome da clínica e as instruções de check-in na nova janela.
+4. O sistema dispara a janela de impressão nativa do navegador (`window.print`).
+5. O usuário confirma a impressão e o sistema fecha a janela temporária.
+
+Fim do caso de uso.
+
+---
+
 ## Apêndice – Mapeamento Ator × Caso de Uso
 
-| Caso de Uso | Recepcionista | Dentista | Administrador | Sistema |
-|---|:---:|:---:|:---:|:---:|
-| UC_001 – Realizar Login | ✅ | ✅ | ✅ (herda) | — |
-| UC_002 – Realizar Logout | ✅ | ✅ | ✅ (herda) | — |
-| UC_003 – Recuperar Senha | ✅ | ✅ | ✅ (herda) | — |
-| UC_004 – Gerenciar Pacientes | ✅ | ✅ | ✅ (herda) | — |
-| UC_005 – Registrar Anamnese | — | ✅ | ✅ (herda) | — |
-| UC_006 – Anexar Documentos | ✅ | ✅ | ✅ (herda) | — |
-| UC_007 – Gerenciar Agendamentos | ✅ | — | ✅ (herda) | — |
-| UC_008 – Visualizar Calendário | ✅ | ✅ | ✅ (herda) | — |
-| UC_009 – Configurar Grade de Horários | — | — | ✅ | — |
-| UC_010 – Bloquear Horário | — | ✅ | ✅ (herda) | — |
-| UC_011 – Gerenciar Planos de Tratamento | — | ✅ | ✅ (herda) | — |
-| UC_012 – Aprovar Plano de Tratamento | — | ✅ | ✅ (herda) | ✅ (gera cobrança) |
-| UC_013 – Registrar Procedimento no Odontograma | — | ✅ | ✅ (herda) | — |
-| UC_014 – Registrar Evolução Clínica (SOAP) | — | ✅ | ✅ (herda) | — |
-| UC_015 – Consultar Histórico Clínico | — | ✅ | ✅ (herda) | — |
-| UC_016 – Gerenciar Modelos de Termos | — | — | ✅ | — |
-| UC_017 – Registrar Aceite de Termo | ✅ | ✅ | ✅ (herda) | — |
-| UC_018 – Gerenciar Cobranças | — | — | ✅ | ✅ (auto) |
-| UC_019 – Registrar Pagamento | ✅ | — | ✅ (herda) | — |
-| UC_020 – Gerenciar Despesas | — | — | ✅ | — |
-| UC_021 – Configurar Regras de Comissão | — | — | ✅ | — |
-| UC_022 – Visualizar Dashboard | — | — | ✅ | — |
-| UC_023 – Gerar Relatório Financeiro | — | — | ✅ | — |
-| UC_024 – Gerenciar Usuários | — | — | ✅ | — |
-| UC_025 – Configurar Permissões (RBAC) | — | — | ✅ | — |
-| UC_026 – Gerenciar Clínicas | — | — | ✅ | — |
-| UC_027 – Alternar Contexto de Clínica | ✅ | ✅ | ✅ (herda) | — |
+| Caso de Uso | Recepcionista | Dentista | Administrador | Paciente | Sistema |
+|---|:---:|:---:|:---:|:---:|:---:|
+| UC_001 – Realizar Login | ✅ | ✅ | ✅ (herda) | — | — |
+| UC_002 – Realizar Logout | ✅ | ✅ | ✅ (herda) | — | — |
+| UC_003 – Recuperar Senha | ✅ | ✅ | ✅ (herda) | — | — |
+| UC_004 – Gerenciar Pacientes | ✅ | ✅ | ✅ (herda) | — | — |
+| UC_005 – Registrar Anamnese | — | ✅ | ✅ (herda) | — | — |
+| UC_006 – Anexar Documentos | ✅ | ✅ | ✅ (herda) | — | — |
+| UC_007 – Gerenciar Agendamentos | ✅ | — | ✅ (herda) | — | — |
+| UC_008 – Visualizar Calendário | ✅ | ✅ | ✅ (herda) | — | — |
+| UC_009 – Configurar Grade de Horários | — | — | ✅ | — | — |
+| UC_010 – Bloquear Horário | — | ✅ | ✅ (herda) | — | — |
+| UC_011 – Gerenciar Planos de Tratamento | — | ✅ | ✅ (herda) | — | — |
+| UC_012 – Aprovar Plano de Tratamento | — | ✅ | ✅ (herda) | — | ✅ (gera cobrança) |
+| UC_013 – Registrar Procedimento no Odontograma | — | ✅ | ✅ (herda) | — | — |
+| UC_014 – Registrar Evolução Clínica (SOAP) | — | ✅ | ✅ (herda) | — | — |
+| UC_015 – Consultar Histórico Clínico | — | ✅ | ✅ (herda) | — | — |
+| UC_016 – Gerenciar Modelos de Termos | — | — | ✅ | — | — |
+| UC_017 – Registrar Aceite de Termo | ✅ | ✅ | ✅ (herda) | — | — |
+| UC_018 – Gerenciar Cobranças | — | — | ✅ | — | ✅ (auto) |
+| UC_019 – Registrar Pagamento | ✅ | — | ✅ (herda) | — | — |
+| UC_020 – Gerenciar Despesas | — | — | ✅ | — | — |
+| UC_021 – Configurar Regras de Comissão | — | — | ✅ | — | — |
+| UC_022 – Visualizar Dashboard | — | — | ✅ | — | — |
+| UC_023 – Gerar Relatório Financeiro | — | — | ✅ | — | — |
+| UC_024 – Gerenciar Usuários | — | — | ✅ | — | — |
+| UC_025 – Configurar Permissões (RBAC) | — | — | ✅ | — | — |
+| UC_026 – Gerenciar Clínicas | — | — | ✅ | — | — |
+| UC_027 – Alternar Contexto de Clínica | ✅ | ✅ | ✅ (herda) | — | — |
+| UC_028 – Solicitar Código de Login (OTP) | — | — | — | ✅ | ✅ (envia e-mail) |
+| UC_029 – Realizar Login no App (OTP) | — | — | — | ✅ | — |
+| UC_030 – Consultar Perfil e Dados Pessoais (BFF) | — | — | — | ✅ | — |
+| UC_031 – Consultar Agenda de Consultas (BFF) | — | — | — | ✅ | — |
+| UC_032 – Consultar Financeiro do Paciente (BFF) | — | — | — | ✅ | — |
+| UC_033 – Consultar Documentos e Anamneses (BFF) | — | — | — | ✅ | — |
+| UC_034 – Realizar Check-in por Aproximação (Geofencing) | — | — | — | ✅ | — |
+| UC_035 – Realizar Check-in por Leitura de QR Code | — | — | — | ✅ | — |
+| UC_036 – Realizar Check-in de Paciente Presencial (Agenda) | ✅ | — | ✅ (herda) | — | — |
+| UC_037 – Receber Notificação de Chamada In-App | — | — | — | ✅ | ✅ (envia sinal) |
+| UC_038 – Exibir QR Code de Check-in na Fila de Atendimento | ✅ | ✅ | ✅ (herda) | — | — |
+

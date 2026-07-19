@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useHistory } from 'react-router-dom';
 import { IonButton, IonContent, IonIcon, IonPage, IonSpinner, IonToast, useIonViewWillEnter } from '@ionic/react';
 import { chevronForwardOutline } from 'ionicons/icons';
@@ -77,6 +77,48 @@ const Agenda: React.FC = () => {
     void loadAgenda();
     void loadPendingNotifications();
   }, [loadAgenda, loadPendingNotifications]);
+
+  // Efeito para monitorar chamada do paciente (polling curto de 5s enquanto estiver Aguardando)
+  useEffect(() => {
+    const hasWaitingAppt = appointments.some(
+      (item) => isToday(item.scheduledAt) && item.status === 'Aguardando'
+    );
+
+    if (!hasWaitingAppt) return;
+
+    const intervalId = setInterval(async () => {
+      try {
+        const data = await apiFetch('/v1/bff/agenda');
+        
+        // Localiza se o agendamento que estava Aguardando agora está Em atendimento
+        const oldWaitingAppt = appointments.find((old) => old.status === 'Aguardando');
+        const newApptStatus = data.find((newAppt: any) => newAppt.id === oldWaitingAppt?.id);
+
+        if (newApptStatus && newApptStatus.status === 'Em atendimento') {
+          // Dispara alerta persistente de chamada in-app
+          setNotificationFeedback({
+            message: `Você foi chamado! Dirija-se ao consultório do(a) ${newApptStatus.dentist}.`,
+            color: 'success',
+          });
+
+          // Dispara vibração nativa (se suportado pelo dispositivo)
+          if (typeof window !== 'undefined' && window.navigator && window.navigator.vibrate) {
+            window.navigator.vibrate([200, 100, 200]);
+          }
+
+          // Atualiza a lista local com o novo status
+          setAppointments(data);
+        } else if (JSON.stringify(data) !== JSON.stringify(appointments)) {
+          // Atualiza silenciosamente se houver outras alterações na agenda
+          setAppointments(data);
+        }
+      } catch (error) {
+        console.error('Falha no polling de status de chamada:', error);
+      }
+    }, 5000); // 5 segundos
+
+    return () => clearInterval(intervalId);
+  }, [appointments, apiFetch]);
 
   const upcoming = appointments.filter((item) => item.group === 'upcoming');
   const historyItems = appointments.filter((item) => item.group === 'history');
@@ -220,7 +262,13 @@ const Agenda: React.FC = () => {
             isOpen={notificationFeedback !== null}
             message={notificationFeedback?.message}
             color={notificationFeedback?.color}
-            duration={3000}
+            duration={notificationFeedback?.message.includes('chamado') ? 15000 : 3000}
+            buttons={notificationFeedback?.message.includes('chamado') ? [
+              {
+                text: 'Entendi',
+                role: 'cancel',
+              }
+            ] : undefined}
             position="bottom"
             onDidDismiss={() => setNotificationFeedback(null)}
           />
