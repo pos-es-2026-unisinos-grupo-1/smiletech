@@ -118,6 +118,79 @@ Para o **Android Studio**, abra diretamente a pasta `mobile/android/` (pasta do 
 
 ---
 
+### Guia do Aplicativo Mobile (Emulador & Debugging)
+
+Esta seção detalha como compilar, rodar no emulador Android e debugar o aplicativo móvel do paciente (Ionic React + Capacitor).
+
+#### 📱 1. Compilar e Gerar o APK no Emulador
+
+Para rodar o app mobile no emulador Android via linha de comando:
+
+```bash
+# 1. Compila os assets do React/Vite no workspace mobile
+npm run build -w mobile
+
+# 2. Sincroniza os assets compilados com o projeto Android
+npx cap sync android -w mobile
+
+# 3. Compila o APK Debug no Gradle
+cd mobile/android && ./gradlew assembleDebug
+
+# 4. Instala o APK diretamente no emulador em execução
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+> **Nota (Android Studio):** Você também pode abrir a pasta `mobile/android/` diretamente no Android Studio e clicar no botão **Run (Shift+F10)** com o emulador selecionado.
+
+---
+
+#### 📷 2. Configurar a Câmera do Emulador (para Leitura de QR Code)
+
+Para testar o escaneamento de QR Code no emulador, você pode transmitir a câmera do seu próprio computador (webcam) para o emulador:
+
+1. No Android Studio, acesse o **Device Manager**.
+2. Clique no ícone de lápis (*Edit*) do emulador em uso (ex: `Medium_Phone`) → **Show Advanced Settings**.
+3. Na seção **Camera**, altere **Back Camera** de `VirtualScene` para **`Webcam0`**.
+4. Reinicie o emulador. A câmera traseira do emulador utilizará a webcam física do seu notebook/PC, permitindo que você aponte um QR Code na frente da webcam!
+
+> **Alternativa (Virtual Scene):** Se mantiver a câmera em `VirtualScene`, abra a câmera dentro do app e mantenha pressionada a tecla `Shift` + mova o mouse (ou teclas `W`, `A`, `S`, `D`) para girar a visão 3D até a parede com a imagem virtual do QR Code.
+
+---
+
+#### 🐛 3. Como Debugar e Visualizar os Logs
+
+##### Método A: Chrome DevTools Inspect (Recomendado ⭐)
+
+Como o app roda dentro de um WebView Android, o Google Chrome permite inspecionar logs do `console.log`, erros de JS e requisições HTTP em tempo real:
+
+1. Abra o **Google Chrome** no seu computador.
+2. Acesse o endereço:
+   ```text
+   chrome://inspect/#devices
+   ```
+3. Na seção **Remote Target**, localize o emulador (`emulator-5554`) e o processo do aplicativo (`ionic-app-base` ou `SmileTech`).
+4. Clique em **Inspect**.
+5. Uma janela do DevTools se abrirá:
+   - **Aba Console**: exibe logs de JavaScript, scanner nativo e erros em tempo real.
+   - **Aba Network**: monitora chamadas HTTP enviadas às APIs do BFF.
+
+##### Método B: Terminal com `adb logcat` (Logs Nativos do Android)
+
+Para visualizar permissões do sistema Android, logs nativos da câmera ou erros de compilação/WebView:
+
+```bash
+# Ver apenas erros nativos do aplicativo:
+adb logcat *:E
+
+# Ver logs do WebView/Chromium:
+adb logcat -s chromium
+
+# Limpar buffer e acompanhar logs em tempo real:
+adb logcat -c && adb logcat | grep -i "chromium\|camera\|smiletech"
+```
+
+---
+
 ### Comandos do Monorepo (NPM Workspaces)
 
 Todos os comandos abaixo devem ser executados na **raiz do projeto**:
