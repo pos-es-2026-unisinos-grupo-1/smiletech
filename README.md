@@ -1,288 +1,322 @@
 # SmileTech - Sistema de Gestão para Clínicas Odontológicas
 
-Sistema completo para gestão de clínicas odontológicas desenvolvido com **NestJS** e **React**, projetado para centralizar operações, melhorar a experiência dos pacientes e fornecer indicadores estratégicos para gestão do negócio.
+Sistema completo para gestão de clínicas odontológicas, arquitetado como **monorepo NPM Workspaces** com backend em NestJS, frontend web em React e aplicativo mobile em Ionic/Capacitor.
 
 ---
 
 ## Desenvolvimento Local
 
-Esta seção descreve os passos necessários para configurar e rodar o ambiente de desenvolvimento local do SmileTech utilizando **NPM Workspaces**.
+Esta seção descreve os passos necessários para configurar e rodar o ambiente de desenvolvimento do SmileTech.
 
 ### Pré-requisitos
+
 * **Docker** & **Docker Compose** instalados na máquina física.
-* **VS Code** com a extensão **Dev Containers** (altamente recomendado).
-* *Caso não utilize Dev Container*: Node.js `v22+` ou `v23+` e npm `10+` instalados no host.
+* **VS Code** com a extensão **Dev Containers** (altamente recomendado para backend + frontend).
+* **Android Studio** instalado (para desenvolvimento mobile).
+* *Caso não utilize Dev Container*: Node.js `v22+` e npm `10+` instalados no host.
 
 ---
 
-### Passo 1: Inicialização e Dependências
+### Passo 1: Variáveis de Ambiente
 
-Na raiz do projeto (seja dentro do Dev Container ou no host), instale todas as dependências de uma vez:
+Copie o arquivo `.env.example` (ou edite o `.env` existente) na raiz do projeto:
+
+```env
+# Banco de dados
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/smiletech?schema=public"
+
+# JWT — TROQUE ESTE VALOR antes de qualquer deploy!
+JWT_SECRET=troque-por-uma-chave-forte-e-aleatoria
+
+# Backend
+PORT=3000
+API_PREFIX=api
+
+# Frontend (consumido pelo Vite)
+VITE_API_URL=http://localhost:3000/api
+
+# E-mail local (Mailpit)
+SMTP_HOST=localhost
+SMTP_PORT=1025
+SMTP_USER=""
+SMTP_PASS=""
+FRONTEND_URL=http://localhost:5173
+```
+
+> [!CAUTION]
+> **Nunca** faça deploy com `JWT_SECRET` contendo valores de placeholder. Gere uma chave forte com: `openssl rand -hex 64`
+
+---
+
+### Passo 2: Instalar Dependências
+
+Na raiz do projeto, instale as dependências de todos os workspaces de uma vez:
+
 ```bash
 npm install
 ```
-Isso instalará os pacotes do backend e frontend de forma unificada e criará as referências cruzadas corretas do Workspace.
 
 ---
 
-### Passo 2: Execução do Projeto
+### Passo 3: Subir os Serviços de Infraestrutura
 
-#### Método A: Usando VS Code Dev Container (Recomendado)
+```bash
+docker compose up -d
+```
+
+Isso iniciará os serviços auxiliares:
+
+| Serviço | Porta | Uso |
+|---|---|---|
+| PostgreSQL | `5432` | Banco de dados principal |
+| Redis | `6379` | Reservado para cache futuro |
+| RabbitMQ | `5672` / `15672` | Reservado para mensageria futura |
+| Mailpit (SMTP local) | `1025` (SMTP) / `8025` (UI) | Captura de e-mails em desenvolvimento |
+
+---
+
+### Passo 4: Sincronizar o Banco de Dados
+
+Aplique as migrations e gere o Prisma Client:
+
+```bash
+npm run prisma:migrate
+npm run prisma:generate
+```
+
+Opcionalmente, popule o banco com dados de teste:
+
+```bash
+npm run prisma:seed
+```
+
+---
+
+### Passo 5: Executar o Projeto
+
+#### Método A: Usando VS Code Dev Container (Recomendado para backend + frontend)
+
 1. Abra a pasta raiz do projeto no VS Code.
-2. Quando solicitado, clique em **Reopen in Container** (ou via menu `Ctrl+Shift+P` -> `Dev Containers: Reopen in Container`).
-3. O Dev Container iniciará automaticamente os serviços do Docker Compose (PostgreSQL, Redis, RabbitMQ).
-4. No terminal do Dev Container na raiz, execute o comando para subir ambos os apps simultaneamente:
+2. Quando solicitado, clique em **Reopen in Container** (ou `Ctrl+Shift+P` → `Dev Containers: Reopen in Container`).
+3. O Dev Container iniciará automaticamente os serviços do Docker Compose.
+4. No terminal do Dev Container, execute:
    ```bash
    npm run dev
    ```
+   Isso inicia o backend (porta `3000`) e o frontend web (porta `5173`) simultaneamente.
 
-#### Método B: Execução Manual (No Host/Máquina Física)
-1. Suba os serviços auxiliares na raiz do projeto:
-   ```bash
-   docker compose up -d
-   ```
-2. Configure as variáveis de ambiente copiando o `.env.example` para `.env` na raiz.
-3. Se necessário, sincronize o schema do banco rodando o prisma de dentro do workspace do backend:
-   ```bash
-   npx prisma db push backend
-   ```
-4. Execute o comando para subir os apps na raiz:
-   ```bash
-   npm run dev
-   ```
-5. Execute o comando para incluir as seed's (dados iniciais do banco):
-   ```bash
-   npx prisma db seed
-   ```
+#### Método B: Execução no Host (para incluir o Mobile)
+
+Com os serviços Docker já rodando (Passo 3):
+
+```bash
+# Sobe backend + frontend + mobile
+npm run dev:all
+```
+
+Para o **Android Studio**, abra diretamente a pasta `mobile/android/` (pasta do projeto Gradle).
+
 ---
 
 ### Comandos do Monorepo (NPM Workspaces)
 
-Todos os comandos abaixo devem ser rodados a partir da **raiz do projeto**:
+Todos os comandos abaixo devem ser executados na **raiz do projeto**:
+
+#### Execução
 
 | Comando | Descrição |
 |---|---|
-| `npm run dev` | Inicia o Backend (NestJS watch) e o Frontend Web (Vite) de forma paralela no Dev Container. |
-| `npm run dev:all` | Inicia o Backend, Frontend Web e Frontend Mobile em paralelo no host físico. |
-| `npm run dev:backend` | Inicia apenas o servidor do Backend. |
-| `npm run dev:frontend` | Inicia apenas o servidor do Frontend Web. |
-| `npm run dev:mobile` | Inicia apenas o servidor do Frontend Mobile. |
-| `npm run build` | Compila o Backend e o Frontend Web para produção de forma sequencial. |
-| `npm run build:backend` | Compila o Backend individualmente. |
-| `npm run build:frontend` | Compila o Frontend Web individualmente. |
-| `npm run build:mobile` | Compila o Frontend Mobile individualmente. |
-| `npm run lint` | Executa o linter (ESLint) em todos os workspaces (backend, frontend e mobile). |
-| `npm run prisma:migrate` | Cria e aplica migrações do Prisma no banco local. |
-| `npm run prisma:generate` | Gera o cliente do Prisma Client atualizado. |
-| `npm run prisma:studio` | Abre a interface web do Prisma Studio para ver/editar dados do banco. |
-| `npm run prisma:seed` | Executa o script de dados iniciais (seed) no banco local. |
-| `npm run prisma:deploy` | Aplica migrações pendentes em ambiente de produção (seguro). |
+| `npm run dev` | Inicia Backend + Frontend Web (Dev Container) |
+| `npm run dev:all` | Inicia Backend + Frontend Web + Mobile (host) |
+| `npm run dev:backend` | Inicia apenas o Backend (NestJS watch) |
+| `npm run dev:frontend` | Inicia apenas o Frontend Web (Vite) |
+| `npm run dev:mobile` | Inicia apenas o Frontend Mobile (Vite/Ionic) |
 
+#### Build
+
+| Comando | Descrição |
+|---|---|
+| `npm run build` | Compila Backend + Frontend Web para produção |
+| `npm run build:backend` | Compila apenas o Backend |
+| `npm run build:frontend` | Compila apenas o Frontend Web |
+| `npm run build:mobile` | Compila apenas o Mobile (gera `dist/` para Capacitor) |
+
+#### Qualidade
+
+| Comando | Descrição |
+|---|---|
+| `npm run lint` | Executa ESLint em todos os workspaces |
+
+#### Banco de Dados (Prisma)
+
+| Comando | Descrição |
+|---|---|
+| `npm run prisma:migrate` | Cria e aplica migrations (desenvolvimento) |
+| `npm run prisma:generate` | Gera o Prisma Client |
+| `npm run prisma:studio` | Abre a interface visual do Prisma Studio |
+| `npm run prisma:seed` | Popula o banco com dados de teste |
+| `npm run prisma:deploy` | Aplica migrations em produção (seguro) |
 
 ---
 
-### Simulador de Autenticação (Offline)
+### Simulador de Login (Desenvolvimento)
 
-Durante o desenvolvimento local, você não precisa de uma conexão ativa com o Supabase na nuvem. O backend conta com um simulador local de JWT:
-* Chame o endpoint `POST http://localhost:3000/api/auth/simulate` com um JSON no body contendo `{ "email": "dev@smiletech.com", "name": "Dev", "role": "DENTIST" }`.
-* Exemplo de comando `curl` para gerar o token:
-  ```bash
-  curl -s -X POST http://localhost:3000/api/auth/simulate \
-    -H "Content-Type: application/json" \
-    -d '{"email": "dev@smiletech.com", "name": "Dr. Cassio Fiuza", "role": "DENTIST"}'
-  ```
-* A API retornará um token JWT simulado assinado com a sua chave local do `.env` (`SUPABASE_JWT_SECRET`).
-* Use esse token no cabeçalho `Authorization: Bearer <token>` para acessar as rotas protegidas (exemplo com `GET /api/auth/me`):
-  ```bash
-  curl -s -X GET http://localhost:3000/api/auth/me \
-    -H "Authorization: Bearer <SEU_TOKEN_AQUI>"
-  ```
+O backend expõe um endpoint especial para simular autenticação **sem precisar de credenciais reais** no banco:
+
+```bash
+curl -s -X POST http://localhost:3000/api/auth/simulate \
+  -H "Content-Type: application/json" \
+  -d '{"email": "dev@smiletech.com", "name": "Dr. Dev", "role": "DENTIST"}'
+```
+
+A resposta retornará um `token` JWT. Use-o para autenticar requests protegidos:
+
+```bash
+curl -s -X GET http://localhost:3000/api/auth/me \
+  -H "Authorization: Bearer <SEU_TOKEN_AQUI>"
+```
+
+> [!NOTE]
+> Este endpoint (`/auth/simulate`) existe **apenas para desenvolvimento**. Ele gera tokens assinados com o `JWT_SECRET` local. Deve ser removido ou bloqueado em ambientes de produção.
 
 ---
 
 ## Gestão do Banco de Dados (Prisma)
 
-A gestão do banco de dados PostgreSQL é realizada por meio do **Prisma ORM**. Abaixo estão descritos os fluxos ideais e dicas de gerenciamento para evitar erros de consistência ou perda de dados.
+Todos os comandos do Prisma podem ser executados diretamente da **raiz do projeto**.
 
-Todos os comandos do Prisma listados abaixo devem ser executados diretamente da **raiz do projeto**, aproveitando a estrutura de workspaces do npm.
+### 🛠️ Ambiente de Desenvolvimento
 
-### 🛠️ Ambiente de Desenvolvimento (Dev)
-
-No desenvolvimento local, o foco é ter agilidade para testar novas modelagens e atualizar o schema.
-
-1. **Alteração do Schema**:
-   Sempre que modificar o arquivo [schema.prisma](file:///home/cassiofiuza/Projetos/smiletech/backend/prisma/schema.prisma), gere e aplique a migração local rodando o seguinte comando na raiz:
+1. **Criar/Aplicar Migrations** (após alterar o [schema.prisma](file:///home/cassiofiuza/Projetos/smiletech/backend/prisma/schema.prisma)):
    ```bash
-   npm run prisma:migrate -- --name <nome_da_sua_migracao>
+   npm run prisma:migrate -- --name <nome_da_migracao>
    ```
-   *(O `--` é necessário para repassar o argumento `--name` para o script do Prisma).*
+   *(O `--` é necessário para repassar o argumento `--name` para o script).*
 
-2. **Gerar o Cliente Prisma**:
-   Para atualizar o Prisma Client gerado no seu `node_modules` local após qualquer alteração de schema:
+2. **Gerar o Prisma Client** (após qualquer alteração no schema):
    ```bash
    npm run prisma:generate
    ```
 
-3. **Visualizar Dados (Prisma Studio)**:
-   Para abrir o visualizador interativo de tabelas do banco de dados no seu navegador:
+3. **Abrir o Prisma Studio** (interface visual para inspecionar o banco):
    ```bash
    npm run prisma:studio
    ```
 
-4. **Popular o Banco Manualmente (Seed)**:
-   Para popular o banco com dados de teste iniciais definidos em `seed.ts` sem resetar as tabelas:
+4. **Executar Seed** (popular com dados de teste sem resetar as tabelas):
    ```bash
    npm run prisma:seed
    ```
 
-5. **⚠️ Dica de Resolução de Problemas (`P3015`)**:
-   Se ocorrer um erro indicando que o arquivo `migration.sql` não pôde ser encontrado (`P3015`), verifique se há pastas vazias em `backend/prisma/migrations/`. Se houver, apague a pasta vazia e execute o comando abaixo na raiz para sincronizar:
+5. **⚠️ Resolução de Erro `P3015`**: Se aparecer erro de `migration.sql` não encontrado, verifique se há pastas vazias em `backend/prisma/migrations/`. Apague a pasta vazia e execute:
    ```bash
    npm run prisma:migrate
    ```
 
 ---
 
-### 🚀 Ambiente de Produção (Prod)
-
-Em ambiente de produção, **segurança e persistência de dados são prioridades absolutas**.
+### 🚀 Ambiente de Produção
 
 > [!CAUTION]
-> **NUNCA** execute `npm run prisma:migrate` em produção. Esse comando é voltado para desenvolvimento e pode apagar/resetar tabelas de forma destrutiva para forçar modificações.
+> **NUNCA** execute `npm run prisma:migrate` em produção. Esse comando é para desenvolvimento e pode ser destrutivo. Use apenas `npm run prisma:deploy`.
 
-1. **Deploy Seguro de Migrações**:
-   Para aplicar novas migrações que já foram criadas e testadas localmente (armazenadas na pasta `prisma/migrations/`), utilize o comando seguro a partir da raiz:
+1. **Aplicar Migrations em Produção**:
    ```bash
    npm run prisma:deploy
    ```
-   *Este comando apenas aplica as migrations pendentes de forma incremental e segura, sem risco de apagar seus dados de produção.*
+   Este comando aplica apenas as migrations pendentes de forma incremental e segura.
 
-2. **Gestão de Seeds em Produção**:
-   * O arquivo de seed de desenvolvimento ([seed.ts](file:///home/cassiofiuza/Projetos/smiletech/backend/prisma/seed.ts)) utiliza comandos destrutivos como `.deleteMany()` e cria dados de teste de forma estática. Não execute o seed de desenvolvimento em produção.
-   * Se precisar carregar dados estáticos indispensáveis para o sistema (ex: perfis de usuário padrão, tipos de procedimentos básicos), crie migrações de dados baseadas em comandos de `upsert` (insere se não existe, atualiza se necessário) ou scripts independentes de provisionamento.
+2. **Seeds em Produção**: O arquivo [seed.ts](file:///home/cassiofiuza/Projetos/smiletech/backend/prisma/seed.ts) usa `.deleteMany()` e é destrutivo. **Não execute em produção**. Para dados iniciais obrigatórios, crie migrations de dados com `upsert`.
 
-3. **Backup Pré-Deploy**:
-   * Crie o hábito de rodar um dump de backup do banco de dados PostgreSQL antes de executar qualquer comando de deploy de migrações (`npx prisma migrate deploy`).
+3. **Backup Pré-Deploy**: Faça um dump do PostgreSQL antes de aplicar migrations em produção.
 
 ---
 
-## Funcionalidades
+## Estrutura do Projeto
 
-### Para Dentistas e Equipe
-
-#### Gestão de Pacientes
-
-* Cadastro centralizado de pacientes
-* Histórico clínico completo
-* Informações de convênios
-* Agrupamento familiar
-* Upload de documentos e exames
-
-#### Agenda Inteligente
-
-* Calendário visual
-* Drag-and-drop para reagendamento
-* Detecção de conflitos
-* Confirmação automática
-* Lembretes via WhatsApp, SMS e E-mail
-
-#### Planos de Tratamento
-
-* Criação de orçamentos e propostas
-* Tratamentos em múltiplas etapas
-* Anexação de imagens e exames
-* Aprovação digital
-* Geração automática de cobranças
-
-#### Financeiro
-
-* Emissão de cobranças
-* Integração com gateways de pagamento
-* Parcelamento
-* Controle de inadimplência
-* Envio automático de links de pagamento
-
-#### Prescrições Digitais
-
-* Catálogo de medicamentos
-* Modelos de receituário
-* Assinatura digital
-* Exportação em PDF
-
-#### Prontuário Eletrônico
-
-* Modelo SOAP
-* Evoluções clínicas
-* Anexos de imagens
-* Templates reutilizáveis
-* Histórico completo de atendimentos
-
-#### Odontograma Digital
-
-* Mapa interativo dos dentes
-* Registro de procedimentos
-* Histórico visual de tratamentos
-* Notação odontológica padrão
-
-#### Termos de Consentimento
-
-* Assinatura eletrônica
-* Armazenamento automático
-* Controle de versões
-* Histórico de aceite
+```text
+smiletech/                    ← Raiz do monorepo (NPM Workspaces)
+├── backend/                  ← API NestJS 11
+│   ├── src/
+│   │   ├── modules/
+│   │   │   ├── auth/         ← Autenticação JWT local + OTP paciente + biometria
+│   │   │   ├── appointments/ ← Agendamentos, calendário, fila de atendimento
+│   │   │   ├── bff/          ← Backend for Frontend (app mobile do paciente)
+│   │   │   ├── clinics/      ← Gestão de clínicas e registro de nova clínica
+│   │   │   ├── dashboard/    ← Indicadores e resumo executivo
+│   │   │   ├── financial/    ← Cobranças (invoices), despesas e indicadores financeiros
+│   │   │   ├── mail/         ← Envio de e-mails via SMTP (Nodemailer)
+│   │   │   ├── patients/     ← Cadastro de pacientes, anamnese PDF e documentos
+│   │   │   ├── schedule-blocks/ ← Bloqueios de agenda por dentista
+│   │   │   ├── schedules/    ← Grade de horários dos dentistas
+│   │   │   └── users/        ← Gestão de usuários internos (ADMIN/DENTIST/RECEPTIONIST)
+│   │   ├── common/
+│   │   │   ├── decorators/   ← @GetUser()
+│   │   │   ├── guards/       ← ClinicActiveGuard (global)
+│   │   │   └── utils/        ← crypto.ts (PBKDF2), cpf.ts
+│   │   ├── prisma/           ← PrismaModule + PrismaService
+│   │   ├── app.module.ts
+│   │   ├── app.controller.ts ← GET /, GET auth/me, POST auth/simulate (dev only)
+│   │   └── main.ts
+│   └── prisma/
+│       ├── schema.prisma     ← 14 models (ver seção Arquitetura de Dados)
+│       ├── migrations/
+│       └── seed.ts
+│
+├── frontend/                 ← App Web React 19 + Vite + Tailwind CSS 4
+│   └── src/
+│       ├── components/
+│       │   ├── appointments/ ← Lista, Calendário, Fila de atendimento
+│       │   ├── auth/         ← Login, ForgotPassword, ResetPassword, RegisterClinic
+│       │   ├── dashboard/    ← Dashboard executivo
+│       │   ├── financial/    ← Visão geral financeira
+│       │   ├── layout/       ← DashboardLayout (sidebar + header)
+│       │   ├── patients/     ← Lista e Detalhes do paciente
+│       │   ├── settings/     ← Clínica, Usuários, Horários, Clínicas
+│       │   ├── ui/           ← Componentes base (ShadCN UI)
+│       │   └── users/        ← Gestão de usuários
+│       ├── contexts/         ← ApiContext (base URL)
+│       ├── lib/              ← utils (clsx/tailwind-merge)
+│       ├── router.tsx        ← Todas as rotas (TanStack Router)
+│       └── main.tsx          ← Interceptor global de fetch para 401
+│
+├── mobile/                   ← App Mobile Ionic React + Capacitor 8
+│   ├── src/
+│   │   ├── pages/            ← Telas do app
+│   │   ├── components/       ← Componentes Ionic
+│   │   ├── contexts/         ← Contextos React
+│   │   └── utils/            ← Utilitários
+│   ├── android/              ← Projeto Gradle (abrir no Android Studio)
+│   ├── ios/                  ← Projeto Xcode
+│   └── capacitor.config.ts   ← appId: com.smiletech.app
+│
+├── docker-compose.yml        ← PostgreSQL, Redis, RabbitMQ, Mailpit
+├── package.json              ← Scripts do monorepo + workspaces
+└── .env                      ← Variáveis de ambiente (não commitado)
+```
 
 ---
 
-### Para Proprietários e Gestores
+## Arquitetura de Dados (Prisma Schema)
 
-#### Dashboard Executivo
+O banco de dados tem **14 models** em PostgreSQL:
 
-* Receita em tempo real
-* Taxa de conversão de orçamentos
-* Indicadores de comparecimento
-* Evolução de faturamento
-* Ticket médio
-
-#### Relatórios Financeiros
-
-* Fluxo de caixa
-* Receitas e despesas
-* Relatórios mensais e anuais
-* Exportação para Excel e PDF
-
-#### Performance da Equipe
-
-* Produção por dentista
-* Conversão de tratamentos
-* Receita gerada
-* Metas e indicadores
-
-#### Gestão de Despesas
-
-* Cadastro de custos operacionais
-* Categorias de despesas
-* Relatórios comparativos
-
-#### Marketing e Relacionamento
-
-* Origem dos pacientes
-* Conversão de campanhas
-* Retenção e recorrência
-* Indicadores de engajamento
-
-#### Gestão Multiunidade
-
-* Suporte a múltiplas clínicas
-* Controle de acesso por unidade
-* Gestão de equipes
-* Perfis e permissões
-
-#### Compliance e Auditoria
-
-* Exportação de dados
-* Histórico de alterações
-* Logs de auditoria
-* Conformidade LGPD
+| Model | Descrição |
+|---|---|
+| `Clinic` | Clínica odontológica com dados cadastrais e geolocalização |
+| `User` | Usuário interno (ADMIN, DENTIST, RECEPTIONIST) com senha em hash PBKDF2 |
+| `LoginAttempt` | Registro de tentativas de login (bloqueio automático após 5 falhas em 30min) |
+| `PasswordRecoveryToken` | Tokens de recuperação de senha com expiração |
+| `Patient` | Paciente com dados pessoais, endereço e suporte a login biométrico |
+| `PatientOtp` | Códigos OTP de 6 dígitos para login de pacientes via e-mail |
+| `DentistSchedule` | Grade semanal de horários por dentista/dia da semana |
+| `ScheduleBlock` | Bloqueios de agenda (folgas, feriados, ausências) |
+| `Appointment` | Agendamento com status, notas clínicas e check-in |
+| `AppointmentNotification` | Fila de notificações para o app do paciente |
+| `Invoice` | Cobrança do paciente (Pix, Boleto, Cartão, Dinheiro) em centavos |
+| `Expense` | Despesa operacional da clínica por categoria |
+| `Anamnese` | Upload de PDF de anamnese do paciente |
+| `Document` | Upload de documentos e exames (EXAME, RADIOGRAFIA, etc.) |
 
 ---
 
@@ -290,232 +324,259 @@ Em ambiente de produção, **segurança e persistência de dados são prioridade
 
 ### Backend
 
-* Node.js 22+
-* NestJS 11
-* TypeScript
-* Prisma ORM
-* PostgreSQL
-* Redis
-* RabbitMQ
-* JWT Authentication
-* Swagger/OpenAPI
+| Tecnologia | Versão | Finalidade |
+|---|---|---|
+| Node.js | 22+ | Runtime |
+| NestJS | 11 | Framework principal |
+| TypeScript | 5.7+ | Linguagem |
+| Prisma ORM | 6.x | ORM + migrations |
+| PostgreSQL | 16 | Banco de dados |
+| Passport.js / passport-jwt | — | Autenticação JWT |
+| Nodemailer | 9+ | Envio de e-mails (SMTP) |
+| jsonwebtoken | 9+ | Geração/validação de tokens |
+| Redis | 7 (infra) | Reservado (cache futuro) |
+| RabbitMQ | 3 (infra) | Reservado (mensageria futura) |
 
-## Frontend
+> [!NOTE]
+> Redis e RabbitMQ estão presentes no `docker-compose.yml` como infraestrutura provisionada, mas ainda **não possuem integração implementada** no código do backend. São reservados para fases futuras.
 
-* React 19
-* TypeScript
-* Vite
-* Tailwind CSS
-* React Query (TanStack Query)
-* React Hook Form
-* Zod
-* ApexCharts
-* ShadCN UI
+### Frontend Web
 
-## Infraestrutura
+| Tecnologia | Versão | Finalidade |
+|---|---|---|
+| React | 19 | UI Framework |
+| TypeScript | 6.0 | Linguagem |
+| Vite | 8+ | Build tool |
+| Tailwind CSS | 4.x | Estilização |
+| TanStack Router | 1.x | Roteamento |
+| ShadCN UI / Radix UI | — | Componentes base |
+| Lucide React | 1.x | Ícones |
 
-* Docker
-* Docker Compose
-* Nginx
-* GitHub Actions
-* AWS / Azure / GCP
+### Mobile
 
-## Comunicação em Tempo Real
-
-* WebSockets
-* Socket.IO
-
-## Mensageria
-
-* RabbitMQ
-
----
-
-# Estrutura do Projeto
-
-```text
-smiletech/
-
-├── backend/
-│   ├── src/
-│   │   ├── modules/
-│   │   │   ├── auth/
-│   │   │   ├── patients/
-│   │   │   ├── appointments/
-│   │   │   ├── treatments/
-│   │   │   ├── invoices/
-│   │   │   ├── prescriptions/
-│   │   │   ├── dashboard/
-│   │   │   └── clinics/
-│   │   │
-│   │   ├── common/
-│   │   ├── config/
-│   │   ├── jobs/
-│   │   └── main.ts
-│   │
-│   ├── prisma/
-│   │   ├── schema.prisma
-│   │   ├── migrations/
-│   │   └── seed.ts
-│   │
-│   └── test/
-│
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── features/
-│   │   ├── services/
-│   │   ├── hooks/
-│   │   ├── layouts/
-│   │   └── routes/
-│   │
-│   ├── public/
-│   └── vite.config.ts
-│
-├── docs/
-├── docker/
-├── scripts/
-└── README.md
-```
+| Tecnologia | Versão | Finalidade |
+|---|---|---|
+| Ionic React | 8.x | Framework UI Mobile |
+| Capacitor | 8.x | Bridge nativo (iOS/Android) |
+| React Router | v5 | Roteamento |
+| Vite | 5+ | Build tool |
+| TypeScript | 5.9 | Linguagem |
 
 ---
 
-# Arquitetura
+## Segurança e Autenticação
 
-## Backend (Arquitetura Modular)
+O sistema utiliza **JWT local** (sem dependência de serviços externos):
 
-Cada domínio é implementado como um módulo independente:
-
-```text
-Patients Module
-├── Controller
-├── Service
-├── Repository
-├── DTOs
-├── Entities
-└── Events
-```
-
-Exemplos:
-
-* Auth Module
-* Patients Module
-* Appointments Module
-* Treatments Module
-* Financial Module
-* Prescription Module
-* Dashboard Module
-* Notification Module
+* **Autenticação interna** (ADMIN, DENTIST, RECEPTIONIST): E-mail + senha com hash PBKDF2. Token JWT assinado com `JWT_SECRET`.
+* **Autenticação do paciente**: OTP de 6 dígitos por e-mail (validade de 10min, cooldown de 60s entre envios). Suporte opcional a **login biométrico** via ECDSA (chave pública registrada no dispositivo).
+* **Bloqueio automático**: Conta bloqueada temporariamente após 5 tentativas de login falhadas em 30 minutos.
+* **Multi-tenant**: Cada requisição é validada com a `clinicId` embutida no JWT. O guard global `ClinicActiveGuard` impede acesso a clínicas inativas.
+* **RBAC**: Controle de acesso por roles (`ADMIN`, `DENTIST`, `RECEPTIONIST`, `PATIENT`) com guards específicos por endpoint.
+* **Recuperação de senha**: Fluxo completo via e-mail com token de uso único e expiração.
+* **Multi-clínica**: Usuários podem ter acesso a múltiplas clínicas e alternar entre elas via `POST /api/auth/switch-clinic`.
 
 ---
 
-# Segurança
+## Endpoints da API
 
-* JWT Authentication
-* Refresh Tokens
-* RBAC (Role Based Access Control)
-* Multi-Tenant por Clínica
-* Rate Limiting
-* Auditoria Completa
-* LGPD Compliance
-* Criptografia de dados sensíveis
+A API é servida em `http://localhost:3000/api`. Todos os endpoints (exceto os de autenticação e cadastro de clínica) exigem o header:
 
----
-
-# Principais Endpoints
-
-## Autenticação
-
-```http
-POST   /auth/login
-POST   /auth/logout
-POST   /auth/refresh
-GET    /auth/me
+```
+Authorization: Bearer <token>
 ```
 
-## Pacientes
+### Autenticação (`/api/auth`)
 
 ```http
-GET    /patients
-POST   /patients
-GET    /patients/:id
-PUT    /patients/:id
-DELETE /patients/:id
+POST   /auth/login                      # Login com e-mail + senha
+POST   /auth/logout                     # Logout (JWT stateless, limpa sessão)
+POST   /auth/recover-password           # Solicita link de recuperação de senha
+POST   /auth/reset-password             # Redefine senha com token
+POST   /auth/switch-clinic              # Troca de clínica ativa (novo JWT)
+POST   /auth/patient/otp                # Envia OTP por e-mail para paciente
+POST   /auth/patient/verify             # Verifica OTP e retorna JWT de paciente
+POST   /auth/patient/biometric/challenge # Retorna desafio para login biométrico
+POST   /auth/patient/biometric/login    # Login biométrico com assinatura ECDSA
+POST   /auth/simulate                   # [DEV ONLY] Gera token simulado
+GET    /auth/me                         # Retorna dados do usuário autenticado
 ```
 
-## Agenda
+### Pacientes (`/api/patients`)
 
 ```http
-GET    /appointments
-POST   /appointments
-PUT    /appointments/:id
-DELETE /appointments/:id
-GET    /appointments/calendar
+GET    /patients                        # Lista pacientes da clínica (com busca)
+POST   /patients                        # Cadastra novo paciente
+GET    /patients/:id                    # Busca paciente por ID
+PUT    /patients/:id                    # Atualiza dados do paciente
+DELETE /patients/:id                    # Remove paciente
+POST   /patients/:id/anamnese           # Upload de PDF de anamnese (ADMIN/DENTIST)
+POST   /patients/:id/documents          # Upload de exame ou documento
+DELETE /patients/:id/documents/:docId  # Remove documento
+GET    /patients/:id/files/:type/:fileId # Download seguro de arquivo
 ```
 
-## Tratamentos
+### Agendamentos (`/api/appointments`)
 
 ```http
-GET    /treatments
-POST   /treatments
-GET    /treatment-plans
-POST   /treatment-plans
+GET    /appointments                    # Lista agendamentos (com filtros)
+POST   /appointments                    # Cria agendamento
+GET    /appointments/:id                # Busca agendamento por ID
+PUT    /appointments/:id                # Reagenda (altera data/horário)
+PATCH  /appointments/:id/cancel         # Cancela agendamento
+PATCH  /appointments/:id/call           # Chama paciente para atendimento
+PATCH  /appointments/:id/conclude       # Conclui atendimento (com notas de sessão)
+POST   /appointments/:id/notification   # Envia notificação ao app do paciente
+GET    /appointments/calendar           # Visão de calendário
+GET    /appointments/dentists           # Lista dentistas disponíveis
+GET    /appointments/available-slots    # Horários disponíveis por dentista/data
+GET    /appointments/queue              # Fila de atendimento do dia
 ```
 
-## Financeiro
+### Usuários (`/api/users`)
 
 ```http
-GET    /invoices
-POST   /invoices
-POST   /invoices/:id/pay
-GET    /payments
+GET    /users                           # Lista usuários da clínica (ADMIN)
+POST   /users                           # Cria usuário (ADMIN)
+PUT    /users/:id                       # Atualiza usuário
+PATCH  /users/:id/toggle                # Ativa/desativa usuário (ADMIN)
 ```
 
-## Dashboard
+### Clínicas (`/api/clinics`)
 
 ```http
-GET    /dashboard
-GET    /dashboard/financial
-GET    /dashboard/appointments
-GET    /dashboard/performance
+POST   /clinics/register                # Cadastro público de nova clínica + admin
+POST   /clinics                         # Cria clínica adicional (ADMIN)
+GET    /clinics                         # Lista clínicas acessíveis ao usuário
+GET    /clinics/me                      # Dados da clínica ativa
+PUT    /clinics/me                      # Atualiza clínica ativa (ADMIN)
+PUT    /clinics/:id                     # Atualiza clínica por ID (ADMIN)
+POST   /clinics/me/deactivate           # Desativa clínica ativa (ADMIN)
+POST   /clinics/me/activate             # Ativa clínica ativa (ADMIN)
+POST   /clinics/:id/deactivate          # Desativa clínica por ID (ADMIN)
+POST   /clinics/:id/activate            # Ativa clínica por ID (ADMIN)
+```
+
+### Grade de Horários (`/api/schedules`)
+
+```http
+GET    /schedules/dentists              # Lista dentistas (ADMIN/RECEPTIONIST)
+GET    /schedules/:dentistId            # Grade semanal de um dentista
+PUT    /schedules/:dentistId            # Define/atualiza grade semanal (ADMIN/DENTIST)
+```
+
+### Bloqueios de Agenda (`/api/schedule-blocks`)
+
+```http
+GET    /schedule-blocks                 # Lista bloqueios
+POST   /schedule-blocks                 # Cria bloqueio (ausência, folga)
+DELETE /schedule-blocks/:id             # Remove bloqueio
+```
+
+### Financeiro (`/api/invoices` e `/api/expenses`)
+
+```http
+GET    /invoices                        # Lista cobranças (com filtros de status/busca)
+POST   /invoices                        # Cria cobrança
+PATCH  /invoices/:id                    # Atualiza cobrança
+PATCH  /invoices/:id/pay                # Registra pagamento
+POST   /invoices/:id/resend-email       # Reenvia e-mail de cobrança ao paciente
+GET    /expenses                        # Lista despesas
+POST   /expenses                        # Registra despesa
+GET    /expenses/categories             # Lista categorias de despesas
+GET    /financial/summary               # Resumo financeiro (indicadores + gráfico)
+GET    /financial/indicators            # Indicadores econômicos via BrasilAPI
+```
+
+### Dashboard (`/api/dashboard`)
+
+```http
+GET    /dashboard/summary               # Resumo executivo (indicadores por role)
+```
+
+### BFF Mobile do Paciente (`/api/v1/bff`)
+
+```http
+GET    /v1/bff/profile                  # Perfil do paciente
+GET    /v1/bff/agenda                   # Agendamentos do paciente
+GET    /v1/bff/agenda/dentistas         # Dentistas disponíveis
+GET    /v1/bff/agenda/slots             # Horários disponíveis
+POST   /v1/bff/agenda                   # Agendamento pelo paciente
+GET    /v1/bff/agenda/:id               # Detalhe de agendamento
+GET    /v1/bff/notifications            # Notificações pendentes
+POST   /v1/bff/notifications/:id/consume # Consome notificação
+GET    /v1/bff/financeiro               # Cobranças do paciente
+GET    /v1/bff/documentos               # Documentos do paciente
+POST   /v1/bff/checkin                  # Check-in por proximidade ou QR
+POST   /v1/bff/biometrics/register      # Registra chave biométrica
 ```
 
 ---
 
-# Roadmap
+## Roadmap
 
-## MVP (Escopo Ativo)
+### MVP (Escopo Ativo — Em Desenvolvimento)
 
-* **Autenticação e Segurança**: Login, logout, refresh token e recuperação de senha.
-* **Gestão de Pacientes**: Cadastro, listagem, ficha clínica e anexação de **Anamnese (PDF)** e documentos.
-* **Agenda Inteligente**: Grade de horários por dentista, bloqueios e agendamento/reagendamento/cancelamento.
-* **Tratamentos & Odontograma**: Criação de planos de tratamento, aprovação interna, odontograma interativo e histórico visual.
-* **Prontuário Clínico (PEP)**: Evolução clínica (padrão SOAP), histórico clínico integrado e templates rápidos.
-* **Prescrições e Receitas**: Emissão com assinatura digital (e-CPF/ICP-Brasil), histórico de receitas e envio de link via WhatsApp/SMS.
-* **Termos de Consentimento**: Configuração de modelos e upload de termos assinados.
-* **Financeiro Básico**: Faturamento/cobranças (boleto/Pix/link), controle de despesas e regras simples de comissão (repasse) de dentistas.
-* **Relatórios & Administração**: Indicadores básicos de faturamento e agenda, controle de permissões de acesso (RBAC).
+* **Autenticação e Segurança**: Login, logout, recuperação/redefinição de senha, bloqueio por tentativas, multi-clínica, RBAC por roles.
+* **Gestão de Pacientes**: Cadastro, busca, ficha clínica, upload de **Anamnese (PDF)** e documentos/exames.
+* **Agenda Inteligente**: Grade de horários por dentista, bloqueios, agendamento/reagendamento/cancelamento, fila de atendimento com check-in.
+* **Prontuário Clínico**: Notas de sessão por atendimento (campo `sessionNotes`).
+* **Financeiro Básico**: Cobranças (Pix/Boleto/Cartão/Dinheiro), despesas por categoria, reenvio de e-mail de cobrança, indicadores financeiros.
+* **Dashboard**: Resumo executivo com indicadores por role (ADMIN/DENTIST/RECEPTIONIST).
+* **App Mobile do Paciente (BFF)**: Login por OTP e biometria, agendamento próprio, visualização de agenda, documentos, cobranças e notificações push.
 
-## Fase 2 (Expansões e Escalar)
+### Fase 2 (Expansões)
 
-* **Multiunidades**: Suporte para múltiplas filiais sob o mesmo tenant corporativo.
-* **Controle de Estoque**: Gestão de insumos, materiais odontológicos, lotes e validade.
-* **Controle Protético**: Rastreamento de ordens de serviço enviadas a laboratórios de prótese externos.
-* **Sala de Espera (Fila)**: Painel de check-in e fila de atendimento em tempo real para os dentistas.
-* **Repasse Avançado**: Comissões escalonadas e deduções automáticas de custos de laboratório/insumos.
-* **Integração WhatsApp**: Disparo automático e inteligente de mensagens ativas de lembretes e confirmações.
+* **Multiunidades**: Gestão hierárquica de filiais sob o mesmo tenant.
+* **Controle de Estoque**: Insumos, materiais, lotes e validade.
+* **Controle Protético**: Rastreamento de ordens para laboratórios externos.
+* **Integração WhatsApp**: Lembretes e confirmações automáticas.
+* **Uso de Redis**: Cache de sessões, rate limiting avançado.
+* **Uso de RabbitMQ**: Filas de notificações e processamento assíncrono.
 
-## Fase 3 (Maturação e Novos Canais)
+### Fase 3 (Maturação)
 
-* **Business Intelligence**: Dashboards analíticos profundos de performance e projeções de DRE.
-* **Automações de Marketing**: Campanhas de reengajamento de pacientes inativos.
-* **Aplicativo Mobile**: Aplicativo para os profissionais acessarem agenda e ficha clínica de forma ágil no celular.
+* **Business Intelligence**: Dashboards profundos, projeções de DRE.
+* **Odontograma Digital**: Mapa interativo dos dentes com histórico visual.
+* **Prescrições Digitais**: Receituário com assinatura digital (e-CPF/ICP-Brasil).
+* **Termos de Consentimento**: Assinatura eletrônica e armazenamento automático.
+* **Automações de Marketing**: Reengajamento de pacientes inativos.
+
+---
+
+## Funcionalidades
+
+### Para Dentistas e Equipe
+
+* Cadastro e busca de pacientes
+* Histórico clínico e notas de sessão
+* Agenda inteligente com detecção de conflitos
+* Calendário visual de agendamentos
+* Fila de atendimento com check-in por QR/proximidade
+* Upload de anamnese em PDF e documentos de exames
+* Cobranças e controle financeiro
+
+### Para Proprietários e Gestores
+
+* Dashboard executivo com KPIs em tempo real
+* Indicadores financeiros e econômicos (BrasilAPI)
+* Gestão de usuários e permissões (RBAC)
+* Gestão de múltiplas clínicas
+* Controle de despesas operacionais por categoria
+
+### Para Pacientes (App Mobile)
+
+* Login por OTP (e-mail) ou biometria (ECDSA)
+* Visualização e agendamento de consultas
+* Check-in por geolocalização ou QR Code
+* Acesso a documentos e exames
+* Visualização de cobranças
+* Notificações de chamada para atendimento
 
 ---
 
 # Licença
 
-Proprietário - SmileTech
+Proprietário — SmileTech
 
 Todos os direitos reservados.

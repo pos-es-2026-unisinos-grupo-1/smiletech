@@ -30,7 +30,7 @@
     "REDIS_PORT": "6379",
     "RABBITMQ_HOST": "rabbitmq",
     "RABBITMQ_PORT": "5672",
-    "SUPABASE_JWT_SECRET": "sua-jwt-secret-do-supabase",
+    "JWT_SECRET": "troque-por-uma-chave-forte-em-producao",
     "PORT": "3000",
     "API_PREFIX": "api"
   },
@@ -38,6 +38,7 @@
   "forwardPorts": [
     3000,
     5173,
+    8025,
     15672
   ],
 

@@ -206,9 +206,9 @@ graph LR
 2. Sistema apresenta formulário de autenticação (e-mail e senha).
 3. Usuário informa e-mail e senha.
 4. Usuário solicita autenticação.
-5. Sistema valida as credenciais via Supabase Auth.
+5. Sistema valida as credenciais localmente (e-mail + senha com hash PBKDF2).
 6. Sistema verifica que a conta do usuário está ativa e não bloqueada.
-7. Sistema registra data e hora do login.
+7. Sistema emite um JWT assinado com `JWT_SECRET` e retorna ao frontend.
 8. Sistema redireciona o usuário para a página principal (Dashboard).
 
 Fim do caso de uso.
@@ -279,7 +279,7 @@ Fim do caso de uso.
 4. Usuário informa o e-mail cadastrado.
 5. Usuário solicita a recuperação de senha.
 6. Sistema verifica que o e-mail está cadastrado.
-7. Sistema envia link de redefinição de senha para o e-mail via Supabase Auth.
+7. Sistema gera um token de recuperação de senha de uso único (expirado após 15 minutos) e envia o link de redefinição para o e-mail via SMTP (Nodemailer / Mailpit em dev).
 8. Sistema apresenta mensagem "Se o e-mail estiver cadastrado, um link de redefinição foi enviado."
 9. Usuário acessa o link recebido por e-mail.
 10. Sistema apresenta formulário para nova senha.
@@ -1250,7 +1250,7 @@ Fim do caso de uso.
 |---|---|
 | **Atores** | Administrador |
 | **Pré-condições** | Usuário autenticado como Administrador. |
-| **Pós-condições** | **Variante 1 (Listar):** Usuários da clínica são listados.<br>**Variante 2 (Inserir):** Novo usuário é criado no Supabase Auth e no banco local.<br>**Variante 3 (Alterar):** Dados do usuário são atualizados.<br>**Variante 4 (Desativar):** Usuário é desativado e impedido de fazer login. |
+| **Pós-condições** | **Variante 1 (Listar):** Usuários da clínica são listados.<br>**Variante 2 (Inserir):** Novo usuário é criado no banco local com senha temporária e boas-vindas por e-mail.<br>**Variante 3 (Alterar):** Dados do usuário são atualizados.<br>**Variante 4 (Desativar):** Usuário é desativado e impedido de fazer login. |
 
 #### Fluxo Principal
 
@@ -1274,10 +1274,9 @@ Fim da variante.
 2.2) Sistema apresenta formulário (nome, e-mail, papel: ADMIN / DENTIST / RECEPTIONIST e lista de clínicas ativas).
 2.3) Administrador preenche os dados, seleciona uma ou mais clínicas ativas e confirma.
 2.4) Sistema verifica que o e-mail não está em uso por outro usuário.
-2.5) Sistema cria o usuário no Supabase Auth.
-2.6) Sistema cria o registro correspondente no banco de dados local associado às clínicas selecionadas.
-2.7) Sistema envia e-mail de boas-vindas ao novo usuário com link para definir sua senha.
-2.8) Sistema apresenta mensagem "Usuário criado com sucesso. Um e-mail foi enviado para definição de senha."
+2.5) Sistema cria o usuário no banco de dados local com hash PBKDF2 da senha temporária, associado às clínicas selecionadas.
+2.6) Sistema envia e-mail de boas-vindas ao novo usuário via SMTP (Nodemailer) com link para definir sua senha.
+2.7) Sistema apresenta mensagem "Usuário criado com sucesso. Um e-mail foi enviado para definição de senha."
 
 Fim da variante.
 
