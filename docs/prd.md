@@ -243,5 +243,68 @@ Este módulo estende a arquitetura multi-tenant para permitir que usuários pert
 6. Tente desativar a única clínica ativa restante no sistema (se houver apenas uma).
 7. **Resultado esperado:** O sistema exibe uma mensagem de erro e bloqueia a ação, mantendo a regra de que sempre deve haver no mínimo uma clínica ativa.
 
+---
+
+## 7. Roadmap do Produto
+
+### MVP (Escopo Ativo)
+
+* **Autenticação e Segurança**: Login, logout, recuperação/redefinição de senha, bloqueio por tentativas, multi-clínica, RBAC por roles.
+* **Gestão de Pacientes**: Cadastro, busca, ficha clínica, upload de **Anamnese (PDF)** e documentos/exames.
+* **Agenda Inteligente**: Grade de horários por dentista, bloqueios, agendamento/reagendamento/cancelamento, fila de atendimento com check-in.
+* **Prontuário Clínico**: Notas de sessão por atendimento (campo `sessionNotes`).
+* **Financeiro Básico**: Cobranças (Pix/Boleto/Cartão/Dinheiro), despesas por categoria, reenvio de e-mail de cobrança, indicadores financeiros.
+* **Dashboard**: Resumo executivo com indicadores por role (ADMIN/DENTIST/RECEPTIONIST).
+* **App Mobile do Paciente (BFF)**: Login por OTP e biometria, agendamento próprio, visualização de agenda, documentos, cobranças e notificações in-app.
+
+### Fase 2 (Expansões Futuras)
+
+* **Multiunidades**: Gestão hierárquica de filiais sob o mesmo tenant.
+* **Controle de Estoque**: Insumos, materiais, lotes e validade.
+* **Controle Protético**: Rastreamento de ordens para laboratórios externos.
+* **Integração WhatsApp**: Lembretes e confirmações automáticas.
+* **Uso de Redis**: Cache de sessões, rate limiting avançado.
+* **Uso de RabbitMQ**: Filas de notificações e processamento assíncrono.
+
+### Fase 3 (Maturação)
+
+* **Business Intelligence**: Dashboards profundos, projeções de DRE.
+* **Odontograma Digital**: Mapa interativo dos dentes com histórico visual.
+* **Prescrições Digitais**: Receituário com assinatura digital (e-CPF/ICP-Brasil).
+* **Termos de Consentimento**: Assinatura eletrônica e armazenamento automático.
+* **Automações de Marketing**: Reengajamento de pacientes inativos.
+
+---
+
+## 8. Visão Geral das Funcionalidades por Perfil de Usuário
+
+### Para Dentistas e Equipe Clínica
+
+* Cadastro e busca de pacientes da clínica.
+* Histórico clínico e notas de sessão por atendimento.
+* Agenda inteligente com detecção de conflitos de horários.
+* Calendário visual de agendamentos (dia, semana, mês).
+* Fila de atendimento com check-in por QR Code nativo ou geolocalização.
+* Upload de anamnese em PDF e documentos de exames.
+* Visualização e gestão de cobranças.
+
+### Para Proprietários e Administradores
+
+* Dashboard executivo com KPIs em tempo real.
+* Indicadores financeiros e econômicos integrados (BrasilAPI).
+* Gestão de usuários e permissões por papel (RBAC).
+* Gestão de múltiplas clínicas e alternância de contexto.
+* Controle de despesas operacionais por categoria.
+
+### Para Pacientes (Aplicativo Móvel)
+
+* Login por OTP (código por e-mail) ou biometria (ECDSA).
+* Visualização e solicitação de agendamento de consultas.
+* Check-in físico por scanner de QR Code nativo (câmera) ou aproximação GPS.
+* Acesso a documentos, exames e fichas de anamnese.
+* Visualização de cobranças e códigos Pix/Boleto.
+* Notificações em tempo real de chamada para o consultório.
+
+
 
 

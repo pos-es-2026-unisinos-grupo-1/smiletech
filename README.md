@@ -1,6 +1,16 @@
 # SmileTech - Sistema de Gestão para Clínicas Odontológicas
 
-Sistema completo para gestão de clínicas odontológicas, arquitetado como **monorepo NPM Workspaces** com backend em NestJS, frontend web em React e aplicativo mobile em Ionic/Capacitor.
+Sistema completo para gestão de clínicas odontológicas, arquitetado como **monorepo NPM Workspaces** com backend em NestJS 11, frontend web em React 19 e aplicativo mobile em Ionic React + Capacitor 8.
+
+---
+
+## 📚 Documentação do Projeto (`/docs`)
+
+Todas as especificações de requisitos, regras de negócio e casos de uso estão centralizadas na pasta [`docs/`](docs/):
+
+* 📄 **[Documento de Requisitos do Produto (PRD & Roadmap)](docs/prd.md)**: Requisitos funcionais, regras de negócio, testes de aceitação (UAT), roadmap de produto (MVP/Fases) e matriz de funcionalidades por perfil.
+* 📋 **[Casos de Uso Completos (UC_001 a UC_038)](docs/use-cases.md)**: Especificação detalhada dos 38 casos de uso com fluxos principais, alternativos e de exceção.
+* 🗄️ **[Modelagem de Dados](docs/mongodb-schema.md)**: Especificação de schemas e modelos de dados.
 
 ---
 
@@ -586,69 +596,7 @@ POST   /v1/bff/biometrics/register      # Registra chave biométrica
 
 ---
 
-## Roadmap
-
-### MVP (Escopo Ativo — Em Desenvolvimento)
-
-* **Autenticação e Segurança**: Login, logout, recuperação/redefinição de senha, bloqueio por tentativas, multi-clínica, RBAC por roles.
-* **Gestão de Pacientes**: Cadastro, busca, ficha clínica, upload de **Anamnese (PDF)** e documentos/exames.
-* **Agenda Inteligente**: Grade de horários por dentista, bloqueios, agendamento/reagendamento/cancelamento, fila de atendimento com check-in.
-* **Prontuário Clínico**: Notas de sessão por atendimento (campo `sessionNotes`).
-* **Financeiro Básico**: Cobranças (Pix/Boleto/Cartão/Dinheiro), despesas por categoria, reenvio de e-mail de cobrança, indicadores financeiros.
-* **Dashboard**: Resumo executivo com indicadores por role (ADMIN/DENTIST/RECEPTIONIST).
-* **App Mobile do Paciente (BFF)**: Login por OTP e biometria, agendamento próprio, visualização de agenda, documentos, cobranças e notificações push.
-
-### Fase 2 (Expansões)
-
-* **Multiunidades**: Gestão hierárquica de filiais sob o mesmo tenant.
-* **Controle de Estoque**: Insumos, materiais, lotes e validade.
-* **Controle Protético**: Rastreamento de ordens para laboratórios externos.
-* **Integração WhatsApp**: Lembretes e confirmações automáticas.
-* **Uso de Redis**: Cache de sessões, rate limiting avançado.
-* **Uso de RabbitMQ**: Filas de notificações e processamento assíncrono.
-
-### Fase 3 (Maturação)
-
-* **Business Intelligence**: Dashboards profundos, projeções de DRE.
-* **Odontograma Digital**: Mapa interativo dos dentes com histórico visual.
-* **Prescrições Digitais**: Receituário com assinatura digital (e-CPF/ICP-Brasil).
-* **Termos de Consentimento**: Assinatura eletrônica e armazenamento automático.
-* **Automações de Marketing**: Reengajamento de pacientes inativos.
-
----
-
-## Funcionalidades
-
-### Para Dentistas e Equipe
-
-* Cadastro e busca de pacientes
-* Histórico clínico e notas de sessão
-* Agenda inteligente com detecção de conflitos
-* Calendário visual de agendamentos
-* Fila de atendimento com check-in por QR/proximidade
-* Upload de anamnese em PDF e documentos de exames
-* Cobranças e controle financeiro
-
-### Para Proprietários e Gestores
-
-* Dashboard executivo com KPIs em tempo real
-* Indicadores financeiros e econômicos (BrasilAPI)
-* Gestão de usuários e permissões (RBAC)
-* Gestão de múltiplas clínicas
-* Controle de despesas operacionais por categoria
-
-### Para Pacientes (App Mobile)
-
-* Login por OTP (e-mail) ou biometria (ECDSA)
-* Visualização e agendamento de consultas
-* Check-in por geolocalização ou QR Code
-* Acesso a documentos e exames
-* Visualização de cobranças
-* Notificações de chamada para atendimento
-
----
-
-# Licença
+## Licença
 
 Proprietário — SmileTech
 
