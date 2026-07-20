@@ -128,29 +128,94 @@ Para o **Android Studio**, abra diretamente a pasta `mobile/android/` (pasta do 
 
 ---
 
-### Guia do Aplicativo Mobile (Emulador & Debugging)
+### Guia do Aplicativo Mobile (Build do APK, Variáveis & Debugging)
 
-Esta seção detalha como compilar, rodar no emulador Android e debugar o aplicativo móvel do paciente (Ionic React + Capacitor).
+Esta seção detalha como configurar a URL do backend, compilar o projeto web, gerar o APK Android (Debug/Release) e debugar o aplicativo móvel do paciente (Ionic React + Capacitor).
 
-#### 📱 1. Compilar e Gerar o APK no Emulador
+---
 
-Para rodar o app mobile no emulador Android via linha de comando:
+#### 🌐 1. Configurar a Variável com a URL do Backend (`VITE_API_URL`)
 
-```bash
-# 1. Compila os assets do React/Vite no workspace mobile
-npm run build -w mobile
+O aplicativo mobile utiliza o Vite para empacotar o código React. A URL da API do backend (NestJS/BFF) é injetada no momento da compilação do JavaScript via a variável de ambiente `VITE_API_URL`.
 
-# 2. Sincroniza os assets compilados com o projeto Android
-npx cap sync android -w mobile
+##### A. Criando/Editando o arquivo `.env` do Mobile
 
-# 3. Compila o APK Debug no Gradle
-cd mobile/android && ./gradlew assembleDebug
+Na pasta `mobile/`, crie ou edite o arquivo `.env` (baseado no [mobile/.env.example](file:///home/cassiofiuza/Projetos/smiletech/mobile/.env.example)):
 
-# 4. Instala o APK diretamente no emulador em execução
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+```env
+# mobile/.env
+VITE_API_URL=http://10.0.2.2:3000/api
 ```
 
-> **Nota (Android Studio):** Você também pode abrir a pasta `mobile/android/` diretamente no Android Studio e clicar no botão **Run (Shift+F10)** com o emulador selecionado.
+##### B. Diretrizes para Seleção da URL por Ambiente
+
+| Ambiente de Teste | Valor para `VITE_API_URL` | Motivo / Explicação |
+|---|---|---|
+| **Emulador Android (Android Studio)** | `http://10.0.2.2:3000/api` | O IP `10.0.2.2` é um alias especial do emulador Android para acessar o `localhost` da sua máquina hospedeira. |
+| **Dispositivo Físico (USB / Wi-Fi local)** | `http://192.168.X.X:3000/api` | Substitua pelo IP local da sua máquina na rede (descubra com `ip a` no Linux ou `ipconfig` no Windows). Ambos o celular e o PC devem estar no mesmo Wi-Fi. |
+| **Produção / Servidor Remoto** | `https://api.suaclinica.com.br/api` | URL pública com HTTPS do seu backend em produção. |
+
+> [!IMPORTANT]
+> **Atenção:** Alterações no arquivo `mobile/.env` exigem recompilar os assets web (`npm run build -w mobile`) e rodar o `npx cap sync android -w mobile` para que a nova URL seja embutida no APK!
+
+---
+
+#### 📦 2. Passo a Passo Completo para Gerar o APK
+
+Siga a sequência de comandos abaixo a partir da **raiz do monorepo**:
+
+##### Passo 1: Definir a URL do Backend no `.env` do Mobile
+Certifique-se de que `mobile/.env` contém a URL correta para o seu teste (ex: `http://10.0.2.2:3000/api`).
+
+##### Passo 2: Compilar o Frontend Web (React / Vite)
+```bash
+npm run build -w mobile
+```
+*Isso gera o bundle otimizado dentro da pasta `mobile/dist/`.*
+
+##### Passo 3: Sincronizar os Assets com o Projeto Nativo Android
+```bash
+npx cap sync android -w mobile
+```
+*Isso copia os arquivos do `mobile/dist/` para a pasta nativa `mobile/android/app/src/main/assets/public` e atualiza plugins do Capacitor.*
+
+##### Passo 4: Compilar e Gerar o Arquivo `.apk` via Gradle
+
+- **Para APK de Desenvolvimento / Debug:**
+  ```bash
+  cd mobile/android && ./gradlew assembleDebug
+  ```
+  📍 **O APK gerado ficará em:**
+  `mobile/android/app/build/outputs/apk/debug/app-debug.apk`
+
+- **Para APK de Release (Produção):**
+  ```bash
+  cd mobile/android && ./gradlew assembleRelease
+  ```
+  📍 **O APK gerado ficará em:**
+  `mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk`
+
+##### Passo 5: Instalar o APK diretamente no Emulador ou Dispositivo Físico
+Com o dispositivo conectado via USB (ou emulador aberto):
+```bash
+adb install -r mobile/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+---
+
+#### 🛠️ 3. Gerar o APK Visualmente pelo Android Studio
+
+Caso prefira utilizar a interface gráfica do **Android Studio**:
+
+1. Certifique-se de ter executado os passos de build e sync:
+   ```bash
+   npm run build -w mobile && npx cap sync android -w mobile
+   ```
+2. Abra o Android Studio e selecione a pasta `mobile/android` como projeto Gradle.
+3. Aguarde a indexação do Gradle terminar.
+4. No menu superior do Android Studio, acesse:
+   **Build** → **Build Bundle(s) / APK(s)** → **Build APK(s)**.
+5. Quando a compilação finalizar, uma notificação no canto inferior direito exibirá o link **"locate"**. Clique nele para abrir a pasta do sistema contendo o APK gerado!
 
 ---
 
