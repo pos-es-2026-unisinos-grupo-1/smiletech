@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isBiometricRegistered, setIsBiometricRegistered] = useState(false);
   const [biometricDeviceName, setBiometricDeviceName] = useState<string | null>(null);
 
-  const isBiometricSupported = typeof window !== 'undefined' && !!window.crypto && !!window.crypto.subtle;
+  const isBiometricSupported = typeof window !== 'undefined';
 
   // Helper para atualizar o status da biometria local
   const updateBiometricStatus = async (userEmail: string) => {
@@ -163,6 +163,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       registerBiometrics: async (deviceName) => {
         if (!patientInfo || !patientInfo.email) {
           throw new Error('Paciente não autenticado.');
+        }
+
+        if (!window.crypto?.subtle) {
+          throw new Error('A biometria requer uma conexão segura (HTTPS ou App Nativo).');
         }
 
         const emailKey = patientInfo.email.trim().toLowerCase();

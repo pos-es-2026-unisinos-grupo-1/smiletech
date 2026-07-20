@@ -65,11 +65,13 @@
 .checkin-actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  width: 100%;
 }
 
 .checkin-btn {
   margin: 0;
+  width: 100%;
   min-height: 44px;
   font-size: 0.875rem;
   font-weight: 600;
@@ -93,13 +95,14 @@
 .checkin-sheet-close {
   display: block;
   width: 100%;
-  margin-top: 14px;
+  margin: 0;
   padding: 10px;
   border: none;
   background: none;
   color: var(--st-text-muted);
   font-size: 0.875rem;
   font-weight: 600;
+  cursor: pointer;
 }
 
 /* Status views */
@@ -109,7 +112,8 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 30px 20px;
+  padding: 16px 0;
+  width: 100%;
 }
 
 .checkin-status-container ion-icon {
