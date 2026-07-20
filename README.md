@@ -181,19 +181,26 @@ npx cap sync android -w mobile
 
 ##### Passo 4: Compilar e Gerar o Arquivo `.apk` via Gradle
 
-- **Para APK de Desenvolvimento / Debug:**
+- **Para APK de Desenvolvimento / Debug (Recomendado para Instalação Direta):**
   ```bash
   cd mobile/android && ./gradlew assembleDebug
   ```
   📍 **O APK gerado ficará em:**
   `mobile/android/app/build/outputs/apk/debug/app-debug.apk`
+  *(Este APK é automaticamente assinado com a chave de desenvolvimento do Android e pode ser instalado direto via `adb install`).*
 
-- **Para APK de Release (Produção):**
+- **Para APK de Release (Produção / Unsigned):**
   ```bash
   cd mobile/android && ./gradlew assembleRelease
   ```
   📍 **O APK gerado ficará em:**
   `mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk`
+
+> [!NOTE]
+> **Atenção (`INSTALL_PARSE_FAILED_NO_CERTIFICATES`):** O Android **exige** que todo APK seja assinado antes da instalação. O `assembleRelease` gera um APK não assinado (*unsigned*). Para instalar no celular/emulador use o **APK de Debug** (`assembleDebug`) ou assine o APK de release com o comando:
+> ```bash
+> jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 -keystore ~/.android/debug.keystore -storepass android mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk androiddebugkey
+> ```
 
 ##### Passo 5: Instalar o APK diretamente no Emulador ou Dispositivo Físico
 Com o dispositivo conectado via USB (ou emulador aberto):
