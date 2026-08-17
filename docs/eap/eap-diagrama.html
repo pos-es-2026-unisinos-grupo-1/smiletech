@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>SmileTech — EAP (entregas principais)</title>
+  <style>
+    :root { --ink: #111; --line: #222; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 24px 36px;
+      font-family: Calibri, "Segoe UI", Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      background: #fff;
+    }
+    h1 { font-size: 18px; text-align: center; margin: 0 0 2px; }
+    h2 { font-size: 15px; text-align: center; margin: 28px 0 6px; font-weight: 700; }
+    .sub, .cap {
+      text-align: center;
+      color: #444;
+      margin: 0 auto 14px;
+      max-width: 920px;
+    }
+    .sub { font-size: 13px; }
+    .cap { font-size: 11px; font-style: italic; }
+    .box {
+      border: 1.5px solid var(--line);
+      text-align: center;
+      line-height: 1.2;
+    }
+    .code { font-weight: 700; display: block; }
+    .v { width: 1.5px; background: var(--line); margin: 0 auto; }
+    .h { height: 1.5px; background: var(--line); }
+
+    /* ----- Figura 1: entregas ----- */
+    .overview { width: 1100px; margin: 0 auto; }
+    .root {
+      width: 380px;
+      margin: 0 auto;
+      padding: 10px 12px;
+      background: #1e3a5f;
+      color: #fff;
+    }
+    .root .code { font-size: 11px; letter-spacing: .06em; }
+    .root strong { font-size: 15px; display: block; }
+    .root small { font-size: 11px; opacity: .9; }
+    .l2row {
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+    }
+    .l2col { width: 100px; display: flex; flex-direction: column; align-items: center; }
+    .l2 {
+      width: 100%;
+      min-height: 78px;
+      padding: 6px 5px;
+      background: #2c5282;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-size: 11px;
+    }
+    .l2 .code { font-size: 10px; margin-bottom: 3px; }
+
+    /* ----- Figura 2: pacotes ----- */
+    .grid {
+      width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px 12px;
+    }
+    .mini { display: flex; flex-direction: column; align-items: center; }
+    .mini-h { background: #2c5282; color: #fff; width: 100%; padding: 7px 6px; font-size: 11px; min-height: 52px; display: flex; flex-direction: column; justify-content: center; }
+    .mini-h .code { font-size: 10px; }
+    .wp { width: 100%; padding: 5px 6px; font-size: 11px; background: #fff; }
+    .wp .code { font-size: 10px; }
+    .note {
+      width: 1100px;
+      margin: 22px auto 0;
+      font-size: 11px;
+      color: #444;
+      border-top: 1px solid #ccc;
+      padding-top: 8px;
+    }
+    @media print {
+      body { padding: 8px; }
+      .no-print { display: none; }
+      h2 { break-before: page; }
+    }
+  </style>
+</head>
+<body>
+  <h1>SmileTech — Estrutura Analítica do Projeto (EAP)</h1>
+  <p class="sub">Organizada pelas <strong>entregas principais</strong>, no mesmo critério da Figura 5-13 do material de apoio (PMBOK).</p>
+  <p class="cap">Figura 1. Segundo nível da EAP: entregas do MVP. O trabalho de gerenciamento faz parte do escopo (regra dos 100%).</p>
+
+  <div class="overview">
+    <div class="box root">
+      <span class="code">SMILETECH</span>
+      <strong>Sistema de Gestão para Clínicas Odontológicas</strong>
+      <small>MVP — painel web, API e aplicativo do paciente</small>
+    </div>
+    <div class="v" style="height:16px"></div>
+    <div class="h" style="width:100%"></div>
+    <div class="l2row" id="l2"></div>
+  </div>
+
+  <h2>Decomposição em pacotes de trabalho</h2>
+  <p class="cap">Figura 2. Terceiro nível: pacotes verificáveis. Descrição e requisitos estão no Dicionário da EAP.</p>
+  <div class="grid" id="grid"></div>
+
+  <p class="note">
+    <strong>Notas.</strong> Nomes são resultados (substantivos), não atividades.
+    Check-in da recepção (6.5) e check-in do paciente (8.3) são pacotes distintos; um requisito pode aparecer em mais de um item.
+    Fora desta EAP (Fases 2 e 3): odontograma, termos de consentimento, comissões, relatórios exportáveis, estoque, prótese e BI.
+  </p>
+  <p class="cap no-print">Para entregar: abrir no navegador → Imprimir → Paisagem → Salvar como PDF.</p>
+
+  <script>
+    const L2 = [
+      ["1", "Gerenciamento do Projeto"],
+      ["2", "Engenharia de Requisitos e Arquitetura"],
+      ["3", "Plataforma Base"],
+      ["4", "Autenticação, Segurança e Administração"],
+      ["5", "Gestão de Pacientes"],
+      ["6", "Agenda Inteligente e Atendimento"],
+      ["7", "Financeiro e Indicadores"],
+      ["8", "Aplicativo Móvel do Paciente"],
+      ["9", "Qualidade e Testes"],
+      ["10", "Implantação e Capacitação"],
+    ];
+    const TREE = [
+      { code: "1", name: "Gerenciamento do Projeto", kids: [["1.1","Plano de Gerenciamento do Projeto"],["1.2","Linha de Base do Escopo"],["1.3","Relatórios de Acompanhamento"],["1.4","Encerramento do Projeto"]] },
+      { code: "2", name: "Engenharia de Requisitos e Arquitetura", kids: [["2.1","Documento de Requisitos do Produto"],["2.2","Catálogo de Casos de Uso"],["2.3","Arquitetura de Software e ADRs"],["2.4","Modelo de Dados"]] },
+      { code: "3", name: "Plataforma Base", kids: [["3.1","Ambiente de Desenvolvimento"],["3.2","API Backend"],["3.3","Painel Web Base"],["3.4","Persistência e Armazenamento"]] },
+      { code: "4", name: "Autenticação, Segurança e Administração", kids: [["4.1","Autenticação da Equipe Clínica"],["4.2","Recuperação de Senha"],["4.3","Gestão de Usuários"],["4.4","Gestão de Clínicas e Multi-tenant"]] },
+      { code: "5", name: "Gestão de Pacientes", kids: [["5.1","Cadastro e Ficha de Pacientes"],["5.2","Anamnese"],["5.3","Documentos e Exames"]] },
+      { code: "6", name: "Agenda Inteligente e Atendimento", kids: [["6.1","Grade de Horários"],["6.2","Agendamentos"],["6.3","Calendário Visual"],["6.4","Bloqueios de Agenda"],["6.5","Fila e Check-in Presencial"],["6.6","Notas de Sessão"]] },
+      { code: "7", name: "Financeiro e Indicadores", kids: [["7.1","Cobranças"],["7.2","Pagamentos"],["7.3","Despesas Operacionais"],["7.4","Dashboard Executivo"]] },
+      { code: "8", name: "Aplicativo Móvel do Paciente", kids: [["8.1","Autenticação do Paciente"],["8.2","Agenda do Paciente"],["8.3","Check-in do Paciente"],["8.4","Perfil, Documentos e Financeiro"],["8.5","Notificações In-App"]] },
+      { code: "9", name: "Qualidade e Testes", kids: [["9.1","Testes Automatizados"],["9.2","Testes de Aceitação"],["9.3","Relatório de Qualidade"]] },
+      { code: "10", name: "Implantação e Capacitação", kids: [["10.1","Pacote de Implantação"],["10.2","Documentação de Operação"],["10.3","Material de Treinamento"]] },
+    ];
+
+    document.getElementById("l2").innerHTML = L2.map(([code, name]) => `
+      <div class="l2col">
+        <div class="v" style="height:14px"></div>
+        <div class="box l2"><span class="code">${code}</span>${name}</div>
+      </div>`).join("");
+
+    document.getElementById("grid").innerHTML = TREE.map(b => `
+      <div class="mini">
+        <div class="box mini-h"><span class="code">${b.code}</span>${b.name}</div>
+        ${b.kids.map(k => `
+          <div class="v" style="height:8px"></div>
+          <div class="box wp"><span class="code">${k[0]}</span>${k[1]}</div>
+        `).join("")}
+      </div>`).join("");
+  </script>
+</body>
+</html>
