@@ -1,0 +1,6 @@
+# Exceções exatas revisadas em 23/09/2026 (sem ignorar arquivos inteiros).
+# Dois placeholders textuais de chave pública Supabase no template antigo.
+4e0afa628b730731ebf098997e0a14b99c32d43e:.env.example:generic-api-key:25
+4e0afa628b730731ebf098997e0a14b99c32d43e:.env.example:generic-api-key:35
+# Badge CircleCI copiado do README público do starter NestJS (comparado com upstream).
+4e0afa628b730731ebf098997e0a14b99c32d43e:backend/README.md:generic-api-key:5

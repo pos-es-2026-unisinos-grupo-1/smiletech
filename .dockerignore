@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+.git
+docs
+trabalhos
+ADR
+Análise e Modelagem de Sistemas
+mobile/android
+mobile/ios
+reports
+**/*.log

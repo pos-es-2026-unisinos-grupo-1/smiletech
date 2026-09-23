@@ -1,0 +1,174 @@
+{
+  "recordedAt": "2026-09-23T14:46:42.638806+00:00",
+  "execution": "Local; checkout com alterações ainda não publicadas no GitHub.",
+  "lockfileSha256": "3f4eeb08a1ade119efec6610f3a948dd6ac10635d2e44833b5a2291654df0e54",
+  "checks": [
+    {
+      "check": "prisma-generate",
+      "exitCode": 0,
+      "seconds": 18.67
+    },
+    {
+      "check": "tests",
+      "exitCode": 0,
+      "seconds": 120.11
+    },
+    {
+      "check": "build",
+      "exitCode": 0,
+      "seconds": 139.24
+    },
+    {
+      "check": "lint-new",
+      "exitCode": 0,
+      "seconds": 72.78
+    },
+    {
+      "check": "audit",
+      "exitCode": 0,
+      "seconds": 8.6
+    },
+    {
+      "check": "sbom",
+      "exitCode": 0,
+      "seconds": 10.83
+    }
+  ],
+  "tests": {
+    "backend": 75,
+    "web": 3,
+    "mobile": 1,
+    "securityGates": 3,
+    "httpWithPostgres": 4
+  },
+  "coverageBackend": {
+    "lines": {
+      "total": 1799,
+      "covered": 423,
+      "skipped": 0,
+      "pct": 23.51
+    },
+    "statements": {
+      "total": 1960,
+      "covered": 465,
+      "skipped": 0,
+      "pct": 23.72
+    },
+    "functions": {
+      "total": 280,
+      "covered": 54,
+      "skipped": 0,
+      "pct": 19.28
+    },
+    "branches": {
+      "total": 1238,
+      "covered": 265,
+      "skipped": 0,
+      "pct": 21.4
+    },
+    "branchesTrue": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "auditBefore": {
+    "info": 0,
+    "low": 1,
+    "moderate": 8,
+    "high": 17,
+    "critical": 1,
+    "total": 27
+  },
+  "auditAfter": {
+    "info": 0,
+    "low": 0,
+    "moderate": 3,
+    "high": 0,
+    "critical": 0,
+    "total": 3
+  },
+  "sbom": {
+    "format": "CycloneDX",
+    "specVersion": "1.5",
+    "components": 1316
+  },
+  "sast": {
+    "version": "1.177.0",
+    "scannedFiles": 170,
+    "findings": 0,
+    "errors": 0
+  },
+  "secrets": {
+    "unresolvedFindings": 0,
+    "reviewedExactExceptions": 3,
+    "historicalCommitsScanned": 64
+  },
+  "images": {
+    "api": {
+      "imageId": "sha256:3cc8c3170aff548b94696c001ff9b2161cbae80fe191049f5ee2c0372a539b21",
+      "highCriticalFindings": 0
+    },
+    "web": {
+      "imageId": "sha256:a8757944cd9e591b7c8eec3973acb7eb68fed5adf8a945c21068f86f5415dd1e",
+      "highCriticalFindings": 0
+    }
+  },
+  "dast": {
+    "scope": "ZAP Baseline passivo, web pública sem login",
+    "byRiskCode": {
+      "2": 2,
+      "1": 5,
+      "0": 2
+    },
+    "alerts": [
+      {
+        "name": "CSP: style-src unsafe-inline",
+        "riskcode": "2"
+      },
+      {
+        "name": "Sub Resource Integrity Attribute Missing",
+        "riskcode": "2"
+      },
+      {
+        "name": "Cross-Origin-Embedder-Policy Header Missing or Invalid",
+        "riskcode": "1"
+      },
+      {
+        "name": "Cross-Origin-Opener-Policy Header Missing or Invalid",
+        "riskcode": "1"
+      },
+      {
+        "name": "Cross-Origin-Resource-Policy Header Missing or Invalid",
+        "riskcode": "1"
+      },
+      {
+        "name": "Permissions Policy Header Not Set",
+        "riskcode": "1"
+      },
+      {
+        "name": "Timestamp Disclosure - Unix",
+        "riskcode": "1"
+      },
+      {
+        "name": "Modern Web Application",
+        "riskcode": "0"
+      },
+      {
+        "name": "Storable and Cacheable Content",
+        "riskcode": "0"
+      }
+    ]
+  },
+  "recoveryExercise": {
+    "exercise": true,
+    "environment": "local-demo",
+    "startedAt": "2026-09-23T14:34:18.758Z",
+    "readyWhileDown": 503,
+    "responseMilliseconds": 14,
+    "liveWhileDown": 200,
+    "readyAfterRestore": 200,
+    "finishedAt": "2026-09-23T14:34:22.793Z"
+  }
+}

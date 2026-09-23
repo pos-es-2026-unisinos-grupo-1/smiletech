@@ -1,5 +1,6 @@
 {
   "name": "smiletech-monorepo",
+  "version": "0.1.0",
   "private": true,
   "workspaces": [
     "backend",
@@ -16,12 +17,24 @@
     "build:frontend": "npm run build -w frontend",
     "build:mobile": "npm run build -w mobile",
     "build": "npm run build -w backend && npm run build -w frontend",
+    "build:all": "npm run build && npm run build:mobile",
+    "test:ci": "npm run test -w backend -- --runInBand --coverage && npm run test -w frontend && npm run test.unit -w mobile -- --run && node --test scripts/devops/security-gate.test.mjs",
+    "lint:devops": "npm exec -w backend -- eslint src/config src/health",
+    "lint:report": "node scripts/devops/lint-report.mjs",
+    "demo:smoke": "node scripts/devops/smoke.mjs",
     "lint": "npm run lint -w backend && npm run lint -w frontend && npm run lint -w mobile",
     "prisma:migrate": "npm exec -w backend -- prisma migrate dev",
     "prisma:generate": "npm exec -w backend -- prisma generate",
     "prisma:studio": "npm exec -w backend -- prisma studio",
     "prisma:seed": "npm exec -w backend -- prisma db seed",
     "prisma:deploy": "npm exec -w backend -- prisma migrate deploy"
+  },
+  "overrides": {
+    "deepmerge-ts": "^8.0.2"
+  },
+  "optionalDependencies": {
+    "@unrs/resolver-binding-win32-x64-msvc": "1.12.2",
+    "@unrs/resolver-binding-linux-x64-gnu": "1.12.2"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

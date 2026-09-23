@@ -1,0 +1,172 @@
+name: DevSecOps
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devsecops-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CYPRESS_INSTALL_BINARY: '0'
+  DATABASE_URL: postgresql://localhost/ci_build
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run prisma:generate
+      - run: npm run test:ci
+      - run: npm run build:all
+      - name: Lint do código novo de operação e segurança
+        run: npm run lint:devops
+      - name: Lint legado (dívida técnica, informativo)
+        continue-on-error: true
+        run: npm run lint:report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-${{ github.sha }}
+          path: |
+            reports/
+            backend/coverage/
+          retention-days: 14
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: mkdir -p reports
+      - name: Secrets no histórico inteiro
+        run: >-
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1
+          git /repo --gitleaks-ignore-path /repo/.gitleaksignore --redact --report-format json --report-path /repo/reports/gitleaks.json
+      - name: SAST (regras locais versionadas)
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm -v "$PWD:/src" semgrep/semgrep:1.177.0 semgrep scan --config /src/.semgrep.yml --metrics off --disable-version-check --json --output /src/reports/semgrep.json /src/backend/src /src/frontend/src /src/mobile/src
+          node scripts/devops/security-gate.mjs semgrep reports/semgrep.json
+      - name: SBOM CycloneDX (lockfile completo)
+        if: ${{ !cancelled() }}
+        run: npm sbom --package-lock-only --sbom-format cyclonedx > reports/sbom.cdx.json
+      - name: SCA (inclui dependências de desenvolvimento)
+        if: ${{ !cancelled() }}
+        run: npm audit --audit-level=high --json > reports/npm-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-${{ github.sha }}
+          path: reports/
+          retention-days: 14
+
+  staging:
+    needs: [quality, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Credenciais descartáveis do staging
+        shell: bash
+        run: |
+          db_password=$(openssl rand -hex 24)
+          jwt_secret=$(openssl rand -hex 48)
+          echo "::add-mask::$db_password"
+          echo "::add-mask::$jwt_secret"
+          echo "DEMO_DB_PASSWORD=$db_password" >> "$GITHUB_ENV"
+          echo "DEMO_JWT_SECRET=$jwt_secret" >> "$GITHUB_ENV"
+          mkdir -p reports
+      - name: Construir imagens uma vez
+        run: docker compose -f compose.demo.yml build
+      - name: SCA das imagens (HIGH e CRITICAL bloqueiam)
+        run: |
+          status=0
+          for service in api web; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/reports:/reports" aquasec/trivy:0.74.0 image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --format json --output "/reports/trivy-$service.json" "smiletech-$service:$IMAGE_TAG" || status=1
+          done
+          exit "$status"
+      - name: Deploy temporário e migrations
+        id: deploy
+        run: docker compose -f compose.demo.yml up -d --wait --wait-timeout 180
+      - name: Smoke de operação e segurança
+        run: node scripts/devops/smoke.mjs
+      - name: Testes HTTP com banco real
+        run: docker compose -f compose.demo.yml run --rm -e NODE_ENV=test migrate npm run test:e2e -w backend -- --runInBand
+      - name: DAST passivo com ZAP
+        shell: bash
+        run: |
+          chmod 777 reports
+          set +e
+          docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8080 -J zap.json -r zap.html -I
+          status=$?
+          set -e
+          if [ "$status" -gt 2 ]; then exit "$status"; fi
+          node scripts/devops/security-gate.mjs zap reports/zap.json
+      - name: Guardar imagens aprovadas da main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker save "smiletech-api:$IMAGE_TAG" "smiletech-web:$IMAGE_TAG" "smiletech-migrate:$IMAGE_TAG" | gzip > reports/images.tar.gz
+          sha256sum reports/images.tar.gz > reports/images.sha256
+      - name: Registrar entrega da demonstração
+        if: always()
+        env:
+          DEPLOY_STATUS: ${{ job.status }}
+          DEPLOY_OUTCOME: ${{ steps.deploy.outcome }}
+        run: node scripts/devops/record-deployment.mjs
+      - name: Logs para diagnóstico
+        if: always()
+        run: docker compose -f compose.demo.yml logs --no-color > reports/compose.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: staging-${{ github.sha }}
+          path: reports/
+          retention-days: 14
+      - name: Encerrar staging descartável
+        if: always()
+        run: docker compose -f compose.demo.yml down --volumes
+
+  gate:
+    if: always()
+    needs: [quality, security, staging]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Resultado obrigatório do pull request
+        env:
+          QUALITY: ${{ needs.quality.result }}
+          SECURITY: ${{ needs.security.result }}
+          STAGING: ${{ needs.staging.result }}
+        run: test "$QUALITY" = success && test "$SECURITY" = success && test "$STAGING" = success

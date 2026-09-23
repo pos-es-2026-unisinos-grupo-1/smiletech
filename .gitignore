@@ -145,3 +145,7 @@ vite.config.ts.timestamp-*
 
 # other docs
 trabalhos/
+
+# Evidências brutas locais; recortes revisados ficam em docs/DevOps/entrega.
+reports/
+__pycache__/

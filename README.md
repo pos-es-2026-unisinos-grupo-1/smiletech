@@ -14,6 +14,10 @@ Todas as especificações de requisitos, regras de negócio e casos de uso estã
 
 ---
 
+## DevOps e DevSecOps
+
+A esteira, os gates de segurança e o ambiente de demonstração estão documentados em [docs/DevOps/README.md](docs/DevOps/README.md). O PDF do Grupo 1 e o roteiro de apresentação ficam em docs/DevOps/entrega/.
+
 ## Desenvolvimento Local
 
 Esta seção descreve os passos necessários para configurar e rodar o ambiente de desenvolvimento do SmileTech.
@@ -332,7 +336,7 @@ curl -s -X GET http://localhost:3000/api/auth/me \
 ```
 
 > [!NOTE]
-> Este endpoint (`/auth/simulate`) existe **apenas para desenvolvimento**. Ele gera tokens assinados com o `JWT_SECRET` local. Deve ser removido ou bloqueado em ambientes de produção.
+> Este endpoint (`/auth/simulate`) exige `NODE_ENV=development` e `ENABLE_AUTH_SIMULATOR=true`. Fora dessa condição retorna 404. É um simulador legado de payload Supabase, não substitui o login local. Produção rejeita sua habilitação na inicialização.
 
 ---
 

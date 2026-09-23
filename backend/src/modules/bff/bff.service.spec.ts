@@ -57,7 +57,11 @@ describe('BffService', () => {
     prisma = module.get<PrismaService>(PrismaService);
 
     jest.clearAllMocks();
+    // As fixtures de agenda e vencimento têm datas fixas; o relógio também deve ter.
+    jest.useFakeTimers({ now: new Date('2026-07-15T12:00:00.000Z') });
   });
+
+  afterEach(() => jest.useRealTimers());
 
   it('should be defined', () => {
     expect(service).toBeDefined();

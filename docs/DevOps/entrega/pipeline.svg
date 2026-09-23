@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="950" viewBox="0 0 595.2755905511812 841.8897637795277">
+<rect width="100%" height="100%" fill="white"/>
+<rect x="54" y="195.8897637795277" width="487.27559055118115" height="46" rx="5" fill="#f1f5f9" stroke="#46515a"/>
+<text x="297.6377952755906" y="222.8897637795277" font-family="Arial" font-size="12" text-anchor="middle">Commit / pull request para main</text>
+<rect x="54" y="272.8897637795277" width="232" height="64" rx="5" fill="#f1f5f9" stroke="#46515a"/>
+<text x="170.0" y="300.8897637795277" font-family="Arial" font-size="12" text-anchor="middle">Qualidade: testes + build +</text>
+<text x="170.0" y="316.8897637795277" font-family="Arial" font-size="12" text-anchor="middle">lint novo</text>
+<rect x="309.27559055118115" y="272.8897637795277" width="232" height="64" rx="5" fill="#f1f5f9" stroke="#46515a"/>
+<text x="425.27559055118115" y="300.8897637795277" font-family="Arial" font-size="12" text-anchor="middle">Segurança: secrets + SAST +</text>
+<text x="425.27559055118115" y="316.8897637795277" font-family="Arial" font-size="12" text-anchor="middle">SCA / SBOM</text>
+<rect x="54" y="373.8897637795277" width="487.27559055118115" height="48" rx="5" fill="#f1f5f9" stroke="#46515a"/>
+<text x="297.6377952755906" y="401.8897637795277" font-family="Arial" font-size="12" text-anchor="middle">Build das imagens → Trivy</text>
+<rect x="54" y="457.8897637795277" width="487.27559055118115" height="48" rx="5" fill="#f1f5f9" stroke="#46515a"/>
+<text x="297.6377952755906" y="485.8897637795277" font-family="Arial" font-size="12" text-anchor="middle">Staging: PostgreSQL + migrations + aplicação</text>
+<rect x="54" y="541.8897637795277" width="487.27559055118115" height="48" rx="5" fill="#f1f5f9" stroke="#46515a"/>
+<text x="297.6377952755906" y="569.8897637795277" font-family="Arial" font-size="12" text-anchor="middle">Smoke + testes HTTP + ZAP → gate</text>
+<rect x="54" y="625.8897637795277" width="487.27559055118115" height="58" rx="5" fill="#f1f5f9" stroke="#46515a"/>
+<text x="297.6377952755906" y="658.8897637795277" font-family="Arial" font-size="12" text-anchor="middle">Main aprovada: imagens + checksum + relatórios</text>
+<path d="M 297.6377952755906 241.8897637795277 L 297.6377952755906 257.8897637795277" fill="none" stroke="#46515a"/>
+<path d="M 297.6377952755906 257.8897637795277 L 170 257.8897637795277" fill="none" stroke="#46515a"/>
+<path d="M 170 257.8897637795277 L 170 272.8897637795277" fill="none" stroke="#46515a"/>
+<path d="M 297.6377952755906 257.8897637795277 L 425.27559055118115 257.8897637795277" fill="none" stroke="#46515a"/>
+<path d="M 425.27559055118115 257.8897637795277 L 425.27559055118115 272.8897637795277" fill="none" stroke="#46515a"/>
+<path d="M 170 336.8897637795277 L 170 354.8897637795277" fill="none" stroke="#46515a"/>
+<path d="M 170 354.8897637795277 L 297.6377952755906 354.8897637795277" fill="none" stroke="#46515a"/>
+<path d="M 297.6377952755906 354.8897637795277 L 297.6377952755906 373.8897637795277" fill="none" stroke="#46515a"/>
+<path d="M 425.27559055118115 336.8897637795277 L 425.27559055118115 354.8897637795277" fill="none" stroke="#46515a"/>
+<path d="M 425.27559055118115 354.8897637795277 L 297.6377952755906 354.8897637795277" fill="none" stroke="#46515a"/>
+<path d="M 297.6377952755906 421.8897637795277 V 457.8897637795277 m -4 -6 l 4 6 l 4 -6" fill="none" stroke="#46515a"/>
+<path d="M 297.6377952755906 505.8897637795277 V 541.8897637795277 m -4 -6 l 4 6 l 4 -6" fill="none" stroke="#46515a"/>
+<path d="M 297.6377952755906 589.8897637795277 V 625.8897637795277 m -4 -6 l 4 6 l 4 -6" fill="none" stroke="#46515a"/>
+</svg>

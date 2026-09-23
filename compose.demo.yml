@@ -1,0 +1,73 @@
+name: smiletech-demo
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: smiletech
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:?Defina DEMO_DB_PASSWORD}
+      POSTGRES_DB: smiletech_demo
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U smiletech -d smiletech_demo']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - demo-data:/var/lib/postgresql/data
+  migrate:
+    image: smiletech-migrate:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: build
+    environment:
+      DATABASE_URL: postgresql://smiletech:${DEMO_DB_PASSWORD}@postgres:5432/smiletech_demo?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: [npm, run, prisma:deploy]
+  backend:
+    image: smiletech-api:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://smiletech:${DEMO_DB_PASSWORD}@postgres:5432/smiletech_demo?schema=public&connect_timeout=3&pool_timeout=3
+      JWT_SECRET: ${DEMO_JWT_SECRET:?Defina DEMO_JWT_SECRET}
+      CORS_ORIGINS: ${DEMO_ORIGIN:-http://localhost:8080}
+      FRONTEND_URL: ${DEMO_ORIGIN:-http://localhost:8080}
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://localhost:3000/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 15s
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+  web:
+    image: smiletech-web:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - '127.0.0.1:${DEMO_PORT:-8080}:8080'
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1:8080/healthz]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+  mailpit:
+    image: axllent/mailpit:v1.29
+volumes:
+  demo-data:

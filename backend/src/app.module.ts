@@ -16,11 +16,14 @@ import { FinancialModule } from './modules/financial/financial.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { ClinicActiveGuard } from './common/guards/clinic-active.guard';
 import { BffModule } from './modules/bff/bff.module';
+import { validateEnvironment } from './config/environment';
+import { HealthController } from './health/health.controller';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+      validate: validateEnvironment,
       // Carrega o .env da raiz do monorepo. Não sobrescreve variáveis já
       // definidas no container (ex.: DATABASE_URL), apenas preenche as ausentes
       // como SMTP_HOST/SMTP_PORT usadas pelo envio de e-mail.
@@ -39,7 +42,7 @@ import { BffModule } from './modules/bff/bff.module';
     DashboardModule,
     BffModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, HealthController],
   providers: [
     AppService,
     {

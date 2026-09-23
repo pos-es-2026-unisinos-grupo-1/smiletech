@@ -1,4 +1,11 @@
-import { Controller, Get, Post, Body, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  UseGuards,
+  NotFoundException,
+} from '@nestjs/common';
 import { AppService } from './app.service';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { GetUser } from './common/decorators/get-user.decorator';
@@ -25,6 +32,12 @@ export class AppController {
 
   @Post('auth/simulate')
   simulate(@Body() body: { email: string; name: string; role: string }) {
+    if (
+      this.configService.get<string>('NODE_ENV') !== 'development' ||
+      this.configService.get<string>('ENABLE_AUTH_SIMULATOR') !== 'true'
+    ) {
+      throw new NotFoundException();
+    }
     const payload = {
       sub: 'simulated-supabase-uid-123456789',
       email: body.email,
