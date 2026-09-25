@@ -9,21 +9,30 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { UpdateAppointmentDto } from './dto/update-appointment.dto';
 import { Prisma } from '@prisma/client';
+import { Clock } from './providers/clock.provider';
+import {
+  AppointmentScheduler,
+  SchedulingPlan,
+} from './domain/appointment-scheduler';
+import { SchedulingRequest } from './domain/rules/scheduling-rule';
+import {
+  AppointmentConflictError,
+  SchedulingError,
+} from './domain/scheduling-errors';
+import { WorkingDay } from './domain/working-day';
 
-const ACTIVE_STATUSES = ['SCHEDULED', 'CONFIRMED', 'ATTENDED'];
-
-type AppointmentValidationInput = {
-  clinicId: string;
-  dentistId: string;
-  scheduledAt: Date;
-  durationMinutes: number;
-  excludeAppointmentId?: string;
-  forceConflict?: boolean;
-};
+type SchedulingData = Omit<SchedulingRequest, 'scheduledAt' | 'forceConflict'>;
 
 @Injectable()
 export class AppointmentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly newTimeScheduler = AppointmentScheduler.forNewTime();
+  private readonly unchangedTimeScheduler =
+    AppointmentScheduler.forUnchangedTime();
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly clock: Clock,
+  ) {}
 
   async findAll(
     clinicId: string,
@@ -178,16 +187,15 @@ export class AppointmentsService {
 
     await this.ensureDentist(clinicId, dentistId);
 
-    const dayOfWeek = dayStart.getDay();
-    const daySchedule = await this.prisma.dentistSchedule.findUnique({
-      where: {
-        clinicId_dentistId_dayOfWeek: {
-          clinicId,
-          dentistId,
-          dayOfWeek,
-        },
-      },
-    });
+    const data = await this.loadSchedulingData(
+      clinicId,
+      dentistId,
+      dayStart,
+      excludeAppointmentId,
+    );
+    const daySchedule = data.weeklySchedule.find(
+      (schedule) => schedule.dayOfWeek === dayStart.getDay(),
+    );
 
     if (!daySchedule) {
       return {
@@ -199,75 +207,17 @@ export class AppointmentsService {
       };
     }
 
-    const dayEnd = new Date(`${date}T23:59:59.999`);
-    const durationMinutes = daySchedule.slotIntervalMinutes;
-
-    const [blocks, appointments] = await Promise.all([
-      this.prisma.scheduleBlock.findMany({
-        where: {
-          clinicId,
-          dentistId,
-          startAt: { lt: dayEnd },
-          endAt: { gt: dayStart },
-        },
-      }),
-      this.prisma.appointment.findMany({
-        where: {
-          clinicId,
-          dentistId,
-          status: { in: ACTIVE_STATUSES },
-          scheduledAt: { gte: dayStart, lte: dayEnd },
-          ...(excludeAppointmentId
-            ? { id: { not: excludeAppointmentId } }
-            : {}),
-        },
-      }),
-    ]);
-
-    const slots: string[] = [];
-    const now = new Date();
-    const isToday =
-      dayStart.getFullYear() === now.getFullYear() &&
-      dayStart.getMonth() === now.getMonth() &&
-      dayStart.getDate() === now.getDate();
-
-    let currentMinutes = this.parseTimeString(daySchedule.startTime);
-    const endMinutes = this.parseTimeString(daySchedule.endTime);
-
-    while (currentMinutes < endMinutes) {
-      const hours = Math.floor(currentMinutes / 60);
-      const minutes = currentMinutes % 60;
-      const time = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-      const scheduledAt = new Date(`${date}T${time}:00`);
-
-      const slotEnd = this.addMinutes(scheduledAt, durationMinutes);
-      const isPast = isToday && scheduledAt <= now;
-
-      const isBlocked = blocks.some(
-        (block) => block.startAt < slotEnd && block.endAt > scheduledAt,
-      );
-
-      const hasConflict = appointments.some((appointment) => {
-        const appointmentEnd = this.addMinutes(
-          appointment.scheduledAt,
-          appointment.durationMinutes,
-        );
-        return (
-          appointment.scheduledAt < slotEnd && appointmentEnd > scheduledAt
-        );
-      });
-
-      if (!isPast && !isBlocked && !hasConflict) {
-        slots.push(time);
-      }
-
-      currentMinutes += durationMinutes;
-    }
+    const slots = WorkingDay.from(daySchedule)
+      .slotStartsOn(dayStart)
+      .filter((start) =>
+        this.newTimeScheduler.isAvailable({ ...data, scheduledAt: start }),
+      )
+      .map((start) => this.formatTime(start));
 
     return {
       date,
       dentistId,
-      slotIntervalMinutes: durationMinutes,
+      slotIntervalMinutes: daySchedule.slotIntervalMinutes,
       slots,
       message:
         slots.length === 0
@@ -291,19 +241,13 @@ export class AppointmentsService {
       throw new BadRequestException('Tipo de procedimento é obrigatório.');
     }
 
-    const durationMinutes = await this.resolveDurationMinutes(
+    const { durationMinutes } = await this.planAppointment(
+      this.newTimeScheduler,
       clinicId,
       dentist.id,
       scheduledAt,
+      { forceConflict: dto.forceConflict },
     );
-
-    await this.validateAvailability({
-      clinicId,
-      dentistId: dentist.id,
-      scheduledAt,
-      durationMinutes,
-      forceConflict: dto.forceConflict,
-    });
 
     return this.prisma.appointment.create({
       data: {
@@ -352,20 +296,17 @@ export class AppointmentsService {
     await this.ensureActivePatient(clinicId, patientId);
     await this.ensureDentist(clinicId, dentistId);
 
-    const durationMinutes = await this.resolveDurationMinutes(
-      clinicId,
-      dentistId,
-      scheduledAt,
-    );
+    const keepsTime =
+      scheduledAt.getTime() === appointment.scheduledAt.getTime() &&
+      dentistId === appointment.dentistId;
 
-    await this.validateAvailability({
+    const { durationMinutes } = await this.planAppointment(
+      keepsTime ? this.unchangedTimeScheduler : this.newTimeScheduler,
       clinicId,
       dentistId,
       scheduledAt,
-      durationMinutes,
-      excludeAppointmentId: id,
-      forceConflict: dto.forceConflict,
-    });
+      { forceConflict: dto.forceConflict, excludeAppointmentId: id },
+    );
 
     return this.prisma.appointment.update({
       where: { id },
@@ -482,138 +423,97 @@ export class AppointmentsService {
     return scheduledAt;
   }
 
-  private async resolveDurationMinutes(
+  private async planAppointment(
+    scheduler: AppointmentScheduler,
     clinicId: string,
     dentistId: string,
     scheduledAt: Date,
-  ): Promise<number> {
-    const dayOfWeek = scheduledAt.getDay();
-    const schedule = await this.prisma.dentistSchedule.findUnique({
-      where: {
-        clinicId_dentistId_dayOfWeek: {
-          clinicId,
-          dentistId,
-          dayOfWeek,
-        },
-      },
-    });
-
-    return schedule?.slotIntervalMinutes ?? 30;
-  }
-
-  private async validateAvailability(input: AppointmentValidationInput) {
-    const { clinicId, dentistId, scheduledAt, durationMinutes } = input;
-
-    const schedules = await this.prisma.dentistSchedule.findMany({
-      where: { clinicId, dentistId },
-    });
-
-    if (schedules.length === 0) {
-      throw new BadRequestException(
-        'Grade de horários não configurada para o dentista selecionado.',
-      );
-    }
-
-    const dayOfWeek = scheduledAt.getDay();
-    const daySchedule = schedules.find((s) => s.dayOfWeek === dayOfWeek);
-
-    if (!daySchedule || !this.isWithinSchedule(scheduledAt, daySchedule)) {
-      throw new BadRequestException(
-        'Horário fora da grade de atendimento do dentista selecionado.',
-      );
-    }
-
-    const endAt = this.addMinutes(scheduledAt, durationMinutes);
-
-    const blocks = await this.prisma.scheduleBlock.findMany({
-      where: {
-        clinicId,
-        dentistId,
-        startAt: { lt: endAt },
-        endAt: { gt: scheduledAt },
-      },
-    });
-
-    if (blocks.length > 0) {
-      throw new BadRequestException(
-        'Horário bloqueado pelo dentista. Escolha outro horário.',
-      );
-    }
-
-    const conflicts = await this.findConflicts(
+    options: { forceConflict?: boolean; excludeAppointmentId?: string },
+  ): Promise<SchedulingPlan> {
+    const data = await this.loadSchedulingData(
       clinicId,
       dentistId,
       scheduledAt,
-      durationMinutes,
-      input.excludeAppointmentId,
+      options.excludeAppointmentId,
     );
 
-    if (conflicts.length > 0 && !input.forceConflict) {
-      throw new ConflictException({
-        message:
-          'Conflito detectado: o dentista já possui agendamento neste horário. Deseja agendar mesmo assim?',
+    try {
+      return scheduler.plan({
+        ...data,
+        scheduledAt,
+        forceConflict: options.forceConflict,
+      });
+    } catch (error) {
+      throw this.toHttpException(error);
+    }
+  }
+
+  private async loadSchedulingData(
+    clinicId: string,
+    dentistId: string,
+    day: Date,
+    excludeAppointmentId?: string,
+  ): Promise<SchedulingData> {
+    const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+    const dayEnd = new Date(
+      day.getFullYear(),
+      day.getMonth(),
+      day.getDate() + 1,
+    );
+
+    const [weeklySchedule, blocks, appointments] = await Promise.all([
+      this.prisma.dentistSchedule.findMany({ where: { clinicId, dentistId } }),
+      this.prisma.scheduleBlock.findMany({
+        where: {
+          clinicId,
+          dentistId,
+          startAt: { lt: dayEnd },
+          endAt: { gt: dayStart },
+        },
+      }),
+      this.prisma.appointment.findMany({
+        where: {
+          clinicId,
+          dentistId,
+          scheduledAt: { gte: dayStart, lt: dayEnd },
+          ...(excludeAppointmentId
+            ? { id: { not: excludeAppointmentId } }
+            : {}),
+        },
+        include: { patient: { select: { name: true } } },
+      }),
+    ]);
+
+    return {
+      now: this.clock.now(),
+      weeklySchedule,
+      blocks,
+      appointments: appointments.map((appointment) => ({
+        id: appointment.id,
+        scheduledAt: appointment.scheduledAt,
+        durationMinutes: appointment.durationMinutes,
+        status: appointment.status,
+        patientName: appointment.patient.name,
+      })),
+    };
+  }
+
+  private toHttpException(error: unknown): unknown {
+    if (error instanceof AppointmentConflictError) {
+      return new ConflictException({
+        message: error.message,
         code: 'APPOINTMENT_CONFLICT',
-        conflicts: conflicts.map((c) => ({
-          id: c.id,
-          scheduledAt: c.scheduledAt,
-          patientName: c.patient.name,
+        conflicts: error.conflicts.map((conflict) => ({
+          id: conflict.id,
+          scheduledAt: conflict.scheduledAt,
+          patientName: conflict.patientName,
         })),
       });
     }
-  }
-
-  private isWithinSchedule(
-    scheduledAt: Date,
-    schedule: {
-      startTime: string;
-      endTime: string;
-      slotIntervalMinutes: number;
-    },
-  ): boolean {
-    const appointmentMinutes = this.timeToMinutes(
-      scheduledAt.getHours(),
-      scheduledAt.getMinutes(),
-    );
-    const startMinutes = this.parseTimeString(schedule.startTime);
-    const endMinutes = this.parseTimeString(schedule.endTime);
-
-    if (appointmentMinutes < startMinutes || appointmentMinutes >= endMinutes) {
-      return false;
+    if (error instanceof SchedulingError) {
+      return new BadRequestException(error.message);
     }
-
-    const offset = appointmentMinutes - startMinutes;
-    return offset % schedule.slotIntervalMinutes === 0;
-  }
-
-  private async findConflicts(
-    clinicId: string,
-    dentistId: string,
-    scheduledAt: Date,
-    durationMinutes: number,
-    excludeAppointmentId?: string,
-  ) {
-    const endAt = this.addMinutes(scheduledAt, durationMinutes);
-
-    const appointments = await this.prisma.appointment.findMany({
-      where: {
-        clinicId,
-        dentistId,
-        status: { in: ACTIVE_STATUSES },
-        ...(excludeAppointmentId ? { id: { not: excludeAppointmentId } } : {}),
-        scheduledAt: { lt: endAt },
-      },
-      include: {
-        patient: { select: { name: true } },
-      },
-    });
-
-    return appointments.filter((appointment) => {
-      const appointmentEnd = this.addMinutes(
-        appointment.scheduledAt,
-        appointment.durationMinutes,
-      );
-      return appointmentEnd > scheduledAt;
-    });
+    return error;
   }
 
   private parseStrictDateInput(value: string): Date | null {
@@ -650,17 +550,8 @@ export class AppointmentsService {
     };
   }
 
-  private parseTimeString(time: string): number {
-    const [hours, minutes] = time.split(':').map(Number);
-    return hours * 60 + minutes;
-  }
-
-  private timeToMinutes(hours: number, minutes: number): number {
-    return hours * 60 + minutes;
-  }
-
-  private addMinutes(date: Date, minutes: number): Date {
-    return new Date(date.getTime() + minutes * 60 * 1000);
+  private formatTime(date: Date): string {
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   }
 
   async getQueue(clinicId: string, userId: string, role: string) {

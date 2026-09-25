@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 730" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <title>Diagrama conceitual de classes &#8212; Agendar consulta (SmileTech)</title>
+  <style>
+    .classe { fill: #f4f8fb; stroke: #1f4e79; stroke-width: 1.6; }
+    .nome { font-weight: bold; font-size: 14px; fill: #1f2a37; text-anchor: middle; }
+    .linha { stroke: #333; stroke-width: 1.3; fill: none; }
+    .assoc { font-style: italic; fill: #444; }
+    .mult { font-weight: bold; fill: #b03a2e; }
+  </style>
+
+  <!-- Classes (somente conceitos) -->
+  <rect class="classe" x="60"  y="60"  width="160" height="56" />
+  <text class="nome" x="140" y="93">Paciente</text>
+
+  <rect class="classe" x="370" y="60"  width="160" height="56" />
+  <text class="nome" x="450" y="93">Cl&#237;nica</text>
+
+  <rect class="classe" x="680" y="60"  width="160" height="56" />
+  <text class="nome" x="760" y="93">Recepcionista</text>
+
+  <rect class="classe" x="370" y="260" width="160" height="56" />
+  <text class="nome" x="450" y="293">Agendamento</text>
+
+  <rect class="classe" x="370" y="460" width="160" height="56" />
+  <text class="nome" x="450" y="493">Dentista</text>
+
+  <rect class="classe" x="60"  y="640" width="160" height="56" />
+  <text class="nome" x="140" y="673">BloqueioAgenda</text>
+
+  <rect class="classe" x="370" y="640" width="160" height="56" />
+  <text class="nome" x="450" y="673">GradeHorario</text>
+
+  <rect class="classe" x="680" y="640" width="160" height="56" />
+  <text class="nome" x="760" y="673">JornadaDiaria</text>
+
+  <!-- Cl&#237;nica &#8212; Paciente -->
+  <line class="linha" x1="370" y1="88" x2="220" y2="88" />
+  <text class="assoc" x="295" y="80" text-anchor="middle">cadastra</text>
+  <text class="mult" x="228" y="106">0..*</text>
+  <text class="mult" x="360" y="106" text-anchor="end">1</text>
+
+  <!-- Cl&#237;nica &#8212; Recepcionista -->
+  <line class="linha" x1="530" y1="88" x2="680" y2="88" />
+  <text class="assoc" x="605" y="80" text-anchor="middle">emprega</text>
+  <text class="mult" x="538" y="106">1..*</text>
+  <text class="mult" x="672" y="106" text-anchor="end">0..*</text>
+
+  <!-- Cl&#237;nica &#8212; Agendamento -->
+  <line class="linha" x1="450" y1="116" x2="450" y2="260" />
+  <text class="assoc" x="460" y="192">registra</text>
+  <text class="mult" x="458" y="134">1</text>
+  <text class="mult" x="458" y="252">0..*</text>
+
+  <!-- Paciente &#8212; Agendamento -->
+  <line class="linha" x1="200" y1="116" x2="370" y2="276" />
+  <text class="assoc" x="300" y="186" text-anchor="end">possui</text>
+  <text class="mult" x="214" y="140">1</text>
+  <text class="mult" x="336" y="268" text-anchor="end">0..*</text>
+
+  <!-- Recepcionista &#8212; Agendamento -->
+  <line class="linha" x1="700" y1="116" x2="530" y2="276" />
+  <text class="assoc" x="612" y="186">cria</text>
+  <text class="mult" x="688" y="140" text-anchor="end">1</text>
+  <text class="mult" x="544" y="268">0..*</text>
+
+  <!-- Agendamento &#8212; Dentista -->
+  <line class="linha" x1="450" y1="316" x2="450" y2="460" />
+  <text class="assoc" x="460" y="392">&#233; realizado por</text>
+  <text class="mult" x="458" y="334">0..*</text>
+  <text class="mult" x="458" y="452">1</text>
+
+  <!-- Cl&#237;nica &#8212; Dentista (contornando pela esquerda) -->
+  <polyline class="linha" points="450,60 450,30 30,30 30,488 370,488" />
+  <text class="assoc" x="40" y="300">atua em</text>
+  <text class="mult" x="458" y="50">1..*</text>
+  <text class="mult" x="362" y="480" text-anchor="end">0..*</text>
+
+  <!-- Dentista &#8212; BloqueioAgenda -->
+  <line class="linha" x1="400" y1="516" x2="180" y2="640" />
+  <text class="assoc" x="280" y="570" text-anchor="end">bloqueia hor&#225;rios em</text>
+  <text class="mult" x="386" y="540" text-anchor="end">1</text>
+  <text class="mult" x="196" y="624">0..*</text>
+
+  <!-- Dentista &#8212; GradeHorario -->
+  <line class="linha" x1="450" y1="516" x2="450" y2="640" />
+  <text class="assoc" x="460" y="584">possui (uma por cl&#237;nica)</text>
+  <text class="mult" x="458" y="534">1</text>
+  <text class="mult" x="458" y="632">0..*</text>
+
+  <!-- GradeHorario &#9670;&#8212; JornadaDiaria (composi&#231;&#227;o) -->
+  <polygon points="530,668 544,661 558,668 544,675" fill="#333" stroke="#333" />
+  <line class="linha" x1="558" y1="668" x2="680" y2="668" />
+  <text class="assoc" x="619" y="660" text-anchor="middle">&#233; composta por</text>
+  <text class="mult" x="562" y="690">1</text>
+  <text class="mult" x="672" y="690" text-anchor="end">0..7</text>
+</svg>
