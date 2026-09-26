@@ -1,0 +1,22 @@
+Enunciado
+Em vez de um cenário fictício, esta atividade parte do projeto que o seu grupo já está desenvolvendo como trabalho final da pós-graduação. A tarefa é aplicar a esse projeto os conteúdos dos três módulos da disciplina — cultura DevOps, integração e entrega contínua e DevSecOps —, propondo (e, quando possível, implementando) uma esteira DevSecOps de ponta a ponta para ele.
+
+O grupo deve elaborar um documento de 5 a 8 páginas e apresentá-lo na aula final.
+
+O documento deve abordar, no mínimo:
+
+Contextualização e diagnóstico: uma breve descrição do projeto do grupo (objetivo, stack, forma atual de trabalho) e um diagnóstico honesto do estado atual em relação a entrega e segurança — como o código é integrado hoje, como (e se) é testado, como chega ao ambiente de execução e quais verificações de segurança existem;
+O desenho do pipeline de CI/CD: as etapas do commit ao deploy aplicadas ao projeto, com as ferramentas escolhidas e a justificativa da escolha (GitHub Actions ou equivalente, estratégia de branches, ambientes, critérios de promoção);
+Os controles de segurança integrados à esteira: SAST, DAST, SCA/SBOM e secrets scanning, indicando em quais gates cada controle atua, o que bloqueia a esteira e o que apenas gera alerta;
+As métricas que serão acompanhadas para medir a evolução do projeto (por exemplo, frequência de deploy, lead time para mudanças, MTTD, MTTR e taxa de falha de mudanças), com a situação atual e a meta pretendida.
+Artefatos produzidos pelo grupo — arquivos de workflow, diagramas da esteira, capturas de execução do pipeline, trechos de relatório das ferramentas — devem ser incluídos como anexo, que não conta no limite de páginas. Implementações reais no repositório do projeto serão valorizadas, mas a proposta bem fundamentada e viável já atende ao enunciado.
+
+Apresentação (aula final)
+Cada grupo terá de 10 a 15 minutos para apresentar, com participação de todos os integrantes. A apresentação deve cobrir: o projeto e o diagnóstico inicial, a esteira proposta (do commit ao deploy), os controles de segurança e seus gates, e as métricas de acompanhamento. Recomenda-se um recurso visual do fluxo da esteira.
+
+Formatação e entrega
+Fonte: Arial ou Times New Roman;
+Tamanho da fonte: 12;
+Espaçamento entre linhas: 1,5;
+Formato de entrega: PDF;
+Entrega: um arquivo por grupo, com a identificação de todos os integrantes na capa
