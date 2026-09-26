@@ -1,42 +1,45 @@
 # Apresentação — Grupo 1
 
-Tempo sugerido: 10 a 12 minutos. Divisão de fala sugerida, não registro de autoria individual.
+Tempo sugerido: 12 minutos. Eduardo cerca de 2 minutos, Luiz cerca de 3, Marcelo cerca de 4 e Cássio cerca de 3. A troca acontece na passagem do slide.
 
-## Eduardo — projeto e diagnóstico (2 min)
+## Eduardo — abertura (slides 1 e 2)
 
-“Usamos o SmileTech, que já estamos fazendo na pós. Tínhamos aplicação, banco, Git e alguns testes, mas ainda dependíamos de comandos locais para entregar. Não havia uma esteira que confirmasse qualidade e segurança a cada mudança.”
+Slide 1. “Somos o grupo 1. O trabalho usa o SmileTech, o sistema de clínicas odontológicas que já desenvolvemos na pós. Vamos mostrar como a entrega deixou de depender de comando manual e passou a ter uma esteira que confere qualidade e segurança antes de a versão avançar.”
 
-Mostrar a stack e citar o risco de dados de pacientes e acesso entre clínicas. Explicar as três melhorias e o uso de staging temporário.
+Slide 2. “O que ficou pronto são três entregas. Uma esteira no GitHub Actions, com testes, build e segurança. Um ambiente de teste em containers, isolado do desenvolvimento. E health checks com uma validação que recusa subir a aplicação com configuração insegura. Cada controle deixa resultado registrado, e esse resultado decide se a versão passa no gate.”
 
-## Luiz — pipeline (3 min)
+Passa a palavra para o Luiz no slide 3.
 
-Mostrar o diagrama e `.github/workflows/devsecops.yml`. Explicar PR, jobs em paralelo, dependência do staging e check final. Destacar que falha em teste ou scanner bloqueia. Mostrar os relatórios locais; só apresentar a tela do GitHub como execução real se o workflow já tiver sido publicado e executado.
+## Luiz — ponto de partida e entrada da mudança (slides 3 e 4)
 
-## Marcelo — segurança (3 min)
+Slide 3. “A aplicação já existia: backend em NestJS e Prisma, web em React e aplicativo em Ionic. Já havia testes, mas nada obrigava a executá-los a cada mudança. Não havia pipeline, imagem da aplicação nem promoção entre ambientes. O CORS estava aberto e existia um simulador de login sem restrição de ambiente. Havia código de segurança, e faltava um processo repetível para conferir a entrega. Isso importa porque várias clínicas usam o mesmo sistema: uma falha de acesso pode expor dado de outra clínica.”
 
-Explicar uma frase por controle: Gitleaks procura segredos; Semgrep analisa padrões de código; npm audit e Trivy verificam componentes; SBOM inventaria; ZAP observa a aplicação em execução. Mostrar o caso real do simulador bloqueado e o critério high/critical. Reconhecer que ZAP Baseline é passivo e não autenticado.
+Slide 4. “A mudança entra por branch curta e pull request, com revisão de outra pessoa. O check da esteira precisa passar antes do merge. Qualidade e segurança rodam em paralelo já no pull request. Quem altera acompanha o teste e corrige o que a esteira apontar. Quem revisa olha permissão, migration e configuração, não só a tela. O scanner aponta padrão perigoso. A regra de negócio, como quem pode ver um prontuário, continua na revisão.”
 
-## Cássio — demonstração, métricas e próximos passos (3 min)
+Passa a palavra para o Marcelo no slide 5.
 
-Antes da aula: rodar o script de demo com `-Build`, conferir o smoke e abrir localhost:8080. Não depender de baixar imagens ao vivo. Usar apenas dados fictícios.
+## Marcelo — esteira, bloqueio e correções (slides 5, 6 e 7)
 
-Na fala: abrir `/api/health/ready` e executar `npm run demo:smoke`. Mostrar o relatório de validação. Explicar frequência, lead time, MTTD, MTTR e taxa de falha. Dizer que as metas ainda não são resultados medidos.
+Slide 5. “A esteira tem cinco passos. Qualidade e segurança andam juntas: de um lado, testes, lint do código novo e build; do outro, busca de segredos, análise de código, dependências e o inventário SBOM. Com os dois aprovados, construímos as imagens e o Trivy as analisa. Depois sobe um staging temporário, com banco, migrations, smoke e ZAP. O gate só passa se tudo isso passou. Esse ambiente existe só durante a execução e é removido no fim. Quando a main é aprovada, as imagens daquele commit ficam guardadas com checksum.”
 
-Opcional, se sobrar tempo: parar somente o serviço postgres de `compose.demo.yml`, mostrar readiness com 503 e liveness com 200, iniciar novamente e repetir o smoke. Usar os comandos abaixo, sem tocar no Compose de desenvolvimento.
+Slide 6. “O bloqueio tem critério de severidade. O Gitleaks para a esteira se aparecer um segredo que ainda não foi revisado. O Semgrep bloqueia as regras ERROR. O npm audit e o Trivy bloqueiam severidade high e critical. O ZAP olha a aplicação já no ar e bloqueia risco alto. Se a ferramenta quebrar ou o relatório vier inválido, isso também não conta como aprovação. O lint antigo e os achados menores continuam visíveis, sem travar esta primeira versão da esteira. O ZAP desta etapa é passivo e sem login: não é um pentest.”
 
-```bash
-docker compose --env-file .env.demo -f compose.demo.yml stop postgres
-# Abrir /api/health/ready e /api/health/live
-docker compose --env-file .env.demo -f compose.demo.yml start postgres
-npm run demo:smoke
-```
+Slide 7. “A aplicação também mudou. O simulador de login só responde em development, e só se estiver habilitado de propósito. Em produção, a inicialização exige JWT de pelo menos 32 caracteres, uma lista explícita de origens no CORS, e o simulador não sobe. O liveness confirma que o processo responde. O readiness consulta o banco e devolve 503 se o Postgres não estiver disponível. A API envia headers de segurança pelo Helmet; a web, pelo Nginx.”
 
-Se a demonstração falhar, usar as evidências locais já incluídas no PDF e explicar a limitação. Não apresentar staging temporário como produção AWS.
+Passa a palavra para o Cássio no slide 8.
+
+## Cássio — prova, métricas e limite (slides 8 a 10)
+
+Slide 8. “O ambiente de teste sobe com banco próprio e aplica as migrations sozinho. Os containers da aplicação não rodam como root, e o banco não fica publicado. O smoke confere a web, os dois health checks, o 401 de uma rota privada sem token, o simulador bloqueado e a recusa de CORS para uma origem externa. Isso mostra que o caminho do deploy funciona. Não substitui testar agenda, financeiro e atendimento de ponta a ponta.”
+
+Slide 9. “Ainda não há histórico de deploys. Por isso o ponto de partida das métricas é ‘não medido’, e não zero. As metas para as primeiras quatro semanas são dois deploys de homologação por semana, lead time mediano de até um dia, taxa de falha de até 15%, detecção em até 15 minutos e restauração em até uma hora. Reexecutar o mesmo release não conta como entrega nova.”
+
+Slide 10. “O ganho prático é conseguir ver teste, segredo e vulnerabilidade antes do merge, e explicar por que uma versão parou ou seguiu. A main aprovada conserva as imagens e o checksum para uma promoção futura. Isolamento entre clínicas testado de ponta a ponta, DAST autenticado e produção ainda são evolução. A esteira sustenta o combinado. Ela não substitui a revisão humana.”
 
 ## Perguntas prováveis
 
-- Por que não Kubernetes? O tamanho atual do projeto não exige a operação de um cluster.
-- Por que não AWS? O objetivo da atividade é demonstrar o fluxo; o runner e o Compose já permitem isso. A evolução para AWS está descrita como proposta.
-- Já está tudo seguro? Não. Há cobertura inicial, backlog de lint e necessidade de testar regras de negócio e fluxos autenticados.
-- Já mediram melhora no lead time? Não há histórico suficiente; temos ponto de partida, registro inicial e metas.
-- O que precisa ser feito no GitHub? Publicar o PR, executar Actions e exigir aprovação e o check gate na main.
+- Por que não Kubernetes? O tamanho atual do projeto não exige operar um cluster.
+- Por que não AWS? O fluxo já aparece no runner e no Compose. ECR, ECS e RDS ficam como proposta, sem conta nem custo nesta entrega.
+- Já está tudo seguro? Há cobertura inicial. Lint legado, fluxos autenticados e isolamento entre clínicas ainda pedem teste próprio.
+- Já mediram melhora no lead time? Não há série histórica. Há ponto de partida, registro e metas.
+- O ZAP substitui um pentest? Não. Ele faz análise passiva, sem login. Risco alto bloqueia; o resto fica no relatório.
