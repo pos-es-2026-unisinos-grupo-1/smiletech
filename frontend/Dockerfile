@@ -9,7 +9,7 @@ COPY frontend frontend
 ENV VITE_API_URL=/api
 RUN npm run build:frontend
 
-FROM alpine:3.23 AS runtime
+FROM alpine:3.24 AS runtime
 RUN apk upgrade --no-cache && apk add --no-cache nginx \
     && mkdir -p /usr/share/nginx/html \
     && chown -R nginx:nginx /usr/share/nginx/html
