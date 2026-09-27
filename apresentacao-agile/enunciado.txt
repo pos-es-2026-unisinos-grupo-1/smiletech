@@ -1,0 +1,13 @@
+Critérios de avaliação
+
+Formem grupos (5 alunos, conforme tamanho da turma). É possível manter os grupos de disciplinas anteriores.
+Escolher um projeto de código aberto para fazer uma análise.
+Alguns critérios que devem ser usados escolha do projeto: Projeto desenvolvido em alguma linguagem OO, com repositório disponível (GitHub, GitLab, BitBucket), stars, número de commits e contribuidores.
+Usar alguma ferramenta de apoio para análise e para avaliação do código (DR-Tools, SonarQube, Code Scene, Sokrates, entre outras). A análise pode ser complementada com outras ferramentas, que o grupo achar conveniente.
+Escolher 3 partes do código para analisar, reportados pela ferramenta (pacotes, classes, métodos, dependência, acoplamento) e indicar o motivo da análise e o que foi identificado de problemas. Confirmar com o acesso ao trecho de código. Fazer uma discussão no grupo e avaliar os pontos discutidos (heurísticas utilizadas, auxílio da ferramenta na análise, o que foi considerado um problema pelo time, qual impacto na manutenção e como seria uma solução).
+Entrega
+
+Produzir um relatório no formato de apresentação e gravar um vídeo que contenha as informações compiladas da análise, com nome, versão e repositório, trechos do código (ou URL de repositório referenciando o código analisado), os problemas identificados, impactos destes problemas na evolução e como a(s) ferramenta(s) foram usadas.
+Data de Entrega: 27/09/2026
+
+Pontuação | 100,0
