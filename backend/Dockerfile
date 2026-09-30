@@ -1,4 +1,4 @@
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 RUN apk upgrade --no-cache && apk add --no-cache openssl ca-certificates
 WORKDIR /app
 COPY package*.json ./
@@ -14,7 +14,7 @@ FROM build AS production-deps
 RUN npm prune --omit=dev --workspace backend --include-workspace-root=false --ignore-scripts
 RUN mkdir -p /app/backend/node_modules
 
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 RUN apk upgrade --no-cache && apk add --no-cache openssl ca-certificates \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn* \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
