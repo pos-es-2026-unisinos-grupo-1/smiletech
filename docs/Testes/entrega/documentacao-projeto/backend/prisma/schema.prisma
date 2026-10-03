@@ -1,0 +1,233 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Clinic {
+  id               String            @id @default(uuid())
+  name             String
+  cnpj             String?           @unique
+  phone            String?
+  email            String?
+  address          String?
+  active           Boolean           @default(true)
+  latitude         Float?
+  longitude        Float?
+  createdById      String?
+  createdBy        User?             @relation("ClinicCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  users            User[]            @relation("ClinicToUser")
+  patients         Patient[]
+  appointments     Appointment[]
+  dentistSchedules DentistSchedule[]
+  scheduleBlocks   ScheduleBlock[]
+  invoices         Invoice[]
+  expenses         Expense[]
+}
+
+model User {
+  id                    String            @id @default(uuid())
+  email                 String            @unique
+  passwordHash          String // Hash da senha gerado com crypto PBKDF2
+  name                  String
+  role                  String // "ADMIN" | "DENTIST" | "RECEPTIONIST"
+  active                Boolean           @default(true)
+  blockedUntil          DateTime? // Bloqueio temporário por excesso de tentativas falhas
+  createdById           String?
+  createdBy             User?             @relation("UserCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers          User[]            @relation("UserCreator")
+  createdClinics        Clinic[]          @relation("ClinicCreator")
+  clinics               Clinic[]          @relation("ClinicToUser")
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  anamneses             Anamnese[]
+  documents             Document[]
+  dentistAppointments   Appointment[]     @relation("AppointmentDentist")
+  createdAppointments   Appointment[]     @relation("AppointmentCreator")
+  updatedAppointments   Appointment[]     @relation("AppointmentUpdater")
+  dentistSchedules      DentistSchedule[]
+  scheduleBlocks        ScheduleBlock[]
+  createdScheduleBlocks ScheduleBlock[]   @relation("ScheduleBlockCreator")
+}
+
+model LoginAttempt {
+  id          String   @id @default(uuid())
+  email       String
+  attemptedAt DateTime @default(now())
+  success     Boolean
+  ipAddress   String?
+}
+
+model PasswordRecoveryToken {
+  id        String   @id @default(uuid())
+  email     String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Patient {
+  id                  String        @id @default(uuid())
+  name                String
+  email               String?
+  phone               String?
+  cpf                 String?
+  birthDate           DateTime?
+  active              Boolean       @default(true)
+  cep                 String?
+  street              String?
+  number              String?
+  complement          String?
+  neighborhood        String?
+  city                String?
+  state               String?
+  clinicId            String
+  clinic              Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  biometricPublicKey  String?
+  biometricDeviceName String?
+  anamneses           Anamnese[]
+  documents           Document[]
+  appointments        Appointment[]
+  invoices            Invoice[]
+}
+
+model DentistSchedule {
+  id                  String   @id @default(uuid())
+  clinicId            String
+  clinic              Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  dentistId           String
+  dentist             User     @relation(fields: [dentistId], references: [id], onDelete: Cascade)
+  dayOfWeek           Int // 0 = Domingo, 6 = Sábado
+  startTime           String // "HH:mm"
+  endTime             String // "HH:mm"
+  slotIntervalMinutes Int      @default(30)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([clinicId, dentistId, dayOfWeek])
+}
+
+model ScheduleBlock {
+  id          String   @id @default(uuid())
+  clinicId    String
+  clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  dentistId   String
+  dentist     User     @relation(fields: [dentistId], references: [id], onDelete: Cascade)
+  startAt     DateTime
+  endAt       DateTime
+  reason      String?
+  createdById String
+  createdBy   User     @relation("ScheduleBlockCreator", fields: [createdById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Appointment {
+  id              String                    @id @default(uuid())
+  clinicId        String
+  clinic          Clinic                    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId       String
+  patient         Patient                   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  dentistId       String
+  dentist         User                      @relation("AppointmentDentist", fields: [dentistId], references: [id])
+  scheduledAt     DateTime
+  durationMinutes Int                       @default(30)
+  procedureType   String
+  notes           String?
+  sessionNotes    String?
+  checkedInAt     DateTime?
+  status          String                    @default("SCHEDULED") // SCHEDULED | CONFIRMED | ATTENDED | CANCELLED
+  cancelReason    String?
+  createdById     String
+  createdBy       User                      @relation("AppointmentCreator", fields: [createdById], references: [id])
+  updatedById     String?
+  updatedBy       User?                     @relation("AppointmentUpdater", fields: [updatedById], references: [id])
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+  notifications   AppointmentNotification[]
+}
+
+model AppointmentNotification {
+  id            String      @id @default(uuid())
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  consumedAt    DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([appointmentId, consumedAt])
+}
+
+model Invoice {
+  id          String    @id @default(uuid())
+  description String
+  amountCents Int // Valor em centavos para evitar imprecisão de ponto flutuante
+  dueDate     DateTime
+  method      String // "Pix" | "Boleto" | "Cartão" | "Dinheiro"
+  status      String    @default("PENDING") // "PENDING" | "PAID" | "CANCELLED" (OVERDUE é derivado da dueDate)
+  paidAt      DateTime?
+  patientId   String
+  patient     Patient   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  clinicId    String
+  clinic      Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Expense {
+  id          String   @id @default(uuid())
+  category    String // "Aluguel" | "Materiais" | "Laboratório" | ...
+  description String
+  amountCents Int
+  date        DateTime
+  clinicId    String
+  clinic      Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Anamnese {
+  id           String   @id @default(uuid())
+  patientId    String
+  patient      Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  fileUrl      String
+  fileName     String
+  uploadedById String
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id])
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Document {
+  id           String   @id @default(uuid())
+  patientId    String
+  patient      Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  fileUrl      String
+  fileName     String
+  fileType     String // "EXAME" | "RADIOGRAFIA" | "DOCUMENTO_PESSOAL" | "OUTRO"
+  description  String?
+  uploadedById String
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model PatientOtp {
+  id        String   @id @default(uuid())
+  email     String
+  code      String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

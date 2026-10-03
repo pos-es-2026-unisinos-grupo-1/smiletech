@@ -1,0 +1,11 @@
+SMILETECH — ENTREGA DO PLANO DE TESTE
+
+Plano_de_Teste_SmileTech.pdf: versão para leitura e entrega.
+Plano_de_Teste_SmileTech.docx: versão editável.
+registro-execucao.csv: 28 casos planejados, ainda não executados nesta rodada.
+registro-defeitos.csv: modelo para registro de defeitos.
+documentacao-projeto/: cópias dos documentos existentes citados no plano.
+
+Os CSVs usam separador ponto e vírgula e codificação UTF-8.
+Cronograma e divisão de atividades são propostas para revisão pelo grupo.
+Os resultados históricos da atividade de TDD não são resultados desta rodada.

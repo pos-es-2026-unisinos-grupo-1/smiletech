@@ -1,0 +1,13 @@
+﻿Caso;Título;Requisito;Prioridade;Método;Situação;Responsável;Data;Commit;Ambiente;Variações executadas;Resultado obtido;Evidência;Defeito;Reteste
+CT01;Agendar consulta em horário livre;R01;P1;Tela + API;Não executado;;;;;;;;;
+CT02;Validar campos obrigatórios;R01;P1;Tela + API;Não executado;;;;;;;;;
+CT03;Respeitar limites e intervalos da grade;R02;P1;API + testes unitários;Não executado;;;;;;;;;
+CT04;Impedir agendamento em período bloqueado;R02;P1;API + testes unitários;Não executado;;;;;;;;;
+CT05;Impedir agendamento no passado;R02;P1;Teste automatizado no serviço;Não executado;;;;;;;;;
+CT06;Avisar conflito e confirmar ou desistir do encaixe;R03;P1;Tela + API;Não executado;;;;;;;;;
+CT07;Reagendar para horário livre;R04;P1;Tela + API;Não executado;;;;;;;;;
+CT08;Preservar consulta ao recusar reagendamento;R04;P1;API;Não executado;;;;;;;;;
+CT09;Cancelar com motivo e liberar o horário;R05;P1;Tela + API;Não executado;;;;;;;;;
+CT10;Recusar cancelamento sem motivo;R05;P1;Tela + API;Não executado;;;;;;;;;
+CT11;Conferir filtros e calendário;R06;P2;Tela;Não executado;;;;;;;;;
+CT12;Validar interface e facilidade de uso da agenda;R07;P2;Tela + observação;Não executado;;;;;;;;;

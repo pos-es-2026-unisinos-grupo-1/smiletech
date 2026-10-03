@@ -1,0 +1,8 @@
+SMILETECH — PLANO DE TESTE DO MÓDULO DE AGENDA
+
+Plano em PDF e Word editável.
+12 casos planejados; ainda não executados nesta rodada.
+registro-execucao.csv e registro-defeitos.csv para preenchimento.
+Os CSVs usam ponto e vírgula e UTF-8.
+documentacao-agenda contém a especificação da agenda e seu ADR.
+Cronograma e divisão de atividades são propostas para revisão pelo grupo.
