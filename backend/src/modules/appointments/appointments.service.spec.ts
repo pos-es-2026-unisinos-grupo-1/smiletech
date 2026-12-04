@@ -3,6 +3,25 @@ import { Test } from '@nestjs/testing';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppointmentsService } from './appointments.service';
 import { Clock } from './providers/clock.provider';
+import { DistributedLockService } from '../../infrastructure/redis/distributed-lock.service';
+import { RabbitMqService } from '../../infrastructure/messaging/rabbitmq.service';
+
+function createMockLock() {
+  return {
+    buildAppointmentAgendaKey: jest.fn(
+      (clinicId: string, dentistId: string, scheduledAt: Date) =>
+        `lock:agenda:${clinicId}:${dentistId}:${scheduledAt.getFullYear()}-${String(scheduledAt.getMonth() + 1).padStart(2, '0')}-${String(scheduledAt.getDate()).padStart(2, '0')}`,
+    ),
+    withLock: jest.fn((_key: string, fn: () => Promise<unknown>) => fn()),
+    withLocks: jest.fn((_keys: string[], fn: () => Promise<unknown>) => fn()),
+  };
+}
+
+function createMockRabbitMq() {
+  return {
+    publishAppointmentScheduled: jest.fn().mockResolvedValue(true),
+  };
+}
 
 const CLINIC_ID = 'clinic-1';
 const DENTIST_ID = 'den-carla';
@@ -67,6 +86,8 @@ describe('AppointmentsService.getAvailableSlots', () => {
         AppointmentsService,
         { provide: PrismaService, useValue: prisma },
         { provide: Clock, useValue: { now: () => now } },
+        { provide: DistributedLockService, useValue: createMockLock() },
+        { provide: RabbitMqService, useValue: createMockRabbitMq() },
       ],
     }).compile();
     service = moduleRef.get(AppointmentsService);
@@ -195,6 +216,8 @@ describe('AppointmentsService.update (reagendar)', () => {
         AppointmentsService,
         { provide: PrismaService, useValue: prisma },
         { provide: Clock, useValue: { now: () => now } },
+        { provide: DistributedLockService, useValue: createMockLock() },
+        { provide: RabbitMqService, useValue: createMockRabbitMq() },
       ],
     }).compile();
     service = moduleRef.get(AppointmentsService);
