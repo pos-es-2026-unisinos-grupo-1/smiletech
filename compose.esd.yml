@@ -1,0 +1,266 @@
+# ==============================================================================
+# Docker Compose Isolado — Tarefa 1 ESD (SmileTech Distribuído)
+#
+# Arquitetura provisionada neste stack isolado (`name: smiletech-esd`):
+# - PostgreSQL 16 (porta host 5434) -> Persistência transacional multi-tenant
+# - Redis 7       (porta host 6380) -> Exclusão mútua distribuída (SET NX PX + Lua)
+#                                      e controle de idempotência do worker
+# - RabbitMQ 3    (portas 5674/15674) -> Broker AMQP (Exchange Topic + Fila + DLQ)
+# - Mailpit       (portas 1026/8026)  -> Captura SMTP das confirmações de consulta
+# - migrate                           -> Prisma migrate deploy + seed idempotente
+# - backend-1 & backend-2             -> Duas réplicas stateless da API NestJS
+# - notification-worker               -> Consumidor Node independente (sem HTTP)
+# - nginx         (porta host 8088)   -> Frontend SPA + Load Balancer Round-Robin
+#
+# Uso: cp .env.esd.example .env.esd, preencher ESD_JWT_SECRET (openssl rand -hex 32) e
+#      docker compose --env-file .env.esd -f compose.esd.yml up -d --build
+# ==============================================================================
+
+name: smiletech-esd
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: smiletech-esd-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: smiletech
+      POSTGRES_PASSWORD: smiletech_esd_password
+      POSTGRES_DB: smiletech_esd
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smiletech -d smiletech_esd"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - esd_postgres_data:/var/lib/postgresql/data
+    networks:
+      - smiletech-esd-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: smiletech-esd-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - esd_redis_data:/data
+    networks:
+      - smiletech-esd-net
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: smiletech-esd-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: smiletech
+      RABBITMQ_DEFAULT_PASS: smiletech_esd
+    ports:
+      - "5674:5672"
+      - "15674:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - esd_rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - smiletech-esd-net
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: smiletech-esd-mailpit
+    restart: unless-stopped
+    ports:
+      - "1026:1025"
+      - "8026:8025"
+    networks:
+      - smiletech-esd-net
+
+  migrate:
+    image: smiletech-esd-migrate:local
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: build
+    container_name: smiletech-esd-migrate
+    environment:
+      DATABASE_URL: postgresql://smiletech:smiletech_esd_password@postgres:5432/smiletech_esd?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["sh", "-c", "npm run prisma:deploy && node backend/dist/prisma/seed-esd.js"]
+    networks:
+      - smiletech-esd-net
+
+  backend-1:
+    image: smiletech-esd-backend:local
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    container_name: smiletech-esd-backend-1
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      TZ: America/Sao_Paulo
+      PORT: 3000
+      API_PREFIX: api
+      INSTANCE_ID: backend-1
+      DATABASE_URL: postgresql://smiletech:smiletech_esd_password@postgres:5432/smiletech_esd?schema=public&connect_timeout=5&pool_timeout=5
+      JWT_SECRET: ${ESD_JWT_SECRET:?defina ESD_JWT_SECRET em .env.esd}
+      CORS_ORIGINS: http://localhost:8088,http://127.0.0.1:8088
+      FRONTEND_URL: http://localhost:8088
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://smiletech:smiletech_esd@rabbitmq:5672
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 15
+      start_period: 15s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - smiletech-esd-net
+
+  backend-2:
+    image: smiletech-esd-backend:local
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    container_name: smiletech-esd-backend-2
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      TZ: America/Sao_Paulo
+      PORT: 3000
+      API_PREFIX: api
+      INSTANCE_ID: backend-2
+      DATABASE_URL: postgresql://smiletech:smiletech_esd_password@postgres:5432/smiletech_esd?schema=public&connect_timeout=5&pool_timeout=5
+      JWT_SECRET: ${ESD_JWT_SECRET:?defina ESD_JWT_SECRET em .env.esd}
+      CORS_ORIGINS: http://localhost:8088,http://127.0.0.1:8088
+      FRONTEND_URL: http://localhost:8088
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://smiletech:smiletech_esd@rabbitmq:5672
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      backend-1:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 15
+      start_period: 15s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - smiletech-esd-net
+
+  notification-worker:
+    image: smiletech-esd-backend:local
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: runtime
+    container_name: smiletech-esd-notification-worker
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      TZ: America/Sao_Paulo
+      INSTANCE_ID: worker-1
+      DATABASE_URL: postgresql://smiletech:smiletech_esd_password@postgres:5432/smiletech_esd?schema=public&connect_timeout=5&pool_timeout=5
+      JWT_SECRET: ${ESD_JWT_SECRET:?defina ESD_JWT_SECRET em .env.esd}
+      CORS_ORIGINS: http://localhost:8088
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://smiletech:smiletech_esd@rabbitmq:5672
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      backend-1:
+        condition: service_started
+    command: ["node", "dist/worker.js"]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - smiletech-esd-net
+
+  nginx:
+    image: smiletech-esd-web:local
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: smiletech-esd-nginx
+    restart: unless-stopped
+    ports:
+      - "8088:8080"
+    volumes:
+      - ./infra/nginx.esd.conf:/etc/nginx/http.d/default.conf:ro
+    depends_on:
+      backend-1:
+        condition: service_healthy
+      backend-2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - smiletech-esd-net
+
+volumes:
+  esd_postgres_data:
+  esd_redis_data:
+  esd_rabbitmq_data:
+
+networks:
+  smiletech-esd-net:
+    driver: bridge

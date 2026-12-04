@@ -196,4 +196,68 @@ export class MailService {
       return false;
     }
   }
+
+  /**
+   * Envia e-mail de confirmação de agendamento de consulta ao paciente.
+   * Chamado de forma assíncrona pelo worker independente (`notification-worker`)
+   * após consumir o evento `appointment.scheduled` da fila RabbitMQ.
+   */
+  async sendAppointmentConfirmationEmail(params: {
+    to: string;
+    patientName: string;
+    clinicName: string;
+    dentistName: string;
+    scheduledAt: string;
+    durationMinutes: number;
+  }): Promise<boolean> {
+    const scheduledDate = new Date(params.scheduledAt);
+    const formattedDate = Number.isNaN(scheduledDate.getTime())
+      ? params.scheduledAt
+      : scheduledDate.toLocaleString('pt-BR', {
+          timeZone: 'America/Sao_Paulo',
+          dateStyle: 'short',
+          timeStyle: 'short',
+        });
+
+    const mailOptions = {
+      from: '"SmileTech" <agenda@smiletech.com.br>',
+      to: params.to,
+      subject: `Confirmação de agendamento — ${formattedDate}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
+          <h2 style="color: #0d9488; text-align: center;">SmileTech — Consulta Confirmada</h2>
+          <p style="font-size: 16px; color: #334155; line-height: 1.5;">
+            Olá, <strong>${params.patientName}</strong>! Sua consulta odontológica foi registrada com sucesso.
+          </p>
+          <div style="background-color: #f1f5f9; border-radius: 8px; padding: 16px; margin: 20px 0;">
+            <p style="margin: 4px 0; font-size: 15px; color: #334155;"><strong>Clínica:</strong> ${params.clinicName}</p>
+            <p style="margin: 4px 0; font-size: 15px; color: #334155;"><strong>Dentista:</strong> ${params.dentistName}</p>
+            <p style="margin: 4px 0; font-size: 15px; color: #334155;"><strong>Data e horário:</strong> ${formattedDate}</p>
+            <p style="margin: 4px 0; font-size: 15px; color: #334155;"><strong>Duração prevista:</strong> ${params.durationMinutes} minutos</p>
+          </div>
+          <p style="font-size: 14px; color: #64748b; line-height: 1.5;">
+            Caso precise reagendar ou cancelar, utilize o aplicativo do paciente ou entre em contato com a recepção.
+          </p>
+          <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
+          <p style="font-size: 12px; color: #94a3b8; text-align: center;">
+            Este é um e-mail automático enviado de forma assíncrona via RabbitMQ.
+          </p>
+        </div>
+      `,
+    };
+
+    try {
+      await this.transporter.sendMail(mailOptions);
+      this.logger.log(
+        `E-mail de confirmação de agendamento enviado para: ${params.to}`,
+      );
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `Falha ao enviar e-mail de confirmação de agendamento para: ${params.to}`,
+        error,
+      );
+      return false;
+    }
+  }
 }

@@ -4,6 +4,8 @@ import { Test } from '@nestjs/testing';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppointmentsService } from './appointments.service';
 import { Clock } from './providers/clock.provider';
+import { DistributedLockService } from '../../infrastructure/redis/distributed-lock.service';
+import { RabbitMqService } from '../../infrastructure/messaging/rabbitmq.service';
 
 const CLINIC_ID = 'clinic-1';
 const RECEPTIONIST_ID = 'rec-1';
@@ -100,11 +102,25 @@ function createFakePrisma() {
 
 async function setUpClinic(now: Date = DEFAULT_NOW) {
   const fake = createFakePrisma();
+  const mockDistributedLock = {
+    buildAppointmentAgendaKey: jest.fn(
+      (clinicId: string, dentistId: string, scheduledAt: Date) =>
+        `lock:agenda:${clinicId}:${dentistId}:${scheduledAt.getFullYear()}-${String(scheduledAt.getMonth() + 1).padStart(2, '0')}-${String(scheduledAt.getDate()).padStart(2, '0')}`,
+    ),
+    withLock: jest.fn((_key: string, fn: () => Promise<unknown>) => fn()),
+    withLocks: jest.fn((_keys: string[], fn: () => Promise<unknown>) => fn()),
+  };
+  const mockRabbitMq = {
+    publishAppointmentScheduled: jest.fn().mockResolvedValue(true),
+  };
+
   const moduleRef = await Test.createTestingModule({
     providers: [
       AppointmentsService,
       { provide: PrismaService, useValue: fake.prisma },
       { provide: Clock, useValue: { now: () => new Date(now) } },
+      { provide: DistributedLockService, useValue: mockDistributedLock },
+      { provide: RabbitMqService, useValue: mockRabbitMq },
     ],
   }).compile();
 
