@@ -30,7 +30,11 @@
     "prisma:deploy": "npm exec -w backend -- prisma migrate deploy"
   },
   "overrides": {
-    "deepmerge-ts": "^8.0.2"
+    "deepmerge-ts": "^8.0.2",
+    "effect": "^3.22.6",
+    "@capacitor/cli": {
+      "tar": "^8.1.2"
+    }
   },
   "optionalDependencies": {
     "@unrs/resolver-binding-win32-x64-msvc": "1.12.2",
