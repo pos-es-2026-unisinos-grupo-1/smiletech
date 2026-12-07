@@ -29,4 +29,9 @@ Nenhuma.
 
 ## Desvios
 
-Nenhum. Os 9 cenários de `agendamento.feature` passaram na primeira execução.
+Os 9 cenários de `agendamento.feature` passaram na primeira execução, mas a revisão por agente (PR #53) mostrou que "nenhum desvio" estava errado:
+
+- O passo 7 prometia teste do filtro de erros e ele não tinha sido escrito. Entrou depois da revisão (`tests/unit/all-exceptions.filter.spec.ts`), cobrindo cada erro de agendamento.
+- O filtro de erros de agendamento não ficou como classe própria: foi incorporado ao `AllExceptionsFilter`, para o resultado não depender da ordem entre filtros globais.
+- O filtro `dentistId` da listagem aceitava vazio, zero e negativo; passou a exigir inteiro positivo.
+- `AppointmentsService.create` passou a validar o formato de `startsAt`, porque o serviço também será chamado sem DTO.
