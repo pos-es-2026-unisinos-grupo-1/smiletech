@@ -42,4 +42,4 @@ Nenhuma.
 
 ## Desvios
 
-A preencher depois da implementação.
+Nenhum. Os passos 1 a 6 foram implementados como descritos.

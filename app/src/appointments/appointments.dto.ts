@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsIn, IsInt, IsOptional, IsString, Length, MaxLength, Min } from 'class-validator';
 import { IsLocalDate, IsLocalDateTime } from '../common/validators';
 import { APPOINTMENT_STATUSES } from './appointments.repository';
 import type { AppointmentStatus } from './appointments.repository';
@@ -25,6 +25,14 @@ export class CreateAppointmentDto {
   @IsString({ message: 'notes: informe um texto.' })
   @MaxLength(500, { message: 'notes: use no máximo 500 caracteres.' })
   notes?: string;
+}
+
+export class CancelAppointmentDto {
+  @ApiProperty({ example: 'Paciente viajou', minLength: 3, maxLength: 200 })
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString({ message: 'reason: informe o motivo do cancelamento.' })
+  @Length(3, 200, { message: 'reason: use de 3 a 200 caracteres.' })
+  reason: string;
 }
 
 export class ListAppointmentsQueryDto {

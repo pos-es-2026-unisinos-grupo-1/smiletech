@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -10,8 +10,10 @@ import {
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { IdPipe } from '../common/validators';
 import {
   AppointmentDto,
+  CancelAppointmentDto,
   CreateAppointmentDto,
   ListAppointmentsQueryDto,
 } from './appointments.dto';
@@ -32,6 +34,16 @@ export class AppointmentsController {
   @ApiUnprocessableEntityResponse({ description: 'Horário no passado ou fora da grade' })
   create(@Body() body: CreateAppointmentDto): AppointmentDto {
     return this.appointments.create(body);
+  }
+
+  @Patch(':id/cancel')
+  @ApiOperation({ summary: 'Cancela uma consulta, com motivo' })
+  @ApiOkResponse({ type: AppointmentDto })
+  @ApiBadRequestResponse({ description: 'Id ou motivo inválido' })
+  @ApiNotFoundResponse({ description: 'Consulta não encontrada' })
+  @ApiConflictResponse({ description: 'Consulta já cancelada ou com horário que já passou' })
+  cancel(@Param('id', IdPipe) id: number, @Body() body: CancelAppointmentDto): AppointmentDto {
+    return this.appointments.cancel(id, body.reason);
   }
 
   @Get()
