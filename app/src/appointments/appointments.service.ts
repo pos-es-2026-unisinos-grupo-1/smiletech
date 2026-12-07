@@ -1,4 +1,10 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CLOCK } from '../common/clock';
 import type { Clock } from '../common/clock';
 import { formatLocalDate, formatLocalDateTime, parseLocalDateTime } from '../common/local-date-time';
@@ -67,6 +73,25 @@ export class AppointmentsService {
         notes: input.notes ?? null,
         now: formatLocalDateTime(now),
       });
+    });
+  }
+
+  /** RN-05: SCHEDULED → CONFIRMED. Confirmar de novo devolve a consulta sem alterar; cancelada dá 409. */
+  confirm(id: number): Appointment {
+    const now = this.clock.now();
+
+    return this.database.transaction(() => {
+      const appointment = this.appointments.findById(id);
+      if (!appointment) {
+        throw new NotFoundException('Consulta não encontrada.');
+      }
+      if (appointment.status === 'CANCELLED') {
+        throw new ConflictException('Não é possível confirmar uma consulta cancelada.');
+      }
+      if (appointment.status === 'CONFIRMED') {
+        return appointment;
+      }
+      return this.appointments.markConfirmed(id, formatLocalDateTime(now));
     });
   }
 

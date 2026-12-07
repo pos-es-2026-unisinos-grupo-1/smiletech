@@ -103,6 +103,63 @@ describe('agendar e listar consultas', () => {
     });
   });
 
+  describe('PATCH /appointments/:id/confirm', () => {
+    const confirm = (id: number | string) =>
+      http().patch(`/appointments/${id}/confirm`).set('x-api-key', TEST_API_KEY);
+    const insert = (status: 'SCHEDULED' | 'CANCELLED') =>
+      app
+        .get(AppointmentsRepository)
+        .insert({ ...valid, durationMinutes: 60, status, now: '2026-12-10T09:00' });
+
+    it('confirma uma consulta agendada', async () => {
+      const { id } = insert('SCHEDULED');
+      clock.set('2026-12-11T10:00');
+      const response = await confirm(id);
+
+      expect(response.status).toBe(200);
+      expect(response.body.status).toBe('CONFIRMED');
+      expect(response.body.updatedAt).toBe('2026-12-11T10:00');
+    });
+
+    it('confirmar de novo não altera a consulta', async () => {
+      const { id } = insert('SCHEDULED');
+      const first = await confirm(id);
+      clock.set('2026-12-11T10:00');
+      const second = await confirm(id);
+
+      expect(second.status).toBe(200);
+      expect(second.body).toEqual(first.body);
+    });
+
+    it('recusa consulta cancelada sem alterar', async () => {
+      const { id } = insert('CANCELLED');
+      const response = await confirm(id);
+
+      expect(response.status).toBe(409);
+      expect(response.body.message).toContain('cancelada');
+      expect(app.get(AppointmentsRepository).findById(id)?.status).toBe('CANCELLED');
+    });
+
+    it('a SPEC não impede confirmar consulta cujo horário já passou', async () => {
+      const { id } = insert('SCHEDULED');
+      clock.set('2026-12-15T14:00');
+      expect((await confirm(id)).status).toBe(200);
+    });
+
+    it.each([
+      [99, 404, 'Consulta não encontrada.'],
+      ['abc', 400, 'O id deve ser um número inteiro positivo.'],
+    ])('responde ao identificador %s com %i', async (id, code, message) => {
+      const response = await confirm(id);
+      expect(response.status).toBe(code);
+      expect(response.body.message).toBe(message);
+    });
+
+    it('exige a chave de API', async () => {
+      expect((await http().patch('/appointments/1/confirm')).status).toBe(401);
+    });
+  });
+
   describe('GET /appointments', () => {
     beforeEach(() => {
       const repository = app.get(AppointmentsRepository);
