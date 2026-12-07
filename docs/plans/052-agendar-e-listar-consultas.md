@@ -29,4 +29,4 @@ Nenhuma.
 
 ## Desvios
 
-A preencher depois da implementação.
+Nenhum. Os 9 cenários de `agendamento.feature` passaram na primeira execução.
