@@ -36,6 +36,8 @@ jobs:
         run: npm run typecheck -w app
       - name: Testes com piso de cobertura de 70%
         run: npm run test:cov -w app
+      - name: Cenários BDD (cucumber)
+        run: npm run bdd -w app
       - uses: actions/upload-artifact@v4
         if: always()
         with:
