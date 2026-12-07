@@ -18,6 +18,8 @@ import { ClinicActiveGuard } from './common/guards/clinic-active.guard';
 import { BffModule } from './modules/bff/bff.module';
 import { validateEnvironment } from './config/environment';
 import { HealthController } from './health/health.controller';
+import { RedisModule } from './infrastructure/redis/redis.module';
+import { MessagingModule } from './infrastructure/messaging/messaging.module';
 
 @Module({
   imports: [
@@ -30,6 +32,8 @@ import { HealthController } from './health/health.controller';
       envFilePath: ['../.env'],
     }),
     PrismaModule,
+    RedisModule,
+    MessagingModule,
     AuthModule,
     MailModule,
     UsersModule,

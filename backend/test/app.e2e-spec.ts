@@ -25,11 +25,16 @@ describe('AppController (e2e)', () => {
       .expect('Hello World!');
   });
 
-  it('confirma readiness com PostgreSQL real', () =>
+  it('confirma readiness com PostgreSQL, Redis e RabbitMQ reais', () =>
     request(app.getHttpServer())
       .get('/api/health/ready')
       .expect(200)
-      .expect({ status: 'ok' }));
+      .expect((res) =>
+        expect(res.body).toMatchObject({
+          status: 'ok',
+          dependencies: { postgres: 'up', redis: 'up', rabbitmq: 'up' },
+        }),
+      ));
   it('protege rota privada', () =>
     request(app.getHttpServer()).get('/api/auth/me').expect(401));
   it('bloqueia simulador', () =>

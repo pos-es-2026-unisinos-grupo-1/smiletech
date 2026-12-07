@@ -5,6 +5,7 @@ import {
   ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
+import * as crypto from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateAppointmentDto } from './dto/create-appointment.dto';
 import { UpdateAppointmentDto } from './dto/update-appointment.dto';
@@ -20,6 +21,12 @@ import {
   SchedulingError,
 } from './domain/scheduling-errors';
 import { WorkingDay } from './domain/working-day';
+import { DistributedLockService } from '../../infrastructure/redis/distributed-lock.service';
+import { RabbitMqService } from '../../infrastructure/messaging/rabbitmq.service';
+import {
+  APPOINTMENT_EVENT_SCHEMA_VERSION,
+  APPOINTMENT_SCHEDULED_EVENT_TYPE,
+} from '../../infrastructure/messaging/appointment-events.contract';
 
 type SchedulingData = Omit<SchedulingRequest, 'scheduledAt' | 'forceConflict'>;
 
@@ -32,6 +39,8 @@ export class AppointmentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
+    private readonly distributedLock: DistributedLockService,
+    private readonly rabbitMq: RabbitMqService,
   ) {}
 
   async findAll(
@@ -241,28 +250,87 @@ export class AppointmentsService {
       throw new BadRequestException('Tipo de procedimento é obrigatório.');
     }
 
-    const { durationMinutes } = await this.planAppointment(
-      this.newTimeScheduler,
+    // Chave de exclusão mútua distribuída por clínica, dentista e data (YYYY-MM-DD):
+    // serializa leituras/escritas concorrentes (check-then-act) entre réplicas do backend.
+    const lockKey = this.distributedLock.buildAppointmentAgendaKey(
       clinicId,
       dentist.id,
       scheduledAt,
-      { forceConflict: dto.forceConflict },
     );
 
-    return this.prisma.appointment.create({
-      data: {
+    // Região Crítica Distribuída: validação de grade/conflito + persistência atômica
+    // sob proteção do lock no Redis (mantendo forceConflict serializado para staff).
+    const created = await this.distributedLock.withLock(lockKey, async () => {
+      const { durationMinutes } = await this.planAppointment(
+        this.newTimeScheduler,
         clinicId,
-        patientId: patient.id,
-        dentistId: dentist.id,
+        dentist.id,
         scheduledAt,
-        durationMinutes,
-        procedureType: dto.procedureType.trim(),
-        notes: dto.notes?.trim() || null,
-        status: 'SCHEDULED',
-        createdById: userId,
-      },
-      include: this.defaultInclude(),
+        { forceConflict: dto.forceConflict },
+      );
+
+      return this.prisma.appointment.create({
+        data: {
+          clinicId,
+          patientId: patient.id,
+          dentistId: dentist.id,
+          scheduledAt,
+          durationMinutes,
+          procedureType: dto.procedureType.trim(),
+          notes: dto.notes?.trim() || null,
+          status: 'SCHEDULED',
+          createdById: userId,
+        },
+        include: {
+          ...this.defaultInclude(),
+          clinic: {
+            select: { id: true, name: true },
+          },
+        },
+      });
     });
+
+    // Comunicação Indireta (RabbitMQ): após liberar o lock e confirmar a persistência
+    // no PostgreSQL, publica evento persistente para processamento assíncrono pelo worker.
+    // Em caso de indisponibilidade do broker, degrada graciosamente sem desfazer a consulta.
+    const instanceId = process.env.INSTANCE_ID || 'backend-local';
+    const rawPatientEmail =
+      (created.patient as { email?: string | null } | undefined)?.email ??
+      patient.email ??
+      null;
+    const patientEmail =
+      rawPatientEmail && rawPatientEmail.trim().length > 0
+        ? rawPatientEmail.trim()
+        : null;
+    const clinicName =
+      (created as { clinic?: { name?: string } }).clinic?.name?.trim() ||
+      'Clínica SmileTech';
+    const dentistName =
+      (created as { dentist?: { name?: string } }).dentist?.name?.trim() ||
+      dentist.name;
+
+    await this.rabbitMq.publishAppointmentScheduled({
+      schemaVersion: APPOINTMENT_EVENT_SCHEMA_VERSION,
+      eventId: crypto.randomUUID(),
+      eventType: APPOINTMENT_SCHEDULED_EVENT_TYPE,
+      occurredAt: new Date().toISOString(),
+      correlationId: crypto.randomUUID(),
+      producerInstanceId: instanceId,
+      payload: {
+        appointmentId: created.id,
+        clinicId,
+        clinicName,
+        patientId: patient.id,
+        patientName: created.patient?.name ?? patient.name,
+        patientEmail,
+        dentistId: dentist.id,
+        dentistName,
+        scheduledAt: created.scheduledAt.toISOString(),
+        durationMinutes: created.durationMinutes,
+      },
+    });
+
+    return created;
   }
 
   async update(
@@ -300,30 +368,56 @@ export class AppointmentsService {
       scheduledAt.getTime() === appointment.scheduledAt.getTime() &&
       dentistId === appointment.dentistId;
 
-    const { durationMinutes } = await this.planAppointment(
-      keepsTime ? this.unchangedTimeScheduler : this.newTimeScheduler,
+    const executeUpdate = async () => {
+      const { durationMinutes } = await this.planAppointment(
+        keepsTime ? this.unchangedTimeScheduler : this.newTimeScheduler,
+        clinicId,
+        dentistId,
+        scheduledAt,
+        { forceConflict: dto.forceConflict, excludeAppointmentId: id },
+      );
+
+      return this.prisma.appointment.update({
+        where: { id },
+        data: {
+          patientId,
+          dentistId,
+          scheduledAt,
+          durationMinutes,
+          procedureType: dto.procedureType?.trim() ?? appointment.procedureType,
+          notes:
+            dto.notes !== undefined
+              ? dto.notes?.trim() || null
+              : appointment.notes,
+          updatedById: userId,
+        },
+        include: this.defaultInclude(),
+      });
+    };
+
+    // Quando apenas campos descritivos mudam (sem alterar dentista nem horário),
+    // não há risco de double booking e não é necessário bloquear a agenda.
+    if (keepsTime) {
+      return executeUpdate();
+    }
+
+    // Quando dentista ou data/horário mudam, adquire locks ordenados sobre a agenda
+    // de origem e de destino para prevenir deadlocks e sobreposições concorrentes.
+    const oldLockKey = this.distributedLock.buildAppointmentAgendaKey(
+      clinicId,
+      appointment.dentistId,
+      appointment.scheduledAt,
+    );
+    const newLockKey = this.distributedLock.buildAppointmentAgendaKey(
       clinicId,
       dentistId,
       scheduledAt,
-      { forceConflict: dto.forceConflict, excludeAppointmentId: id },
     );
 
-    return this.prisma.appointment.update({
-      where: { id },
-      data: {
-        patientId,
-        dentistId,
-        scheduledAt,
-        durationMinutes,
-        procedureType: dto.procedureType?.trim() ?? appointment.procedureType,
-        notes:
-          dto.notes !== undefined
-            ? dto.notes?.trim() || null
-            : appointment.notes,
-        updatedById: userId,
-      },
-      include: this.defaultInclude(),
-    });
+    return this.distributedLock.withLocks(
+      [oldLockKey, newLockKey],
+      executeUpdate,
+    );
   }
 
   async cancel(

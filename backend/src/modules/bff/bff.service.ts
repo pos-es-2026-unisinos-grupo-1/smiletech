@@ -586,6 +586,11 @@ export class BffService {
       throw new BadRequestException('Data ou horário inválidos.');
     }
 
+    // A região crítica distribuída (exclusão mútua no Redis via chave
+    // `lock:agenda:{clinicId}:{dentistId}:{YYYY-MM-DD}`, validação de conflito e
+    // publicação assíncrona no RabbitMQ) é executada dentro de `appointmentsService.create`.
+    // No BFF de paciente `forceConflict` é sempre `false` (proibido encaixe pelo app),
+    // garantindo serialização segura entre requisições concorrentes do Web e do Mobile.
     return this.appointmentsService.create(
       patient.clinicId,
       creator.id,
@@ -596,6 +601,7 @@ export class BffService {
         scheduledAt: scheduledAt.toISOString(),
         procedureType: body.procedure,
         notes: body.notes || undefined,
+        forceConflict: false,
       },
     );
   }
