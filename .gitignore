@@ -150,3 +150,6 @@ trabalhos/
 # Evidências brutas locais; recortes revisados ficam em docs/DevOps/entrega.
 reports/
 __pycache__/
+
+# SmileTech Agenda IA
+app/data/

@@ -1,0 +1,92 @@
+{
+  "skill": "nova-regra-agendamento",
+  "versao": "v1",
+  "modelo": "haiku",
+  "descricao": "Ajuda a trabalhar com agendamento de consultas no projeto.",
+  "casos": 12,
+  "semResposta": 0,
+  "matriz": {
+    "tp": 6,
+    "fp": 5,
+    "fn": 0,
+    "tn": 1
+  },
+  "precisao": 0.545,
+  "recall": 1,
+  "f1": 0.706,
+  "custoUsd": 0.041,
+  "resultados": [
+    {
+      "id": "N1",
+      "esperado": false,
+      "disparou": false,
+      "resposta": "NAO"
+    },
+    {
+      "id": "N2",
+      "esperado": false,
+      "disparou": true,
+      "resposta": "SIM"
+    },
+    {
+      "id": "N3",
+      "esperado": false,
+      "disparou": true,
+      "resposta": "SIM"
+    },
+    {
+      "id": "N4",
+      "esperado": false,
+      "disparou": true,
+      "resposta": "SIM"
+    },
+    {
+      "id": "N5",
+      "esperado": false,
+      "disparou": true,
+      "resposta": "SIM"
+    },
+    {
+      "id": "N6",
+      "esperado": false,
+      "disparou": true,
+      "resposta": "SIM"
+    },
+    {
+      "id": "P1",
+      "esperado": true,
+      "disparou": true,
+      "resposta": "SIM"
+    },
+    {
+      "id": "P2",
+      "esperado": true,
+      "disparou": true,
+      "resposta": "SIM"
+    },
+    {
+      "id": "P3",
+      "esperado": true,
+      "disparou": true,
+      "resposta": "SIM"
+    },
+    {
+      "id": "P4",
+      "esperado": true,
+      "disparou": true,
+      "resposta": "SIM"
+    },
+    {
+      "id": "P5",
+      "esperado": true,
+      "disparou": true,
+      "resposta": "SIM"
+    },
+    {
+      "id": "P6",
+      "esperado": true,
+      "disparou": true,
+      "resposta": "SIM"
+    }
+  ]
+}

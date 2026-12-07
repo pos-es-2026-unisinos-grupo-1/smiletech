@@ -5,7 +5,8 @@
   "workspaces": [
     "backend",
     "frontend",
-    "mobile"
+    "mobile",
+    "app"
   ],
   "scripts": {
     "dev:backend": "npm run start:dev -w backend",

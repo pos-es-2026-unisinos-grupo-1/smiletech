@@ -1,0 +1,64 @@
+{
+  "experimento": "vibe coding (issue #54, confirmar consulta)",
+  "origem": "Saída de `claude -p ... --output-format json` (Claude Code em modo não interativo). Campos internos de diagnóstico e identificadores de sessão foram removidos.",
+  "is_error": false,
+  "stop_reason": "end_turn",
+  "terminal_reason": "completed",
+  "duration_ms": 52105,
+  "duration_api_ms": 50309,
+  "num_turns": 28,
+  "total_cost_usd": 0.2825,
+  "usage": {
+    "input_tokens": 18,
+    "output_tokens": 8021,
+    "cache_read_input_tokens": 427037,
+    "cache_creation_input_tokens": 39844
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 1195,
+      "outputTokens": 23,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "costUSD": 0.000131
+    },
+    "claude-sonnet-5-5": {
+      "inputTokens": 18,
+      "outputTokens": 8021,
+      "cacheReadInputTokens": 427037,
+      "cacheCreationInputTokens": 39844,
+      "costUSD": 0.28232569999999996
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "command": "cd /c/UNISINOS/Smiletech/wt-vibe/app && cat package.json jest.config.js; cd src; cat appointments/{appointments.controller,appointments.service,appointments.repository,appointments.dto,appointments.module,scheduling-error.filter}.ts appointments/domain/{appointment-status,scheduling-errors}.ts database/schema.ts common/{clock,local-date-time,validators}.ts config/setup-app.ts; ls ../test ../../tests"
+    },
+    {
+      "tool_name": "Bash",
+      "command": "cd /c/UNISINOS/Smiletech/wt-vibe/app && cat package.json jest.config.js cucumber.js; cd src; for f in appointments/*.ts appointments/domain/appointment-status.ts appointments/domain/scheduling-errors.ts database/schema.ts common/*.ts; do echo \"=== $f\"; cat $f; done; ls ..; ls ../../tests ../../features/support; cat ../../features/steps/comum.steps.ts"
+    },
+    {
+      "tool_name": "Bash",
+      "command": "python - <<'EOF'\ndef sub(p, old, new):\n    s = open(p, encoding='utf-8', newline='').read()\n    nl = '\\r\\n' if '\\r\\n' in s else '\\n'\n    old, new = old.replace('\\n', nl), new.replace('\\n', nl)\n    assert s.count(old) == 1, (p, old)\n    open(p, 'w', encoding='utf-8', newline='').write(s.replace(old, new))\nd = 'app/src/appointments/'\nsub(d+'appointments.repository.ts', \"  findById(id: number)\", \"\"\"  markConfirmed(id: number, now: string): Appointment {\n    this.database.run(\n      \"UPDATE appointments SET status = 'CONFIRMED', updated_at = ? WHERE id = ?\",\n      [now, id],\n    );\n    return this.findById(id) as Appointment;\n  }\n\n  findById(id: number)\"\"\")\ns = d+'appointments.service.ts'\nsub(s, \"import { Inject, Injectable, NotFoundException } from '@nestjs/common';\", \"\"\"import {\n  ConflictException,\n  Inject,\n  Injectable,\n  NotFoundException,\n  UnprocessableEntityException,\n} from '@nestjs/common';\"\"\")\nsub(s, \"  list(filters: AppointmentFilters = {})\", \"\"\"  /** Confirma uma consulta futura. Confirmar de novo devolve a consulta sem alterar. */\n  confirm(id: number): Appointment {\n    const now = this.clock.now();\n\n    return this.database.transaction(() => {\n      const appointment = this.appointments.findById(id);\n      if (!appointment) {\n        throw new NotFoundException('Consulta não encontrada.');\n      }\n      if (appointment.status === 'CANCELLED') {\n        throw new ConflictException('Não é possível confirmar uma consulta cancelada.');\n      }\n      if (appointment.status === 'CONFIRMED') {\n        return appointment;\n      }\n      if ((parseLocalDateTime(appointment.startsAt) as Date) <= now) {\n        throw new UnprocessableEntityException(\n          'Não é possível confirmar uma consulta em horário que já passou.',\n        );\n      }\n      return this.appointments.markConfirmed(id, formatLocalDateTime(now));\n    });\n  }\n\n  list(filters: AppointmentFilters = {})\"\"\")\nc = d+'appointments.controller.ts'\nsub(c, \"import { Body, Controller, Get, Post, Query } from '@nestjs/common';\", \"\"\"import {\n  Body,\n  Controller,\n  Get,\n  HttpCode,\n  HttpStatus,\n  Param,\n  ParseIntPipe,\n  Post,\n  Query,\n} from '@nestjs/common';\"\"\")\nsub(c, \"  @Get()\\n\", \"\"\"  @Post(':id/confirm')\n  @HttpCode(HttpStatus.OK)\n  @ApiOperation({ summary: 'Confirma uma consulta' })\n  @ApiOkResponse({ type: AppointmentDto })\n  @ApiBadRequestResponse({ description: 'Identificador inválido' })\n  @ApiNotFoundResponse({ description: 'Consulta não encontrada' })\n  @ApiConflictResponse({ description: 'A consulta está cancelada' })\n  @ApiUnprocessableEntityResponse({ description: 'O horário da consulta já passou' })\n  confirm(@Param('id', ParseIntPipe) id: number): AppointmentDto {\n    return this.appointments.confirm(id);\n  }\n\n  @Get()\n\"\"\")\nsub('tests/e2e/appointments.e2e.spec.ts', \"  describe('GET /appointments', () => {\", \"\"\"  describe('POST /appointments/:id/confirm', () => {\n    const confirm = (id: number | string) =>\n      http().post(`/appointments/${id}/confirm`).set('x-api-key', TEST_API_KEY);\n    const insert = (status: 'SCHEDULED' | 'CANCELLED') =>\n      app.get(AppointmentsRepository).insert({ ...valid, durationMinutes: 60, status, now: '2026-12-10T09:00' });\n\n    it('confirma uma consulta agendada', async () => {\n      const { id } = insert('SCHEDULED');\n      clock.set('2026-12-11T10:00');\n      const response = await confirm(id);\n\n      expect(response.status).toBe(200);\n      expect(response.body.status).toBe('CONFIRMED');\n      expect(response.body.updatedAt).toBe('2026-12-11T10:00');\n    });\n\n    it('confirmar de novo não altera a consulta', async () => {\n      const { id } = insert('SCHEDULED');\n      const first = await confirm(id);\n      clock.set('2026-12-11T10:00');\n      const second = await confirm(id);\n\n      expect(second.status).toBe(200);\n      expect(second.body).toEqual(first.body);\n    });\n\n    it.each([\n      ['cancelada', 'CANCELLED', '2026-12-10T09:00', 409, 'cancelada'],\n      ['no horário de início', 'SCHEDULED', '2026-12-15T14:00', 422, 'já passou'],\n    ] as const)('recusa consulta %s sem alterar', async (_caso, status, agora, code, trecho) => {\n      const { id } = insert(status);\n      clock.set(agora);\n      const response = await confirm(id);\n\n      expect(response.status).toBe(code);\n      expect(response.body.message).toContain(trecho);\n      expect(app.get(AppointmentsRepository).findById(id)?.status).toBe(status);\n    });\n\n    it.each([\n      [99, 404],\n      ['abc', 400],\n    ])('responde ao identificador %s com %i', async (id, code) => {\n      expect((await confirm(id)).status).toBe(code);\n    });\n\n    it('exige a chave de API', async () => {\n      expect((await http().post('/appointments/1/confirm')).status).toBe(401);\n    });\n  });\n\n  describe('GET /appointments', () => {\"\"\")\nEOF\ncd app && npm run typecheck && npm test 2>&1 | tail -30 && npm run bdd 2>&1 | tail -15; cd .. && git diff --stat"
+    },
+    {
+      "tool_name": "PowerShell",
+      "command": "npm --prefix app run typecheck; npm --prefix app test; npm --prefix app run bdd"
+    },
+    {
+      "tool_name": "PowerShell",
+      "command": "npm --prefix app run typecheck"
+    },
+    {
+      "tool_name": "PowerShell",
+      "command": "npm --prefix app test"
+    },
+    {
+      "tool_name": "PowerShell",
+      "command": "npm --prefix app run bdd"
+    }
+  ],
+  "result": "Adicionei o endpoint `POST /appointments/{id}/confirm`, mas **não rodei nada**: os comandos de typecheck, testes e BDD exigiram aprovação e não foram executados.\n\n| Situação | Resposta |\n|---|---|\n| Consulta agendada e no futuro | 200, passa para `CONFIRMED` e atualiza `updatedAt` |\n| Já confirmada | 200, sem alterar nada |\n| Cancelada | 409 |\n| Horário de início já chegou ou passou | 422 |\n| Consulta inexistente | 404 |\n| Id não numérico | 400 |\n| Sem chave de API | 401 |\n\nAs mudanças estão no controller, no service e no repository de `app/src/appointments/`. Os testes novos estão em `tests/e2e/appointments.e2e.spec.ts`. Não fiz commit.\n\nPara validar, rode na raiz do worktree (ou aprove que eu rode):\n\n```\nnpm --prefix app run typecheck\nnpm --prefix app test\nnpm --prefix app run bdd\n```\n\n**Regras que eu decidi e que vale conferir:**\n- Confirmar duas vezes não dá erro.\n- Uma consulta já confirmada devolve 200 mesmo que o horário tenha passado.\n- Não há prazo mínimo nem janela para confirmar, só a exigência de que a consulta ainda não tenha começado.\n\n`SPEC.md`, `AGENTS.md`, `features/confirmacao.feature` e outros documentos aparecem como apagados neste worktree. Não os li nem restaurei, então o endpoint pode divergir do que está especificado lá. Se a ausência não for proposital, me avise que eu comparo com a especificação. Se for, lembre de não incluir essas remoções no commit."
+}
