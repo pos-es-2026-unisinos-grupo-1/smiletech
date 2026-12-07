@@ -50,7 +50,9 @@ export class WorkingDay {
       start.getSeconds() === 0 &&
       start.getMilliseconds() === 0 &&
       minutes >= this.startMinutes &&
-      minutes < this.endMinutes &&
+      // A consulta inteira precisa caber no expediente (RN-02). No backend de origem bastava
+      // começar antes do fim; aqui a regra foi corrigida depois da revisão do PR #51.
+      minutes + this.slotIntervalMinutes <= this.endMinutes &&
       (minutes - this.startMinutes) % this.slotIntervalMinutes === 0
     );
   }
@@ -59,7 +61,7 @@ export class WorkingDay {
     const starts: Date[] = [];
     for (
       let minutes = this.startMinutes;
-      minutes < this.endMinutes;
+      minutes + this.slotIntervalMinutes <= this.endMinutes;
       minutes += this.slotIntervalMinutes
     ) {
       starts.push(
