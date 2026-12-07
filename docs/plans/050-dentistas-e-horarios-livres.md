@@ -34,4 +34,5 @@ Entregar E2 (`GET /dentists`) e E3 (`GET /dentists/{id}/available-slots`) usando
 
 - A rota de horários livres ficou num controller próprio (`AvailabilityController`) dentro do módulo de consultas, e não no `DentistsController`. Motivo: evitar dependência circular entre os módulos de dentistas e de consultas.
 - Entrou um teste de arquitetura (`tests/unit/architecture.spec.ts`) que não estava no plano. Ele transforma três convenções do AGENTS.md em verificação automática.
+- **Depois da revisão por agente (PR #51):** o teste de arquitetura passou a resolver os caminhos e a enxergar todas as formas de import; o id da rota é validado sobre o texto original (`IdPipe` próprio); a mensagem de campo não permitido foi traduzida; o fuso da clínica é fixado por `applyClinicTimezone()`; e o último horário do dia só é oferecido se a consulta inteira couber no expediente. Este último ponto **diverge do domínio original do backend**, que tem o mesmo defeito.
 - Do teste original do agendador saíram os casos de bloqueio de agenda, de encaixe forçado e de status que não existem neste projeto; entrou um caso novo (erro inesperado não é engolido por `isAvailable`).

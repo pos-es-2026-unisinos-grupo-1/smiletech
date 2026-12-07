@@ -1,4 +1,4 @@
-import { BadRequestException, ParseIntPipe } from '@nestjs/common';
+import { BadRequestException, PipeTransform } from '@nestjs/common';
 import { registerDecorator, ValidationOptions } from 'class-validator';
 import { parseLocalDate, parseLocalDateTime } from './local-date-time';
 
@@ -33,7 +33,17 @@ export const IsLocalDateTime = localDecorator(
   'use data e hora válidas no formato YYYY-MM-DDTHH:mm.',
 );
 
-/** Pipe para ids na rota, com mensagem em português. */
-export const IdPipe = new ParseIntPipe({
-  exceptionFactory: () => new BadRequestException('O id deve ser um número inteiro.'),
-});
+/**
+ * Valida o texto do id como veio na rota: só dígitos, sem zero à esquerda.
+ * "2.0", "0x2", "2e0" e " 2" são recusados (um Number() os aceitaria como 2).
+ */
+export class PositiveIntPipe implements PipeTransform<unknown, number> {
+  transform(value: unknown): number {
+    if (typeof value !== 'string' || !/^[1-9]\d{0,14}$/.test(value)) {
+      throw new BadRequestException('O id deve ser um número inteiro positivo.');
+    }
+    return Number(value);
+  }
+}
+
+export const IdPipe = new PositiveIntPipe();
