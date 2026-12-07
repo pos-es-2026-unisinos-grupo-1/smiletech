@@ -54,6 +54,7 @@ describe('agendar e listar consultas', () => {
 
       expect(response.status).toBe(status);
       expect(response.body.statusCode).toBe(status);
+      expect(response.body.error).toBe(status === 422 ? 'Unprocessable Entity' : 'Not Found');
       expect(response.body.message).toContain(trecho);
       expect(total()).toBe(0);
     });
@@ -83,7 +84,7 @@ describe('agendar e listar consultas', () => {
       ['patientId em texto', { ...valid, patientId: 'um' }, 'patientId'],
       ['dentistId zero', { ...valid, dentistId: 0 }, 'dentistId'],
       ['data com segundos', { ...valid, startsAt: '2026-12-15T14:00:00' }, 'YYYY-MM-DDTHH:mm'],
-      ['campo desconhecido', { ...valid, status: 'CONFIRMED' }, 'status'],
+      ['campo desconhecido', { ...valid, status: 'CONFIRMED' }, 'status: campo não permitido.'],
       ['observação longa demais', { ...valid, notes: 'x'.repeat(501) }, '500'],
     ])('responde 400 para entrada inválida: %s', async (_caso, body, trecho) => {
       const response = await post(body);
@@ -99,6 +100,63 @@ describe('agendar e listar consultas', () => {
 
       expect(response.status).toBe(201);
       expect((await list()).body[0].notes).toBe(notes);
+    });
+  });
+
+  describe('PATCH /appointments/:id/confirm', () => {
+    const confirm = (id: number | string) =>
+      http().patch(`/appointments/${id}/confirm`).set('x-api-key', TEST_API_KEY);
+    const insert = (status: 'SCHEDULED' | 'CANCELLED') =>
+      app
+        .get(AppointmentsRepository)
+        .insert({ ...valid, durationMinutes: 60, status, now: '2026-12-10T09:00' });
+
+    it('confirma uma consulta agendada', async () => {
+      const { id } = insert('SCHEDULED');
+      clock.set('2026-12-11T10:00');
+      const response = await confirm(id);
+
+      expect(response.status).toBe(200);
+      expect(response.body.status).toBe('CONFIRMED');
+      expect(response.body.updatedAt).toBe('2026-12-11T10:00');
+    });
+
+    it('confirmar de novo não altera a consulta', async () => {
+      const { id } = insert('SCHEDULED');
+      const first = await confirm(id);
+      clock.set('2026-12-11T10:00');
+      const second = await confirm(id);
+
+      expect(second.status).toBe(200);
+      expect(second.body).toEqual(first.body);
+    });
+
+    it('recusa consulta cancelada sem alterar', async () => {
+      const { id } = insert('CANCELLED');
+      const response = await confirm(id);
+
+      expect(response.status).toBe(409);
+      expect(response.body.message).toContain('cancelada');
+      expect(app.get(AppointmentsRepository).findById(id)?.status).toBe('CANCELLED');
+    });
+
+    it('a SPEC não impede confirmar consulta cujo horário já passou', async () => {
+      const { id } = insert('SCHEDULED');
+      clock.set('2026-12-15T14:00');
+      expect((await confirm(id)).status).toBe(200);
+    });
+
+    it.each([
+      [99, 404, 'Consulta não encontrada.'],
+      ['abc', 400, 'O id deve ser um número inteiro positivo.'],
+    ])('responde ao identificador %s com %i', async (id, code, message) => {
+      const response = await confirm(id);
+      expect(response.status).toBe(code);
+      expect(response.body.message).toBe(message);
+    });
+
+    it('exige a chave de API', async () => {
+      expect((await http().patch('/appointments/1/confirm')).status).toBe(401);
     });
   });
 
@@ -136,6 +194,9 @@ describe('agendar e listar consultas', () => {
     it.each([
       ['?date=15-12-2026', 'YYYY-MM-DD'],
       ['?dentistId=abc', 'dentistId'],
+      ['?dentistId=', 'dentistId'],
+      ['?dentistId=0', 'inteiro positivo'],
+      ['?dentistId=-5', 'inteiro positivo'],
       ['?status=FEITO', 'SCHEDULED'],
     ])('responde 400 para filtro inválido %s', async (query, trecho) => {
       const response = await list(query);

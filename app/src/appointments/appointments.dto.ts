@@ -45,6 +45,7 @@ export class ListAppointmentsQueryDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'dentistId: informe um número inteiro.' })
+  @Min(1, { message: 'dentistId: informe um número inteiro positivo.' })
   dentistId?: number;
 
   @ApiPropertyOptional({ enum: APPOINTMENT_STATUSES })

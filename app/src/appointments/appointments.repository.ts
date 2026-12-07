@@ -90,6 +90,14 @@ export class AppointmentsRepository {
     return this.findById(result.lastInsertRowid) as Appointment;
   }
 
+  markConfirmed(id: number, now: string): Appointment {
+    this.database.run(
+      "UPDATE appointments SET status = 'CONFIRMED', updated_at = ? WHERE id = ?",
+      [now, id],
+    );
+    return this.findById(id) as Appointment;
+  }
+
   /** Marca a consulta como cancelada e devolve o registro atualizado. */
   cancel(id: number, reason: string, now: string): Appointment {
     this.database.run(

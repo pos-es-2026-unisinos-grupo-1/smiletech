@@ -39,6 +39,7 @@ describe('GET /health', () => {
   it('descreve a rota e a chave de API no documento OpenAPI', () => {
     const document = buildOpenApiDocument(app);
     expect(Object.keys(document.paths)).toContain('/health');
+    expect(document.paths['/health']?.get?.security).toEqual([]);
     expect(document.components?.securitySchemes?.['api-key']).toMatchObject({
       type: 'apiKey',
       in: 'header',

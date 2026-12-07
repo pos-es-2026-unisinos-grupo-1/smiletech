@@ -36,6 +36,16 @@ export class AppointmentsController {
     return this.appointments.create(body);
   }
 
+  @Patch(':id/confirm')
+  @ApiOperation({ summary: 'Confirma uma consulta' })
+  @ApiOkResponse({ type: AppointmentDto })
+  @ApiBadRequestResponse({ description: 'Identificador inválido' })
+  @ApiNotFoundResponse({ description: 'Consulta não encontrada' })
+  @ApiConflictResponse({ description: 'A consulta está cancelada' })
+  confirm(@Param('id', IdPipe) id: number): AppointmentDto {
+    return this.appointments.confirm(id);
+  }
+
   @Patch(':id/cancel')
   @ApiOperation({ summary: 'Cancela uma consulta, com motivo' })
   @ApiOkResponse({ type: AppointmentDto })

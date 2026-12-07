@@ -52,7 +52,8 @@ Rode sempre a partir da raiz do repositório. O projeto é o workspace npm `app`
 | Testes | `npm test -w app` |
 | Testes com cobertura (piso de 70%) | `npm run test:cov -w app` |
 | Cenários BDD | `npm run bdd -w app` |
-| Subir a API (porta 3100) | `npm start -w app` (antes: `cp app/.env.example app/.env`) |
+| Criar `app/.env` com chave aleatória | `npm run setup -w app` |
+| Subir a API (porta 3100) | `npm start -w app` |
 
 Antes de dizer que terminou: checagem de tipos, testes com cobertura e cenários BDD precisam passar.
 
@@ -75,13 +76,18 @@ Antes de dizer que terminou: checagem de tipos, testes com cobertura e cenários
 - Camadas: controller → service → domínio e repository. Controller não importa repository nem banco.
 - `app/src/appointments/domain/` só importa o próprio domínio: nada de NestJS, banco ou `common/`.
 - Só `app/src/database/database.service.ts` importa `node:sqlite`. O resto usa o `DatabaseService`.
-- Regra de horário que falha lança uma subclasse de `SchedulingError`; o `SchedulingErrorFilter` traduz para HTTP (409 para conflito, 422 para as demais). Não lance `HttpException` de dentro do domínio.
+- Regra de horário que falha lança uma subclasse de `SchedulingError`; o `AllExceptionsFilter` traduz para HTTP (409 para conflito, 422 para as demais). Não lance `HttpException` de dentro do domínio.
+- Serviço valida a própria entrada (ex.: formato de `startsAt`): ele também é chamado sem DTO, pelo servidor MCP.
 - Ler para decidir e gravar em seguida (ex.: checar conflito e inserir) vai dentro de `DatabaseService.transaction`.
 - Mensagens de validação em português, começando pelo nome do campo (`startsAt: ...`).
+- Id na rota sempre com `IdPipe` (`@Param('id', IdPipe)`), que valida o texto original; o `ValidationPipe` global não toca em parâmetros de rota.
+- Todo ponto de entrada (API, servidor MCP, script) chama `applyClinicTimezone()` antes de mexer com datas.
 - Hora atual só pelo provedor `CLOCK`; não use `new Date()` nem `Date.now()` em regra de negócio.
 - Datas trafegam como texto em hora local (`YYYY-MM-DD`, `YYYY-MM-DDTHH:mm`); converta com `common/local-date-time.ts`.
 - Regra de agendamento nova é uma classe em `domain/rules/` registrada no `AppointmentScheduler`, com teste em `tests/unit/domain/`.
 - SQL sempre com parâmetros (`?`), nunca com valores concatenados.
 - Toda rota exige chave de API. Rota pública precisa de `@Public()` e de justificativa no PR.
 - Tipos usados só como tipo em construtores com decorators entram com `import type` (o projeto usa `isolatedModules`).
-- Testes não abrem porta nem gravam em disco: use `createTestApp()` e banco `:memory:`.
+- Testes não abrem porta e usam banco `:memory:` por `createTestApp()`. Única exceção: o teste de reabertura do banco em `tests/unit/database.service.spec.ts`, que grava num diretório temporário e o apaga no fim.
+- `DatabaseService.transaction` só aceita função síncrona.
+- Toda resposta de erro sai pelo `AllExceptionsFilter` no formato `{ statusCode, error, message }`, em português. Não monte corpo de erro à mão em controller.
