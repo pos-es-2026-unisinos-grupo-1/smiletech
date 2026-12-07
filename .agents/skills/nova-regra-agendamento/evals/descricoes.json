@@ -1,0 +1,4 @@
+{
+  "v1": "Ajuda a trabalhar com agendamento de consultas no projeto.",
+  "v2": "Use ao criar ou alterar uma REGRA DE NEGÓCIO de agendamento do Agenda IA, isto é, uma condição que decide se um horário pode ou não ser marcado (antecedência mínima, limite de consultas por dia, intervalo de almoço, feriado, duração máxima). Cobre o caminho completo cenário → classe em app/src/appointments/domain/rules/ → registro no AppointmentScheduler → erro SchedulingError → teste em tests/unit/domain/. NÃO use para criar endpoint, validar formato de campo em DTO, mexer em banco, corrigir teste quebrado, alterar a SPEC ou trabalhar na interpretação por LLM."
+}
