@@ -1,0 +1,66 @@
+name: Agenda IA
+
+# Pipeline do projeto SmileTech Agenda IA (disciplina IA na Engenharia de Software).
+# O pipeline DevSecOps do sistema continua separado, em devsecops.yml.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agenda-ia-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    name: Testes e cobertura
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Instalar dependências do workspace app
+        run: npm ci -w app --no-audit --no-fund
+      - name: Checar tipos
+        run: npm run typecheck -w app
+      - name: Testes com piso de cobertura de 70%
+        run: npm run test:cov -w app
+      - name: Cenários BDD (cucumber)
+        run: npm run bdd -w app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agenda-ia-cobertura
+          path: app/coverage/coverage-summary.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  seguranca:
+    name: Segredos e dependências
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Varredura de segredos (gitleaks)
+        run: >-
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1
+          git /repo --gitleaks-ignore-path /repo/.gitleaksignore --redact
+      - name: Auditoria de dependências do workspace app
+        run: npm audit --workspace app --audit-level=high

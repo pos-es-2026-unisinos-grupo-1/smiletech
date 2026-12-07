@@ -4,6 +4,59 @@ Sistema completo para gestão de clínicas odontológicas, arquitetado como **mo
 
 ---
 
+## 🤖 SmileTech Agenda IA — projeto de IA na Engenharia de Software (ADLC)
+
+Este repositório também abriga o projeto da disciplina **IA na Engenharia de Software** (Unisinos Porto Alegre), do **Grupo A**: Eduardo Souza Brochado, Marcelo Caurrinhos Jr, Luiz Gallas e Cássio Fiúza.
+
+É uma API pequena de agenda (pasta `app/`), montada em cima do domínio de agendamento do SmileTech e construída com agentes de código do começo ao fim. A novidade é interpretar pedidos em texto livre ("terça à tarde com a Dra. Ana") com um LLM local e sugerir horários.
+
+* 📐 **[SPEC.md](SPEC.md)**: escopo, endpoints, regras e gates de avaliação.
+* ✅ **[features/](features/)**: cenários de aceitação em Gherkin.
+* 🧭 **[docs/adr/](docs/adr/)** e **[docs/plans/](docs/plans/)**: decisões e planos por issue.
+* 🤝 **[AGENTS.md](AGENTS.md)**: instruções para os agentes de código.
+
+* 📊 **[ADLC-REPORT.md](ADLC-REPORT.md)**: retrospectiva por fase, métricas e lições.
+* 🧪 **[evals/RELATORIO.md](evals/RELATORIO.md)**: avaliação da interpretação no golden set, com os gates.
+* ⚖️ **[docs/vibe-vs-spec/](docs/vibe-vs-spec/README.md)**: comparação medida entre vibe coding e spec + plano.
+* 🛡️ **[docs/threat-model.md](docs/threat-model.md)** e **[docs/guardrail.md](docs/guardrail.md)**: ameaças, controles e o hook que barra ações perigosas do agente.
+* 🔌 **[docs/mcp/](docs/mcp/README.md)**: servidor MCP próprio e servidor externo.
+* 🧩 **[.agents/skills/](.agents/skills/nova-regra-agendamento/SKILL.md)**: skill própria, com eval de trigger.
+* 🎤 **[docs/apresentacao/](docs/apresentacao/)**: slides.
+
+### Como rodar (5 comandos)
+
+Precisa de Node.js 24. Tudo a partir da raiz do repositório:
+
+```bash
+git clone https://github.com/pos-es-2026-unisinos-grupo-1/smiletech.git && cd smiletech
+npm ci -w app             # instala só o projeto Agenda IA
+npm run setup -w app      # cria app/.env com uma chave de API aleatória e mostra a chave
+npm run test:cov -w app && npm run bdd -w app   # testes com cobertura e os 44 cenários
+npm start -w app          # API em http://127.0.0.1:3100, documentação em /docs
+```
+
+Exemplo de chamada (guarde na variável `CHAVE` a chave que o `setup` mostrou):
+
+```bash
+CHAVE="cole-aqui-a-chave-do-setup"
+curl -s -X POST http://127.0.0.1:3100/appointments/interpret \
+  -H "x-api-key: $CHAVE" -H "content-type: application/json" \
+  -d '{"text": "terça à tarde com a Dra. Ana"}'
+```
+
+**LLM local (opcional, desligado por padrão).** Para a interpretação usar o [Ollama](https://ollama.com), baixe o modelo (`ollama pull qwen2.5:3b`) e troque `LLM_PROVIDER=none` por `LLM_PROVIDER=ollama` no arquivo criado pelo `setup`. Sem isso, ou se o Ollama estiver fora do ar, a API responde pelo interpretador por regras e avisa `"source": "fallback"`. O padrão é desligado porque, na avaliação, o modelo local não superou as regras ([ADR 0004](docs/adr/0004-llm-desligado-por-padrao.md)). Os testes e o CI nunca dependem do modelo.
+
+Outros comandos:
+
+| Para | Comando |
+|---|---|
+| Avaliar no golden set (só regras) | `npm run eval -w app` |
+| Avaliar com o modelo local | `npm run eval -w app -- qwen2.5:3b` |
+| Ver o guardrail bloqueando | `node .claude/hooks/demo.mjs` |
+| Subir o servidor MCP | `npm run mcp -w app` |
+
+---
+
 ## 📚 Documentação do Projeto (`/docs`)
 
 Todas as especificações de requisitos, regras de negócio e casos de uso estão centralizadas na pasta [`docs/`](docs/):
