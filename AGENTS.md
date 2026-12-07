@@ -32,6 +32,8 @@ Cada regra diz como é verificada. Regra sem verificação automática é verifi
 | R4 | Mensagens de erro e textos voltados ao usuário em português; identificadores de código em inglês. | Revisão do PR |
 | R5 | Commits no formato Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`). | Revisão do PR |
 | R6 | Tarefas do Agenda IA não alteram `backend/`, `frontend/` nem `mobile/`. | Revisão do PR |
+| R7 | As três primeiras convenções de código (camadas, domínio puro, acesso ao SQLite) não podem ser quebradas. | `tests/unit/architecture.spec.ts` |
+| R8 | Ao implementar uma funcionalidade, acrescente o arquivo `.feature` dela em `app/cucumber.js`; todos os cenários listados precisam passar. | Passo "Cenários BDD" do CI |
 
 ## O que o agente não deve fazer
 
@@ -49,9 +51,10 @@ Rode sempre a partir da raiz do repositório. O projeto é o workspace npm `app`
 | Checar tipos | `npm run typecheck -w app` |
 | Testes | `npm test -w app` |
 | Testes com cobertura (piso de 70%) | `npm run test:cov -w app` |
+| Cenários BDD | `npm run bdd -w app` |
 | Subir a API (porta 3100) | `npm start -w app` (antes: `cp app/.env.example app/.env`) |
 
-Antes de dizer que terminou: checagem de tipos e testes com cobertura precisam passar.
+Antes de dizer que terminou: checagem de tipos, testes com cobertura e cenários BDD precisam passar.
 
 ## Mapa do código
 
@@ -60,11 +63,21 @@ Antes de dizer que terminou: checagem de tipos e testes com cobertura precisam p
 | `app/src/config/` | leitura do ambiente, pipes e OpenAPI |
 | `app/src/common/` | guard da chave de API e utilitários |
 | `app/src/database/` | `DatabaseService`, esquema e carga inicial |
-| `tests/unit/`, `tests/e2e/` | testes Jest; `tests/support/test-app.ts` sobe a API com banco em memória |
+| `app/src/dentists/` | dentistas e grades: repository → service → controller |
+| `app/src/appointments/` | consultas e disponibilidade |
+| `app/src/appointments/domain/` | regras de agendamento puras (copiadas do `backend/`, ver ADR 0001) |
+| `tests/unit/`, `tests/e2e/` | testes Jest; `tests/support/test-app.ts` sobe a API com banco em memória e relógio fixo |
+| `features/*.feature` | cenários de aceitação; passos em `features/steps/`, estado do cenário em `features/support/world.ts` |
+| `app/cucumber.js` | lista dos arquivos `.feature` já implementados |
 
 ## Convenções de código
 
+- Camadas: controller → service → domínio e repository. Controller não importa repository nem banco.
+- `app/src/appointments/domain/` só importa o próprio domínio: nada de NestJS, banco ou `common/`.
 - Só `app/src/database/database.service.ts` importa `node:sqlite`. O resto usa o `DatabaseService`.
+- Hora atual só pelo provedor `CLOCK`; não use `new Date()` nem `Date.now()` em regra de negócio.
+- Datas trafegam como texto em hora local (`YYYY-MM-DD`, `YYYY-MM-DDTHH:mm`); converta com `common/local-date-time.ts`.
+- Regra de agendamento nova é uma classe em `domain/rules/` registrada no `AppointmentScheduler`, com teste em `tests/unit/domain/`.
 - SQL sempre com parâmetros (`?`), nunca com valores concatenados.
 - Toda rota exige chave de API. Rota pública precisa de `@Public()` e de justificativa no PR.
 - Tipos usados só como tipo em construtores com decorators entram com `import type` (o projeto usa `isolatedModules`).
