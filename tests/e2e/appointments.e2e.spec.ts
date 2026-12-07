@@ -54,6 +54,7 @@ describe('agendar e listar consultas', () => {
 
       expect(response.status).toBe(status);
       expect(response.body.statusCode).toBe(status);
+      expect(response.body.error).toBe(status === 422 ? 'Unprocessable Entity' : 'Not Found');
       expect(response.body.message).toContain(trecho);
       expect(total()).toBe(0);
     });
@@ -83,7 +84,7 @@ describe('agendar e listar consultas', () => {
       ['patientId em texto', { ...valid, patientId: 'um' }, 'patientId'],
       ['dentistId zero', { ...valid, dentistId: 0 }, 'dentistId'],
       ['data com segundos', { ...valid, startsAt: '2026-12-15T14:00:00' }, 'YYYY-MM-DDTHH:mm'],
-      ['campo desconhecido', { ...valid, status: 'CONFIRMED' }, 'status'],
+      ['campo desconhecido', { ...valid, status: 'CONFIRMED' }, 'status: campo não permitido.'],
       ['observação longa demais', { ...valid, notes: 'x'.repeat(501) }, '500'],
     ])('responde 400 para entrada inválida: %s', async (_caso, body, trecho) => {
       const response = await post(body);
@@ -147,7 +148,7 @@ describe('agendar e listar consultas', () => {
 
     it.each([
       [99, 404, 'Consulta não encontrada.'],
-      ['abc', 400, 'O id deve ser um número inteiro.'],
+      ['abc', 400, 'O id deve ser um número inteiro positivo.'],
     ])('responde ao identificador %s com %i', async (id, code, message) => {
       const response = await confirm(id);
       expect(response.status).toBe(code);
@@ -193,6 +194,9 @@ describe('agendar e listar consultas', () => {
     it.each([
       ['?date=15-12-2026', 'YYYY-MM-DD'],
       ['?dentistId=abc', 'dentistId'],
+      ['?dentistId=', 'dentistId'],
+      ['?dentistId=0', 'inteiro positivo'],
+      ['?dentistId=-5', 'inteiro positivo'],
       ['?status=FEITO', 'SCHEDULED'],
     ])('responde 400 para filtro inválido %s', async (query, trecho) => {
       const response = await list(query);

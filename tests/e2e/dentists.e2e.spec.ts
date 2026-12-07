@@ -104,8 +104,13 @@ describe('dentistas e horários livres', () => {
       ['data inexistente', '/dentists/1/available-slots?date=2026-02-30', 'YYYY-MM-DD'],
       ['data ausente', '/dentists/1/available-slots', 'YYYY-MM-DD'],
       ['período inválido', '/dentists/1/available-slots?date=2026-12-15&period=MADRUGADA', 'MORNING'],
-      ['parâmetro desconhecido', '/dentists/1/available-slots?date=2026-12-15&x=1', 'x'],
-      ['id não numérico', '/dentists/abc/available-slots?date=2026-12-15', 'número inteiro'],
+      ['parâmetro desconhecido', '/dentists/1/available-slots?date=2026-12-15&x=1', 'x: campo não permitido.'],
+      ['id não numérico', '/dentists/abc/available-slots?date=2026-12-15', 'número inteiro positivo'],
+      ['id decimal', '/dentists/2.0/available-slots?date=2026-12-15', 'número inteiro positivo'],
+      ['id hexadecimal', '/dentists/0x2/available-slots?date=2026-12-15', 'número inteiro positivo'],
+      ['id em notação científica', '/dentists/2e0/available-slots?date=2026-12-15', 'número inteiro positivo'],
+      ['id com espaço', '/dentists/%202/available-slots?date=2026-12-15', 'número inteiro positivo'],
+      ['id zero', '/dentists/0/available-slots?date=2026-12-15', 'número inteiro positivo'],
     ])('responde 400 para %s', async (_caso, path, trecho) => {
       const response = await get(path);
       expect(response.status).toBe(400);
