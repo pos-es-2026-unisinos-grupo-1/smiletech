@@ -408,7 +408,7 @@ notes(slide, "Tempo: 60 s, com a demo.\n"
 # 10. Segurança e qualidade ---------------------------------------------------
 slide = content_slide(10, "Segurança e qualidade")
 card(slide, Inches(0.6), Inches(1.7), Inches(5.9), Inches(2.35), "Segurança", [
-    "Threat model nas 7 camadas do MAESTRO",
+    "Threat model nas 7 fases do ADLC",
     "Prompt injection testado: nada é alterado",
     "e o prompt do sistema não vaza",
 ], size=18)
@@ -428,8 +428,9 @@ for index, (big, small) in enumerate([("16", "achados"), ("16", "aceitos e corri
          anchor=MSO_ANCHOR.MIDDLE)
 notes(slide, "Tempo: 45 s.\n"
              "Segurança: threat model de uma página. O enunciado fala em sete pilares sem dizer quais; "
-             "adotamos as sete camadas do MAESTRO, da Cloud Security Alliance, que vai do modelo ao "
-             "ecossistema de agentes. E há teste de prompt injection, que "
+             "usamos as sete fases do ADLC vistas em aula: planejamento, especificação, testes, "
+             "implementação, revisão, CI/CD e deploy, e operação. Cada fase tem a sua ameaça e o seu "
+             "controle. E há teste de prompt injection, que "
              "confere que nenhuma consulta muda e que o prompt não vaza. No CI, cada PR roda testes com "
              "cobertura, varredura de segredos e auditoria de dependências. Um segundo agente revisou "
              "três PRs: dezesseis achados, todos aceitos e corrigidos. Exemplo: o teste de arquitetura "

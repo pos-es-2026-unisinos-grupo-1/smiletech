@@ -21,6 +21,8 @@ Uma issue por linha, um PR pequeno por issue. Os números das issues são preenc
 | 11 | Golden set e relatório de avaliação | RM10 | #58 (golden set), #59 (relatório) |
 | 12 | Threat model | RM9 | #59 |
 | 13 | ADLC-REPORT, README final e apresentação | RM12 | #59 |
+| 14 | Apresentação em PDF e threat model no MAESTRO | RM9, RM12 | #62 |
+| 15 | Threat model reagrupado pelas 7 fases do ADLC | RM9 | #64 |
 
 A revisão por agente (RM8) e a rastreabilidade (RM11) acontecem ao longo dos PRs.
 
