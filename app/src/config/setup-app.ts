@@ -1,14 +1,29 @@
-import { BadRequestException, INestApplication, ValidationPipe } from '@nestjs/common';
+import {
+  ArgumentMetadata,
+  BadRequestException,
+  INestApplication,
+  ValidationPipe,
+} from '@nestjs/common';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { API_KEY_HEADER } from '../common/api-key.guard';
 
 /** Rotas que não exigem chave de API. Mantenha igual ao uso de @Public(). */
 export const PUBLIC_PATHS = ['/health'];
 
+/**
+ * Valida corpo e query. Parâmetros de rota ficam de fora de propósito: o ValidationPipe
+ * converteria ":id" com Number() antes do IdPipe, e "2.0" ou "0x2" passariam como 2.
+ */
+class BodyAndQueryValidationPipe extends ValidationPipe {
+  override transform(value: unknown, metadata: ArgumentMetadata): Promise<unknown> {
+    return metadata.type === 'param' ? Promise.resolve(value) : super.transform(value, metadata);
+  }
+}
+
 /** Configuração comum à API real e aos testes de ponta a ponta. */
 export function setupApp(app: INestApplication): void {
   app.useGlobalPipes(
-    new ValidationPipe({
+    new BodyAndQueryValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
@@ -16,7 +31,12 @@ export function setupApp(app: INestApplication): void {
       exceptionFactory: (errors) =>
         new BadRequestException(
           errors
-            .flatMap((error) => Object.values(error.constraints ?? {}))
+            .flatMap((error) =>
+              Object.entries(error.constraints ?? {}).map(([rule, message]) =>
+                // Única mensagem do class-validator que não é nossa: a de campo fora do DTO.
+                rule === 'whitelistValidation' ? `${error.property}: campo não permitido.` : message,
+              ),
+            )
             .join('; ') || 'Entrada inválida.',
         ),
     }),
