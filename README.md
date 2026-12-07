@@ -35,11 +35,12 @@ npm run test:cov -w app && npm run bdd -w app   # testes com cobertura e os 44 c
 npm start -w app          # API em http://127.0.0.1:3100, documentação em /docs
 ```
 
-Exemplo de chamada (troque `SUA_CHAVE` pela chave que o `setup` mostrou):
+Exemplo de chamada (guarde na variável `CHAVE` a chave que o `setup` mostrou):
 
 ```bash
+CHAVE="cole-aqui-a-chave-do-setup"
 curl -s -X POST http://127.0.0.1:3100/appointments/interpret \
-  -H "x-api-key: SUA_CHAVE" -H "content-type: application/json" \
+  -H "x-api-key: $CHAVE" -H "content-type: application/json" \
   -d '{"text": "terça à tarde com a Dra. Ana"}'
 ```
 
