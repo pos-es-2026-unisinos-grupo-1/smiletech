@@ -1,0 +1,29 @@
+# Planos — SmileTech Agenda IA
+
+Cada issue do projeto de IA/ADLC tem um plano nesta pasta, escrito **antes** do código: `NNN-titulo.md`, em que `NNN` é o número da issue no GitHub. O plano diz o que será feito, em que arquivos, como será verificado e, depois da implementação, o que saiu diferente (seção "Desvios").
+
+## Roteiro
+
+Uma issue por linha, um PR pequeno por issue. Os números das issues são preenchidos conforme elas são abertas.
+
+| Ordem | Entrega | Requisitos do enunciado | Issue |
+|---|---|---|---|
+| 1 | Especificação: SPEC, cenários BDD, ADRs, AGENTS.md | RM1, RM2 | #46 |
+| 2 | Base da API (`app/`), banco, OpenAPI e CI com testes, cobertura, varredura de segredos e auditoria | RM7 | |
+| 3 | Dentistas e horários livres, com o domínio de agenda do SmileTech | escopo | |
+| 4 | Agendar e listar consultas | escopo | |
+| 5 | Confirmar consulta em *vibe coding* (experimento) | RM3 | |
+| 6 | Cancelar consulta em *spec + plano* e comparação vibe × spec | RM3 | |
+| 7 | Interpretar pedido com LLM, fallback e teste de prompt injection | escopo, RM9 | |
+| 8 | Servidor MCP próprio e uso de MCP externo | RM4 | |
+| 9 | Guardrail (hook) com teste | RM6 | |
+| 10 | Skill própria com eval de trigger | RM5 | |
+| 11 | Golden set e relatório de avaliação | RM10 | |
+| 12 | Threat model | RM9 | |
+| 13 | ADLC-REPORT, README final e apresentação | RM12 | |
+
+A revisão por agente (RM8) e a rastreabilidade (RM11) acontecem ao longo dos PRs.
+
+## Aprovação
+
+Em 07/12/2026, Eduardo Souza Brochado delegou ao agente (Claude Code) a definição do escopo e deste roteiro e autorizou a abertura de issues e PRs neste repositório. Os planos individuais seguem o roteiro; quem revisa cada um fica registrado no próprio plano e no PR correspondente.
