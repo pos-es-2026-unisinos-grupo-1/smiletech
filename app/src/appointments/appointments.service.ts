@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { CLOCK } from '../common/clock';
 import type { Clock } from '../common/clock';
 import { formatLocalDate, formatLocalDateTime, parseLocalDateTime } from '../common/local-date-time';
@@ -39,7 +39,11 @@ export class AppointmentsService {
       throw new NotFoundException('Paciente não encontrado.');
     }
 
-    const scheduledAt = parseLocalDateTime(input.startsAt) as Date;
+    // O serviço também é chamado sem DTO (servidor MCP), então valida o formato aqui.
+    const scheduledAt = parseLocalDateTime(input.startsAt);
+    if (!scheduledAt) {
+      throw new BadRequestException('startsAt: use data e hora válidas no formato YYYY-MM-DDTHH:mm.');
+    }
     const now = this.clock.now();
 
     // Checar conflito e gravar na mesma transação evita duas consultas no mesmo horário.

@@ -1,5 +1,9 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
 import { STATUS_CODES } from 'node:http';
+import {
+  AppointmentConflictError,
+  SchedulingError,
+} from '../appointments/domain/scheduling-errors';
 
 export interface ErrorBody {
   statusCode: number;
@@ -33,7 +37,8 @@ function messageOf(exception: HttpException): string {
 
 /**
  * Garante que toda resposta de erro saia como { statusCode, error, message },
- * em português, inclusive erros inesperados e erros do leitor de JSON.
+ * em português: erros HTTP, regras de agendamento do domínio, erros inesperados e erros do leitor de JSON.
+ * Um filtro só, para a ordem entre filtros globais não mudar o resultado.
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -44,7 +49,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
     host.switchToHttp().getResponse<JsonResponse>().status(body.statusCode).json(body);
   }
 
-  protected toBody(exception: unknown): ErrorBody {
+  toBody(exception: unknown): ErrorBody {
+    // Regras de agendamento: conflito é 409; passado, fora da grade e grade não configurada são 422.
+    if (exception instanceof SchedulingError) {
+      return errorBody(exception instanceof AppointmentConflictError ? 409 : 422, exception.message);
+    }
+
     if (exception instanceof HttpException) {
       const status = exception.getStatus();
       const message = messageOf(exception);
