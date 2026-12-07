@@ -1,14 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Param,
-  ParseIntPipe,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -44,8 +34,7 @@ export class AppointmentsController {
     return this.appointments.create(body);
   }
 
-  @Post(':id/confirm')
-  @HttpCode(HttpStatus.OK)
+  @Patch(':id/confirm')
   @ApiOperation({ summary: 'Confirma uma consulta' })
   @ApiOkResponse({ type: AppointmentDto })
   @ApiBadRequestResponse({ description: 'Identificador inválido' })

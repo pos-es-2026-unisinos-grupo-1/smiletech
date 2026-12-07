@@ -102,9 +102,9 @@ describe('agendar e listar consultas', () => {
     });
   });
 
-  describe('POST /appointments/:id/confirm', () => {
+  describe('PATCH /appointments/:id/confirm', () => {
     const confirm = (id: number | string) =>
-      http().post(`/appointments/${id}/confirm`).set('x-api-key', TEST_API_KEY);
+      http().patch(`/appointments/${id}/confirm`).set('x-api-key', TEST_API_KEY);
     const insert = (status: 'SCHEDULED' | 'CANCELLED') =>
       app
         .get(AppointmentsRepository)
@@ -151,7 +151,7 @@ describe('agendar e listar consultas', () => {
     });
 
     it('exige a chave de API', async () => {
-      expect((await http().post('/appointments/1/confirm')).status).toBe(401);
+      expect((await http().patch('/appointments/1/confirm')).status).toBe(401);
     });
   });
 
