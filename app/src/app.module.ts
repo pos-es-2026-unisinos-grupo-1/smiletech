@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AppointmentsModule } from './appointments/appointments.module';
+import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { ApiKeyGuard } from './common/api-key.guard';
 import { CommonModule } from './common/common.module';
 import { ConfigModule } from './config/config.module';
@@ -11,6 +12,9 @@ import { HealthController } from './health/health.controller';
 @Module({
   imports: [ConfigModule, CommonModule, DatabaseModule, DentistsModule, AppointmentsModule],
   controllers: [HealthController],
-  providers: [{ provide: APP_GUARD, useClass: ApiKeyGuard }],
+  providers: [
+    { provide: APP_GUARD, useClass: ApiKeyGuard },
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+  ],
 })
 export class AppModule {}
