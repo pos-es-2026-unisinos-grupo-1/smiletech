@@ -39,4 +39,6 @@ As demais já existem no repositório (usadas pelo `backend/`).
 
 ## Desvios
 
-A preencher depois da implementação.
+- `isolatedModules: true` no `tsconfig` do `app/`: o ts-jest exige isso com módulos `nodenext`. Não estava no plano.
+- O relatório de cobertura em HTML (lcov) ficou de fora: no Windows ele falha ao gravar por causa de caminhos com `file:`. Ficam o resumo em texto e o `coverage-summary.json`, que é o que o CI usa.
+- O piso de cobertura ficou em 70% para linhas, comandos e funções, e 60% para desvios (branches).
