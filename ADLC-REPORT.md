@@ -33,7 +33,7 @@ Este relatório conta como o projeto foi feito com agentes de código, fase por 
 | Cenários BDD | 44, todos passando | `npm run bdd -w app` |
 | Testes Jest | 309, todos passando | `npm run test:cov -w app` |
 | Cobertura de linhas | 99% (piso do CI: 70%) | idem |
-| Issues → PRs | 9 issues, 9 PRs (#47, #49, #51, #53, #56, #57, #60, #61 e o PR da issue #62) | GitHub |
+| Issues → PRs | 10 issues, 10 PRs (#47, #49, #51, #53, #56, #57, #60, #61, #63 e o PR da issue #64) | GitHub |
 | Achados da revisão por agente | 16 em 3 PRs | reviews nos PRs #49, #51, #53 |
 | Achados aceitos e corrigidos | 16 de 16 (100%) | commits "Revisão por agente no PR #NN" |
 | Custo do experimento vibe | US$ 0,28 | `docs/vibe-vs-spec/metricas-vibe.json` |
@@ -95,11 +95,11 @@ Este relatório conta como o projeto foi feito com agentes de código, fase por 
 
 ### 5. Segurança
 
-**O que foi feito.** [Threat model](docs/threat-model.md) com 11 ameaças. Testes de prompt injection em `tests/security/` (4 textos maliciosos × 5 saídas maliciosas do modelo). [Guardrail](docs/guardrail.md): hook que barra leitura do arquivo de segredos, comandos destrutivos e edição da régua, com 29 casos de teste.
+**O que foi feito.** [Threat model](docs/threat-model.md) de uma página, com as ameaças e os controles agrupados pelas 7 fases do ADLC. Testes de prompt injection em `tests/security/` (4 textos maliciosos × 5 saídas maliciosas do modelo). [Guardrail](docs/guardrail.md): hook que barra leitura do arquivo de segredos, comandos destrutivos e edição da régua, com 29 casos de teste.
 
 **Funcionou.** O guardrail bloqueou de verdade comandos do próprio agente durante a construção.
 
-**Pendências.** O enunciado pede o mapeamento "aos 7 pilares" sem nomeá-los. O grupo adotou as 7 camadas do MAESTRO (Cloud Security Alliance); vale confirmar com o professor. Não há limite de requisições no endpoint de interpretação.
+**Pendências.** O enunciado pede o mapeamento "aos 7 pilares" sem nomeá-los. O grupo usou as 7 fases do ADLC do material da aula (planejamento a operação); uma primeira versão usava as 7 camadas do MAESTRO, achadas numa busca. Vale confirmar com o professor. Não há limite de requisições no endpoint de interpretação.
 
 ### 6. Avaliação
 
@@ -140,7 +140,7 @@ Este relatório conta como o projeto foi feito com agentes de código, fase por 
 
 - [ ] Responder a cada comentário das revisões por agente nos PRs #49, #51 e #53 (RM8).
 - [ ] Rodar o comando de evidência do Context7 e colar a saída em `docs/mcp/README.md` (RM4).
-- [ ] Confirmar com o professor se os "7 pilares" são as 7 camadas do MAESTRO, usadas em `docs/threat-model.md` (RM9).
+- [ ] Confirmar com o professor se os "7 pilares" são as 7 fases do ADLC, usadas em `docs/threat-model.md` (RM9).
 - [ ] Ler o projeto e a apresentação, e ajustar o que não representar o grupo.
-- [ ] Criar a tag `entrega-final` no commit entregue.
-- [ ] Apagar o repositório `smiletech-agenda-ia` da organização (criado por engano no começo e abandonado).
+- [x] Criar a tag `entrega-final` no commit entregue (feito em 07/12/2026).
+- [ ] Opcional: apagar o repositório `smiletech-agenda-ia` da organização (criado por engano no começo e abandonado).
