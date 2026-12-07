@@ -103,10 +103,13 @@ jobs:
         run: |
           db_password=$(openssl rand -hex 24)
           jwt_secret=$(openssl rand -hex 48)
+          rabbitmq_password=$(openssl rand -hex 24)
           echo "::add-mask::$db_password"
           echo "::add-mask::$jwt_secret"
+          echo "::add-mask::$rabbitmq_password"
           echo "DEMO_DB_PASSWORD=$db_password" >> "$GITHUB_ENV"
           echo "DEMO_JWT_SECRET=$jwt_secret" >> "$GITHUB_ENV"
+          echo "DEMO_RABBITMQ_PASSWORD=$rabbitmq_password" >> "$GITHUB_ENV"
           mkdir -p reports
       - name: Construir imagens uma vez
         run: docker compose -f compose.demo.yml build
