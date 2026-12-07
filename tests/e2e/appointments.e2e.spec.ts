@@ -130,24 +130,28 @@ describe('agendar e listar consultas', () => {
       expect(second.body).toEqual(first.body);
     });
 
-    it.each([
-      ['cancelada', 'CANCELLED', '2026-12-10T09:00', 409, 'cancelada'],
-      ['no horário de início', 'SCHEDULED', '2026-12-15T14:00', 422, 'já passou'],
-    ] as const)('recusa consulta %s sem alterar', async (_caso, status, agora, code, trecho) => {
-      const { id } = insert(status);
-      clock.set(agora);
+    it('recusa consulta cancelada sem alterar', async () => {
+      const { id } = insert('CANCELLED');
       const response = await confirm(id);
 
-      expect(response.status).toBe(code);
-      expect(response.body.message).toContain(trecho);
-      expect(app.get(AppointmentsRepository).findById(id)?.status).toBe(status);
+      expect(response.status).toBe(409);
+      expect(response.body.message).toContain('cancelada');
+      expect(app.get(AppointmentsRepository).findById(id)?.status).toBe('CANCELLED');
+    });
+
+    it('a SPEC não impede confirmar consulta cujo horário já passou', async () => {
+      const { id } = insert('SCHEDULED');
+      clock.set('2026-12-15T14:00');
+      expect((await confirm(id)).status).toBe(200);
     });
 
     it.each([
-      [99, 404],
-      ['abc', 400],
-    ])('responde ao identificador %s com %i', async (id, code) => {
-      expect((await confirm(id)).status).toBe(code);
+      [99, 404, 'Consulta não encontrada.'],
+      ['abc', 400, 'O id deve ser um número inteiro.'],
+    ])('responde ao identificador %s com %i', async (id, code, message) => {
+      const response = await confirm(id);
+      expect(response.status).toBe(code);
+      expect(response.body.message).toBe(message);
     });
 
     it('exige a chave de API', async () => {

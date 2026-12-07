@@ -1,10 +1,4 @@
-import {
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { CLOCK } from '../common/clock';
 import type { Clock } from '../common/clock';
 import { formatLocalDate, formatLocalDateTime, parseLocalDateTime } from '../common/local-date-time';
@@ -72,7 +66,7 @@ export class AppointmentsService {
     });
   }
 
-  /** Confirma uma consulta futura. Confirmar de novo devolve a consulta sem alterar. */
+  /** RN-05: SCHEDULED → CONFIRMED. Confirmar de novo devolve a consulta sem alterar; cancelada dá 409. */
   confirm(id: number): Appointment {
     const now = this.clock.now();
 
@@ -86,11 +80,6 @@ export class AppointmentsService {
       }
       if (appointment.status === 'CONFIRMED') {
         return appointment;
-      }
-      if ((parseLocalDateTime(appointment.startsAt) as Date) <= now) {
-        throw new UnprocessableEntityException(
-          'Não é possível confirmar uma consulta em horário que já passou.',
-        );
       }
       return this.appointments.markConfirmed(id, formatLocalDateTime(now));
     });

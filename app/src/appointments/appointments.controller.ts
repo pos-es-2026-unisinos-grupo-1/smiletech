@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -10,6 +10,7 @@ import {
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { IdPipe } from '../common/validators';
 import {
   AppointmentDto,
   CreateAppointmentDto,
@@ -40,8 +41,7 @@ export class AppointmentsController {
   @ApiBadRequestResponse({ description: 'Identificador inválido' })
   @ApiNotFoundResponse({ description: 'Consulta não encontrada' })
   @ApiConflictResponse({ description: 'A consulta está cancelada' })
-  @ApiUnprocessableEntityResponse({ description: 'O horário da consulta já passou' })
-  confirm(@Param('id', ParseIntPipe) id: number): AppointmentDto {
+  confirm(@Param('id', IdPipe) id: number): AppointmentDto {
     return this.appointments.confirm(id);
   }
 
