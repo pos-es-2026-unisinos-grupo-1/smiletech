@@ -13,6 +13,7 @@ module.exports = {
       '../features/agendamento.feature',
       '../features/confirmacao.feature',
       '../features/cancelamento.feature',
+      '../features/interpretacao.feature',
     ],
     requireModule: ['ts-node/register'],
     require: ['../features/support/**/*.ts', '../features/steps/**/*.ts'],

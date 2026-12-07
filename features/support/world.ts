@@ -3,6 +3,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { AppointmentsRepository } from '../../app/src/appointments/appointments.repository';
 import { FixedClock } from '../../tests/support/fixed-clock';
+import { StubLlmClient } from '../../tests/support/stub-llm';
 import { createTestApp, TEST_API_KEY } from '../../tests/support/test-app';
 
 setDefaultTimeout(20_000);
@@ -11,6 +12,8 @@ setDefaultTimeout(20_000);
 export class AgendaWorld extends World {
   app: INestApplication;
   clock = new FixedClock();
+  /** LLM simulado; começa indisponível (os cenários não dependem de modelo). */
+  llm = new StubLlmClient();
   /** null = não enviar o cabeçalho. */
   apiKey: string | null = TEST_API_KEY;
   response: request.Response;
@@ -33,7 +36,7 @@ export class AgendaWorld extends World {
 setWorldConstructor(AgendaWorld);
 
 Before(async function (this: AgendaWorld) {
-  this.app = await createTestApp({ clock: this.clock });
+  this.app = await createTestApp({ clock: this.clock, llm: this.llm });
 });
 
 After(async function (this: AgendaWorld) {

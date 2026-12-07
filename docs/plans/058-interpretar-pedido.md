@@ -62,4 +62,7 @@ Nenhuma. O validador é escrito à mão (sete campos de domínio fechado) e o cl
 
 ## Desvios
 
-(preenchido ao final)
+- Os 11 cenários de `interpretacao.feature` passaram na segunda execução: na primeira, um passo novo repetia um passo que já existia em `comum.steps.ts` (definição duplicada) e foi removido.
+- O aviso de dentista ambíguo lista os nomes do cadastro ("mais de um dentista corresponde ao pedido: Dra. Ana Lima, Dr. André Lima") em vez de repetir o termo citado, como no exemplo da SPEC. Motivo: no caminho do LLM o termo é texto gerado pelo modelo, e a SPEC proíbe devolver texto do modelo. O cenário continua passando.
+- O golden set e o executor da avaliação (previstos para a etapa 11 do roteiro) entraram neste PR, porque o teste de prompt injection usa as mesmas verificações. O relatório com os modelos locais fica em `evals/RELATORIO.md`.
+- O validador aceita texto vazio como "não citado" (modelos pequenos devolvem `""` no lugar de `null`).
