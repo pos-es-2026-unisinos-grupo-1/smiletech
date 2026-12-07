@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { parseLocalDateTime } from '../common/local-date-time';
-import { DatabaseService } from '../database/database.service';
+import { DatabaseService, SqlValue } from '../database/database.service';
 import type { BookedAppointment } from './domain/rules/scheduling-rule';
 
 export type AppointmentStatus = 'SCHEDULED' | 'CONFIRMED' | 'CANCELLED';
@@ -16,6 +16,15 @@ export interface Appointment {
   cancelReason: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export const APPOINTMENT_STATUSES = ['SCHEDULED', 'CONFIRMED', 'CANCELLED'] as const;
+
+export interface AppointmentFilters {
+  /** Dia, no formato YYYY-MM-DD. */
+  date?: string;
+  dentistId?: number;
+  status?: AppointmentStatus;
 }
 
 export interface NewAppointment {
@@ -87,6 +96,32 @@ export class AppointmentsRepository {
       [id],
     );
     return row ? toAppointment(row) : undefined;
+  }
+
+  list(filters: AppointmentFilters = {}): Appointment[] {
+    // Os trechos de SQL são fixos; os valores entram sempre como parâmetros.
+    const conditions: string[] = [];
+    const params: SqlValue[] = [];
+    if (filters.date !== undefined) {
+      conditions.push('substr(starts_at, 1, 10) = ?');
+      params.push(filters.date);
+    }
+    if (filters.dentistId !== undefined) {
+      conditions.push('dentist_id = ?');
+      params.push(filters.dentistId);
+    }
+    if (filters.status !== undefined) {
+      conditions.push('status = ?');
+      params.push(filters.status);
+    }
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    return this.database
+      .all<AppointmentRow>(
+        `SELECT ${COLUMNS} FROM appointments ${where} ORDER BY starts_at, id`,
+        params,
+      )
+      .map(toAppointment);
   }
 
   /** Consultas do dentista num dia (YYYY-MM-DD), em qualquer status, no formato que o domínio espera. */
