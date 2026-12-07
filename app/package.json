@@ -14,7 +14,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest --config jest.config.js",
     "test:cov": "jest --config jest.config.js --coverage",
-    "bdd": "cucumber-js --config cucumber.js"
+    "bdd": "cucumber-js --config cucumber.js",
+    "eval": "ts-node --transpile-only -P tsconfig.json ../evals/run-eval.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

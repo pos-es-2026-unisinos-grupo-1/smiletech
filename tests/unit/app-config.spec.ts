@@ -11,6 +11,7 @@ describe('loadConfig', () => {
       port: 3100,
       apiKey: validKey,
       databasePath: 'data/agenda.db',
+      llm: { provider: 'none', baseUrl: 'http://127.0.0.1:11434', model: 'qwen2.5:3b', timeoutMs: 20000 },
     });
   });
 

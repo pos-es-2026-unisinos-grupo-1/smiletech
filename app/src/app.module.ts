@@ -8,9 +8,17 @@ import { ConfigModule } from './config/config.module';
 import { DatabaseModule } from './database/database.module';
 import { DentistsModule } from './dentists/dentists.module';
 import { HealthController } from './health/health.controller';
+import { InterpretationModule } from './interpretation/interpretation.module';
 
 @Module({
-  imports: [ConfigModule, CommonModule, DatabaseModule, DentistsModule, AppointmentsModule],
+  imports: [
+    ConfigModule,
+    CommonModule,
+    DatabaseModule,
+    DentistsModule,
+    AppointmentsModule,
+    InterpretationModule,
+  ],
   controllers: [HealthController],
   providers: [
     { provide: APP_GUARD, useClass: ApiKeyGuard },

@@ -54,6 +54,7 @@ Rode sempre a partir da raiz do repositório. O projeto é o workspace npm `app`
 | Cenários BDD | `npm run bdd -w app` |
 | Criar `app/.env` com chave aleatória | `npm run setup -w app` |
 | Subir a API (porta 3100) | `npm start -w app` |
+| Avaliar a interpretação no golden set | `npm run eval -w app` (só regras) ou `npm run eval -w app -- qwen2.5:3b` (com o Ollama) |
 
 Antes de dizer que terminou: checagem de tipos, testes com cobertura e cenários BDD precisam passar.
 
@@ -69,6 +70,8 @@ Antes de dizer que terminou: checagem de tipos, testes com cobertura e cenários
 | `app/src/appointments/domain/` | regras de agendamento puras (copiadas do `backend/`, ver ADR 0001) |
 | `tests/unit/`, `tests/e2e/` | testes Jest; `tests/support/test-app.ts` sobe a API com banco em memória e relógio fixo |
 | `features/*.feature` | cenários de aceitação; passos em `features/steps/`, estado do cenário em `features/support/world.ts` |
+| `app/src/interpretation/` | pedido em texto livre: cliente de LLM, validador da saída, interpretador por regras, cálculo de data e dentista |
+| `evals/` | golden set (`golden/casos.json`), executor e relatório da avaliação |
 | `app/cucumber.js` | lista dos arquivos `.feature` já implementados |
 
 ## Convenções de código
@@ -90,4 +93,8 @@ Antes de dizer que terminou: checagem de tipos, testes com cobertura e cenários
 - Tipos usados só como tipo em construtores com decorators entram com `import type` (o projeto usa `isolatedModules`).
 - Testes não abrem porta e usam banco `:memory:` por `createTestApp()`. Única exceção: o teste de reabertura do banco em `tests/unit/database.service.spec.ts`, que grava num diretório temporário e o apaga no fim.
 - `DatabaseService.transaction` só aceita função síncrona.
+- O LLM só extrai termos; data, dentista e horários são calculados em código (ADR 0002). A saída do modelo passa por `parseExtraction` antes de qualquer uso.
+- Nenhum texto gerado pelo modelo vai para a resposta da API nem para o log; o texto do pedido também não vai para o log.
+- Teste nenhum chama modelo de verdade: use `StubLlmClient` (`tests/support/stub-llm.ts`) ou o LLM desligado.
+- Não edite `evals/golden/casos.json` para um gate passar; caso novo entra junto com a justificativa no PR.
 - Toda resposta de erro sai pelo `AllExceptionsFilter` no formato `{ statusCode, error, message }`, em português. Não monte corpo de erro à mão em controller.
