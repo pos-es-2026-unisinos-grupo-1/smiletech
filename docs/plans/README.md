@@ -9,11 +9,11 @@ Uma issue por linha, um PR pequeno por issue. Os números das issues são preenc
 | Ordem | Entrega | Requisitos do enunciado | Issue |
 |---|---|---|---|
 | 1 | Especificação: SPEC, cenários BDD, ADRs, AGENTS.md | RM1, RM2 | #46 |
-| 2 | Base da API (`app/`), banco, OpenAPI e CI com testes, cobertura, varredura de segredos e auditoria | RM7 | |
-| 3 | Dentistas e horários livres, com o domínio de agenda do SmileTech | escopo | |
-| 4 | Agendar e listar consultas | escopo | |
-| 5 | Confirmar consulta em *vibe coding* (experimento) | RM3 | |
-| 6 | Cancelar consulta em *spec + plano* e comparação vibe × spec | RM3 | |
+| 2 | Base da API (`app/`), banco, OpenAPI e CI com testes, cobertura, varredura de segredos e auditoria | RM7 | #48 |
+| 3 | Dentistas e horários livres, com o domínio de agenda do SmileTech | escopo | #50 |
+| 4 | Agendar e listar consultas | escopo | #52 |
+| 5 | Confirmar consulta em *vibe coding* (experimento) | RM3 | #54 |
+| 6 | Cancelar consulta em *spec + plano* e comparação vibe × spec | RM3 | #55 |
 | 7 | Interpretar pedido com LLM, fallback e teste de prompt injection | escopo, RM9 | |
 | 8 | Servidor MCP próprio e uso de MCP externo | RM4 | |
 | 9 | Guardrail (hook) com teste | RM6 | |

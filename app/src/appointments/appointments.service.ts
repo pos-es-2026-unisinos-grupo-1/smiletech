@@ -95,6 +95,25 @@ export class AppointmentsService {
     });
   }
 
+  /** Cancela aplicando RN-06. O horário volta a ficar livre (RN-07). */
+  cancel(id: number, reason: string): Appointment {
+    const now = this.clock.now();
+
+    return this.database.transaction(() => {
+      const appointment = this.appointments.findById(id);
+      if (!appointment) {
+        throw new NotFoundException('Consulta não encontrada.');
+      }
+      if (appointment.status === 'CANCELLED') {
+        throw new ConflictException('A consulta já está cancelada.');
+      }
+      if ((parseLocalDateTime(appointment.startsAt) as Date) <= now) {
+        throw new ConflictException('Não é possível cancelar uma consulta cujo horário já passou.');
+      }
+      return this.appointments.cancel(id, reason, formatLocalDateTime(now));
+    });
+  }
+
   list(filters: AppointmentFilters = {}): Appointment[] {
     return this.appointments.list(filters);
   }

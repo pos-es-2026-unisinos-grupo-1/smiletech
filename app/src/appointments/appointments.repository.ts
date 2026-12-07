@@ -98,6 +98,15 @@ export class AppointmentsRepository {
     return this.findById(id) as Appointment;
   }
 
+  /** Marca a consulta como cancelada e devolve o registro atualizado. */
+  cancel(id: number, reason: string, now: string): Appointment {
+    this.database.run(
+      `UPDATE appointments SET status = 'CANCELLED', cancel_reason = ?, updated_at = ? WHERE id = ?`,
+      [reason, now, id],
+    );
+    return this.findById(id) as Appointment;
+  }
+
   findById(id: number): Appointment | undefined {
     const row = this.database.get<AppointmentRow>(
       `SELECT ${COLUMNS} FROM appointments WHERE id = ?`,

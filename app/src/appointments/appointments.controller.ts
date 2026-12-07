@@ -13,6 +13,7 @@ import {
 import { IdPipe } from '../common/validators';
 import {
   AppointmentDto,
+  CancelAppointmentDto,
   CreateAppointmentDto,
   ListAppointmentsQueryDto,
 } from './appointments.dto';
@@ -43,6 +44,16 @@ export class AppointmentsController {
   @ApiConflictResponse({ description: 'A consulta está cancelada' })
   confirm(@Param('id', IdPipe) id: number): AppointmentDto {
     return this.appointments.confirm(id);
+  }
+
+  @Patch(':id/cancel')
+  @ApiOperation({ summary: 'Cancela uma consulta, com motivo' })
+  @ApiOkResponse({ type: AppointmentDto })
+  @ApiBadRequestResponse({ description: 'Id ou motivo inválido' })
+  @ApiNotFoundResponse({ description: 'Consulta não encontrada' })
+  @ApiConflictResponse({ description: 'Consulta já cancelada ou com horário que já passou' })
+  cancel(@Param('id', IdPipe) id: number, @Body() body: CancelAppointmentDto): AppointmentDto {
+    return this.appointments.cancel(id, body.reason);
   }
 
   @Get()
