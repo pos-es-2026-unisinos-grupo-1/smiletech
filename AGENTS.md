@@ -1,0 +1,44 @@
+# AGENTS.md — instruções para agentes de código
+
+Este arquivo é a fonte única de instruções para qualquer agente (Claude Code, Codex, Cursor, Copilot, Antigravity). `CLAUDE.md` só aponta para cá.
+
+## Onde isto vale
+
+Estas instruções valem para o projeto **SmileTech Agenda IA** (disciplina IA na Engenharia de Software), que ocupa estas pastas na raiz: `app/`, `tests/`, `features/`, `mcp_server/`, `evals/`, `.agents/`, `docs/adr/`, `docs/plans/`, `docs/vibe-vs-spec/`.
+
+O restante do repositório (`backend/`, `frontend/`, `mobile/`, `infra/`, `ADR/`) é o sistema SmileTech. **Não altere essas pastas** em tarefas do Agenda IA.
+
+## O projeto
+
+API de agenda do SmileTech (clínicas odontológicas) com interpretação de pedidos em texto livre por LLM. O escopo está em [SPEC.md](SPEC.md); os critérios de aceitação, em [features/](features/); as decisões, em [docs/adr/](docs/adr/).
+
+## Fluxo de trabalho (ADLC)
+
+1. Toda mudança começa numa **issue** do GitHub.
+2. Antes de codar, escreva o **plano** em `docs/plans/NNN-titulo.md` (NNN = número da issue) e espere a aprovação humana.
+3. Trabalhe num **branch** `tipo/NNN-titulo` e abra um **PR pequeno** (uma issue por PR).
+4. Mudança de comportamento começa pelo **cenário** em `features/`, depois teste, depois código.
+5. Se a implementação divergir do plano, registre na seção "Desvios" do próprio plano.
+
+## Regras
+
+Cada regra diz como é verificada. Regra sem verificação automática é verificada na revisão do PR.
+
+| # | Regra | Verificação |
+|---|---|---|
+| R1 | Commits feitos com agente levam o trailer `Co-Authored-By` do agente. | Revisão do PR |
+| R2 | Não alterar `SPEC.md` nem `features/` para fazer um teste passar; se a spec estiver errada, pare e pergunte. | Revisão do PR |
+| R3 | Nenhum segredo, chave ou dado pessoal real no repositório. Dados são sintéticos. | Varredura de segredos no CI |
+| R4 | Mensagens de erro e textos voltados ao usuário em português; identificadores de código em inglês. | Revisão do PR |
+| R5 | Commits no formato Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`). | Revisão do PR |
+| R6 | Tarefas do Agenda IA não alteram `backend/`, `frontend/` nem `mobile/`. | Revisão do PR |
+
+## O que o agente não deve fazer
+
+- Fazer push direto em `main`, forçar push ou reescrever histórico publicado.
+- Instalar dependência nova sem justificar no plano.
+- Marcar tarefa como concluída sem rodar os testes.
+
+## Comandos
+
+Ainda não há código. Esta seção será preenchida quando a base da API entrar.
