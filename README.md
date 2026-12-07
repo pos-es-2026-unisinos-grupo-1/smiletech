@@ -4,6 +4,21 @@ Sistema completo para gestão de clínicas odontológicas, arquitetado como **mo
 
 ---
 
+## 🤖 SmileTech Agenda IA — projeto de IA na Engenharia de Software (ADLC)
+
+Este repositório também abriga o projeto da disciplina **IA na Engenharia de Software** (Unisinos Porto Alegre), do **Grupo A**: Eduardo Souza Brochado, Marcelo Caurrinhos Jr, Luiz Gallas e Cássio Fiúza.
+
+É uma API pequena de agenda (pasta `app/`), montada em cima do domínio de agendamento do SmileTech e construída com agentes de código do começo ao fim. A novidade é interpretar pedidos em texto livre ("terça à tarde com a Dra. Ana") com um LLM local e sugerir horários.
+
+* 📐 **[SPEC.md](SPEC.md)**: escopo, endpoints, regras e gates de avaliação.
+* ✅ **[features/](features/)**: cenários de aceitação em Gherkin.
+* 🧭 **[docs/adr/](docs/adr/)** e **[docs/plans/](docs/plans/)**: decisões e planos por issue.
+* 🤝 **[AGENTS.md](AGENTS.md)**: instruções para os agentes de código.
+
+> Estado atual: fase de especificação. As instruções de execução entram junto com o código.
+
+---
+
 ## 📚 Documentação do Projeto (`/docs`)
 
 Todas as especificações de requisitos, regras de negócio e casos de uso estão centralizadas na pasta [`docs/`](docs/):
