@@ -30,4 +30,8 @@ O roteiro previa seis issues (etapas 8 a 13). Por causa do prazo, elas foram agr
 
 ## Desvios
 
-(preenchido ao final)
+- **Seis etapas numa issue só**, como explicado no começo deste plano.
+- **Evidência do MCP externo não gerada.** O agente foi impedido, pela política de permissões da sessão, de executar o pacote do Context7. A configuração está versionada e o comando para uma pessoa gerar a evidência está em `docs/mcp/README.md`.
+- **Gate G2 não atingido.** Os modelos locais acertaram 56% e 61% contra 89% das regras. Houve uma iteração do prompt. O gate não foi alterado; o LLM passou a vir desligado por padrão (ADR 0004, que não estava previsto).
+- **Guardrail com uma saída a mais:** a regra que protege `backend/`, `frontend/` e `mobile/` pode ser liberada com `SMILETECH_SCOPE=sistema`, porque o repositório é dividido com o sistema SmileTech das outras disciplinas.
+- **Sem revisão por agente neste PR nem no #60**, por falta de tempo. O requisito (três PRs) já estava cumprido nos PRs #49, #51 e #53.
