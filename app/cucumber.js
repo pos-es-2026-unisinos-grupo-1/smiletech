@@ -7,7 +7,11 @@ process.env.TS_NODE_TRANSPILE_ONLY = 'true';
 
 module.exports = {
   default: {
-    paths: ['../features/disponibilidade.feature', '../features/seguranca.feature'],
+    paths: [
+      '../features/disponibilidade.feature',
+      '../features/seguranca.feature',
+      '../features/agendamento.feature',
+    ],
     requireModule: ['ts-node/register'],
     require: ['../features/support/**/*.ts', '../features/steps/**/*.ts'],
     format: ['progress', 'summary'],
