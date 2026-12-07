@@ -2,6 +2,9 @@ import { BadRequestException, INestApplication, ValidationPipe } from '@nestjs/c
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { API_KEY_HEADER } from '../common/api-key.guard';
 
+/** Rotas que não exigem chave de API. Mantenha igual ao uso de @Public(). */
+export const PUBLIC_PATHS = ['/health'];
+
 /** Configuração comum à API real e aos testes de ponta a ponta. */
 export function setupApp(app: INestApplication): void {
   app.useGlobalPipes(
@@ -30,7 +33,15 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     .addApiKey({ type: 'apiKey', name: API_KEY_HEADER, in: 'header' }, 'api-key')
     .addSecurityRequirements('api-key')
     .build();
-  return SwaggerModule.createDocument(app, config);
+  const document = SwaggerModule.createDocument(app, config);
+
+  // A chave vale para todas as rotas, menos as marcadas com @Public() (SPEC, seção 5).
+  for (const path of PUBLIC_PATHS) {
+    for (const operation of Object.values(document.paths[path] ?? {})) {
+      (operation as { security?: unknown[] }).security = [];
+    }
+  }
+  return document;
 }
 
 export function setupOpenApi(app: INestApplication): void {

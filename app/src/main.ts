@@ -18,8 +18,8 @@ async function bootstrap(): Promise<void> {
   setupOpenApi(app);
 
   const config = app.get<AppConfig>(APP_CONFIG);
-  await app.listen(config.port);
-  console.log(`SmileTech Agenda IA em http://localhost:${config.port} (documentação em /docs)`);
+  await app.listen(config.port, config.host);
+  console.log(`SmileTech Agenda IA em http://${config.host}:${config.port} (documentação em /docs)`);
 }
 
 void bootstrap();

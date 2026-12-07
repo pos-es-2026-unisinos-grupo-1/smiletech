@@ -8,6 +8,7 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "setup": "node scripts/setup-env.mjs",
     "start": "ts-node --transpile-only src/main.ts",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
