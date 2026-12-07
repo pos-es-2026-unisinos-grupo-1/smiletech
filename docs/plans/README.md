@@ -14,13 +14,13 @@ Uma issue por linha, um PR pequeno por issue. Os números das issues são preenc
 | 4 | Agendar e listar consultas | escopo | #52 |
 | 5 | Confirmar consulta em *vibe coding* (experimento) | RM3 | #54 |
 | 6 | Cancelar consulta em *spec + plano* e comparação vibe × spec | RM3 | #55 |
-| 7 | Interpretar pedido com LLM, fallback e teste de prompt injection | escopo, RM9 | |
-| 8 | Servidor MCP próprio e uso de MCP externo | RM4 | |
-| 9 | Guardrail (hook) com teste | RM6 | |
-| 10 | Skill própria com eval de trigger | RM5 | |
-| 11 | Golden set e relatório de avaliação | RM10 | |
-| 12 | Threat model | RM9 | |
-| 13 | ADLC-REPORT, README final e apresentação | RM12 | |
+| 7 | Interpretar pedido com LLM, fallback e teste de prompt injection | escopo, RM9 | #58 |
+| 8 | Servidor MCP próprio e uso de MCP externo | RM4 | #59 |
+| 9 | Guardrail (hook) com teste | RM6 | #59 |
+| 10 | Skill própria com eval de trigger | RM5 | #59 |
+| 11 | Golden set e relatório de avaliação | RM10 | #58 (golden set), #59 (relatório) |
+| 12 | Threat model | RM9 | #59 |
+| 13 | ADLC-REPORT, README final e apresentação | RM12 | #59 |
 
 A revisão por agente (RM8) e a rastreabilidade (RM11) acontecem ao longo dos PRs.
 

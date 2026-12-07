@@ -8,3 +8,6 @@
 f14e103e521222c74e4a120cfd236bfa57df7d8e:compose.esd.yml:generic-api-key:116
 f14e103e521222c74e4a120cfd236bfa57df7d8e:compose.esd.yml:generic-api-key:159
 f14e103e521222c74e4a120cfd236bfa57df7d8e:compose.esd.yml:generic-api-key:202
+# Exemplo de curl no README do Agenda IA com o marcador textual SUA_CHAVE (não é chave); trocado por variável em 07/12/2026.
+5421b73ee59cf9193defcaac604bc26ca9fd46e2:README.md:curl-auth-header:41
+5421b73ee59cf9193defcaac604bc26ca9fd46e2:README.md:curl-auth-header:42

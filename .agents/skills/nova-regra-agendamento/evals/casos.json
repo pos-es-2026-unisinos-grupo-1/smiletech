@@ -1,0 +1,17 @@
+{
+  "skill": "nova-regra-agendamento",
+  "casos": [
+    { "id": "P1", "esperado": true, "pedido": "Implemente a regra de que a consulta precisa ser marcada com pelo menos 2 horas de antecedência." },
+    { "id": "P2", "esperado": true, "pedido": "Precisamos impedir que um dentista tenha mais de 8 consultas no mesmo dia. Como eu faço isso no Agenda IA?" },
+    { "id": "P3", "esperado": true, "pedido": "Adiciona uma regra para não deixar agendar no horário de almoço, das 12h às 13h." },
+    { "id": "P4", "esperado": true, "pedido": "A issue #70 pede para bloquear agendamento em feriado. Cria a regra no domínio." },
+    { "id": "P5", "esperado": true, "pedido": "Quero que o sistema recuse horário com mais de 90 dias de antecedência; isso é uma regra nova do scheduler." },
+    { "id": "P6", "esperado": true, "pedido": "Muda a regra de horário futuro: hoje ela aceita qualquer horário depois de agora, e deveria exigir 30 minutos de folga." },
+    { "id": "N1", "esperado": false, "pedido": "Cria um endpoint GET /patients para listar os pacientes." },
+    { "id": "N2", "esperado": false, "pedido": "O teste tests/e2e/appointments.e2e.spec.ts está falhando no CI, descobre o motivo e corrige." },
+    { "id": "N3", "esperado": false, "pedido": "Atualiza a SPEC.md para descrever o novo campo de observações da consulta." },
+    { "id": "N4", "esperado": false, "pedido": "No DTO de agendamento, valida que o campo notes tem no máximo 300 caracteres e devolve mensagem em português." },
+    { "id": "N5", "esperado": false, "pedido": "O interpretador de pedidos não entende 'depois do almoço'. Melhora o prompt do LLM." },
+    { "id": "N6", "esperado": false, "pedido": "Adiciona um índice na tabela appointments para a listagem por data ficar mais rápida." }
+  ]
+}

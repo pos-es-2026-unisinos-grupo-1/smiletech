@@ -54,6 +54,8 @@ Rode sempre a partir da raiz do repositório. O projeto é o workspace npm `app`
 | Cenários BDD | `npm run bdd -w app` |
 | Criar `app/.env` com chave aleatória | `npm run setup -w app` |
 | Subir a API (porta 3100) | `npm start -w app` |
+| Subir o servidor MCP (stdio) | `npm run mcp -w app` |
+| Ver o guardrail bloqueando | `node .claude/hooks/demo.mjs` |
 | Avaliar a interpretação no golden set | `npm run eval -w app` (só regras) ou `npm run eval -w app -- qwen2.5:3b` (com o Ollama) |
 
 Antes de dizer que terminou: checagem de tipos, testes com cobertura e cenários BDD precisam passar.
@@ -71,6 +73,9 @@ Antes de dizer que terminou: checagem de tipos, testes com cobertura e cenários
 | `tests/unit/`, `tests/e2e/` | testes Jest; `tests/support/test-app.ts` sobe a API com banco em memória e relógio fixo |
 | `features/*.feature` | cenários de aceitação; passos em `features/steps/`, estado do cenário em `features/support/world.ts` |
 | `app/src/interpretation/` | pedido em texto livre: cliente de LLM, validador da saída, interpretador por regras, cálculo de data e dentista |
+| `mcp_server/` | servidor MCP: ferramentas sobre a camada de serviço, sem cancelar nem confirmar (ADR 0003) |
+| `.claude/hooks/guard.mjs` | guardrail: barra segredos, comandos destrutivos e edição da régua |
+| `.agents/skills/` | skills do projeto (ex.: `nova-regra-agendamento`) |
 | `evals/` | golden set (`golden/casos.json`), executor e relatório da avaliação |
 | `app/cucumber.js` | lista dos arquivos `.feature` já implementados |
 
@@ -96,5 +101,8 @@ Antes de dizer que terminou: checagem de tipos, testes com cobertura e cenários
 - O LLM só extrai termos; data, dentista e horários são calculados em código (ADR 0002). A saída do modelo passa por `parseExtraction` antes de qualquer uso.
 - Nenhum texto gerado pelo modelo vai para a resposta da API nem para o log; o texto do pedido também não vai para o log.
 - Teste nenhum chama modelo de verdade: use `StubLlmClient` (`tests/support/stub-llm.ts`) ou o LLM desligado.
+- Ferramenta do servidor MCP chama serviço, nunca repositório nem banco, e devolve erro como `isError` com mensagem em português.
+- Para criar uma regra de agendamento, siga a skill `.agents/skills/nova-regra-agendamento/SKILL.md`.
+- Gate que falha não se resolve mudando o gate: registre o resultado e a decisão num ADR (ver ADR 0004).
 - Não edite `evals/golden/casos.json` para um gate passar; caso novo entra junto com a justificativa no PR.
 - Toda resposta de erro sai pelo `AllExceptionsFilter` no formato `{ statusCode, error, message }`, em português. Não monte corpo de erro à mão em controller.
