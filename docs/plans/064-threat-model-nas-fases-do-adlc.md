@@ -28,3 +28,4 @@ Nenhuma.
 
 - O material da aula não usa a palavra "pilares" e o diagrama tem 8 caixas, de 0 a 7. Ler "7 pilares" como as fases 1 a 7 é interpretação do grupo e está avisado no topo do threat model.
 - Sem revisão por agente neste PR, pelo prazo.
+- Durante o PR, os merges dos PRs #45 e #43 (outra disciplina) no `main` tiraram do `package-lock.json` as entradas `ip-address` e `stackframe`, e o CI passou a falhar no `npm ci` (756 pacotes em vez de 758). As duas entradas foram repostas neste PR, iguais às do commit `c6363e3`; nenhuma dependência nova.
