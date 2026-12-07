@@ -32,4 +32,6 @@ Entregar E2 (`GET /dentists`) e E3 (`GET /dentists/{id}/available-slots`) usando
 
 ## Desvios
 
-A preencher depois da implementação.
+- A rota de horários livres ficou num controller próprio (`AvailabilityController`) dentro do módulo de consultas, e não no `DentistsController`. Motivo: evitar dependência circular entre os módulos de dentistas e de consultas.
+- Entrou um teste de arquitetura (`tests/unit/architecture.spec.ts`) que não estava no plano. Ele transforma três convenções do AGENTS.md em verificação automática.
+- Do teste original do agendador saíram os casos de bloqueio de agenda, de encaixe forçado e de status que não existem neste projeto; entrou um caso novo (erro inesperado não é engolido por `isAvailable`).
