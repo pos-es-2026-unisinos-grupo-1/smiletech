@@ -41,6 +41,15 @@ describe('DatabaseService', () => {
     expect(result).toEqual({ changes: 1, lastInsertRowid: 6 });
   });
 
+  it('recusa função assíncrona na transação e não grava nada', () => {
+    const asyncWork = (async () => {
+      database.run('INSERT INTO patients (name, phone) VALUES (?, ?)', ['Temporário', 'x']);
+    }) as unknown as () => void;
+
+    expect(() => database.transaction(asyncWork)).toThrow(/não aceita função assíncrona/);
+    expect(database.get<{ total: number }>('SELECT COUNT(*) AS total FROM patients')?.total).toBe(5);
+  });
+
   it('desfaz a transação quando há erro', () => {
     expect(() =>
       database.transaction(() => {
@@ -64,13 +73,14 @@ describe('DatabaseService', () => {
   it('não repete a carga inicial ao reabrir um banco em arquivo', () => {
     const dir = mkdtempSync(join(tmpdir(), 'agenda-ia-'));
     const config = { ...TEST_CONFIG, databasePath: join(dir, 'sub', 'agenda.db') };
+    let second: DatabaseService | undefined;
     try {
-      const first = new DatabaseService(config);
-      first.onModuleDestroy();
-      const second = new DatabaseService(config);
+      new DatabaseService(config).onModuleDestroy();
+      second = new DatabaseService(config);
       expect(second.get<{ total: number }>('SELECT COUNT(*) AS total FROM dentists')?.total).toBe(4);
-      second.onModuleDestroy();
     } finally {
+      // Fechar antes de apagar: no Windows, arquivo aberto faz o rmSync falhar e esconde o erro real.
+      second?.onModuleDestroy();
       rmSync(dir, { recursive: true, force: true });
     }
   });

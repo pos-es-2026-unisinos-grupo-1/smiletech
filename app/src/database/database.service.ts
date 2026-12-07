@@ -48,15 +48,25 @@ export class DatabaseService implements OnModuleDestroy {
     };
   }
 
-  /** Executa fn numa transação; desfaz tudo se fn lançar erro. */
+  /**
+   * Executa fn numa transação; desfaz tudo se fn lançar erro.
+   * fn precisa ser síncrona: com uma função async o COMMIT rodaria antes do fim dela.
+   */
   transaction<T>(fn: () => T): T {
     this.db.exec('BEGIN IMMEDIATE;');
     try {
       const result = fn();
+      if (result instanceof Promise) {
+        throw new TypeError('DatabaseService.transaction não aceita função assíncrona.');
+      }
       this.db.exec('COMMIT;');
       return result;
     } catch (error) {
-      this.db.exec('ROLLBACK;');
+      try {
+        this.db.exec('ROLLBACK;');
+      } catch {
+        // O SQLite já pode ter desfeito a transação; o erro que importa é o original.
+      }
       throw error;
     }
   }
