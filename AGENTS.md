@@ -76,6 +76,8 @@ Antes de dizer que terminou: checagem de tipos, testes com cobertura e cenários
 - Camadas: controller → service → domínio e repository. Controller não importa repository nem banco.
 - `app/src/appointments/domain/` só importa o próprio domínio: nada de NestJS, banco ou `common/`.
 - Só `app/src/database/database.service.ts` importa `node:sqlite`. O resto usa o `DatabaseService`.
+- Id na rota sempre com `IdPipe` (`@Param('id', IdPipe)`), que valida o texto original; o `ValidationPipe` global não toca em parâmetros de rota.
+- Todo ponto de entrada (API, servidor MCP, script) chama `applyClinicTimezone()` antes de mexer com datas.
 - Hora atual só pelo provedor `CLOCK`; não use `new Date()` nem `Date.now()` em regra de negócio.
 - Datas trafegam como texto em hora local (`YYYY-MM-DD`, `YYYY-MM-DDTHH:mm`); converta com `common/local-date-time.ts`.
 - Regra de agendamento nova é uma classe em `domain/rules/` registrada no `AppointmentScheduler`, com teste em `tests/unit/domain/`.
