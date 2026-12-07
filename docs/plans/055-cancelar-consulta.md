@@ -42,4 +42,8 @@ Nenhuma.
 
 ## Desvios
 
-Nenhum. Os passos 1 a 6 foram implementados como descritos.
+Nenhum na implementação: os passos 1 a 6 foram feitos pelo agente como descritos (commit `cb0a1d4`), e os 9 cenários passaram na primeira execução.
+
+Depois da execução, este branch recebeu o branch da issue #54 (confirmar consulta) e as correções das revisões dos PRs #49, #51 e #53. A junção gerou conflito de texto em quatro arquivos, porque os dois lados do experimento mexeram nos mesmos pontos; foi resolvida mantendo as duas funcionalidades, sem mudar o código do cancelamento.
+
+A comparação com o lado *vibe* está em [docs/vibe-vs-spec/](../vibe-vs-spec/README.md) e entra neste mesmo PR.
