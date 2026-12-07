@@ -1,4 +1,10 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { CLOCK } from '../common/clock';
 import type { Clock } from '../common/clock';
 import { formatLocalDate, formatLocalDateTime, parseLocalDateTime } from '../common/local-date-time';
@@ -63,6 +69,30 @@ export class AppointmentsService {
         notes: input.notes ?? null,
         now: formatLocalDateTime(now),
       });
+    });
+  }
+
+  /** Confirma uma consulta futura. Confirmar de novo devolve a consulta sem alterar. */
+  confirm(id: number): Appointment {
+    const now = this.clock.now();
+
+    return this.database.transaction(() => {
+      const appointment = this.appointments.findById(id);
+      if (!appointment) {
+        throw new NotFoundException('Consulta não encontrada.');
+      }
+      if (appointment.status === 'CANCELLED') {
+        throw new ConflictException('Não é possível confirmar uma consulta cancelada.');
+      }
+      if (appointment.status === 'CONFIRMED') {
+        return appointment;
+      }
+      if ((parseLocalDateTime(appointment.startsAt) as Date) <= now) {
+        throw new UnprocessableEntityException(
+          'Não é possível confirmar uma consulta em horário que já passou.',
+        );
+      }
+      return this.appointments.markConfirmed(id, formatLocalDateTime(now));
     });
   }
 

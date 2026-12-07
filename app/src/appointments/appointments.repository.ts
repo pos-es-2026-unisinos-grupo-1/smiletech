@@ -90,6 +90,14 @@ export class AppointmentsRepository {
     return this.findById(result.lastInsertRowid) as Appointment;
   }
 
+  markConfirmed(id: number, now: string): Appointment {
+    this.database.run(
+      "UPDATE appointments SET status = 'CONFIRMED', updated_at = ? WHERE id = ?",
+      [now, id],
+    );
+    return this.findById(id) as Appointment;
+  }
+
   findById(id: number): Appointment | undefined {
     const row = this.database.get<AppointmentRow>(
       `SELECT ${COLUMNS} FROM appointments WHERE id = ?`,

@@ -102,6 +102,59 @@ describe('agendar e listar consultas', () => {
     });
   });
 
+  describe('POST /appointments/:id/confirm', () => {
+    const confirm = (id: number | string) =>
+      http().post(`/appointments/${id}/confirm`).set('x-api-key', TEST_API_KEY);
+    const insert = (status: 'SCHEDULED' | 'CANCELLED') =>
+      app
+        .get(AppointmentsRepository)
+        .insert({ ...valid, durationMinutes: 60, status, now: '2026-12-10T09:00' });
+
+    it('confirma uma consulta agendada', async () => {
+      const { id } = insert('SCHEDULED');
+      clock.set('2026-12-11T10:00');
+      const response = await confirm(id);
+
+      expect(response.status).toBe(200);
+      expect(response.body.status).toBe('CONFIRMED');
+      expect(response.body.updatedAt).toBe('2026-12-11T10:00');
+    });
+
+    it('confirmar de novo não altera a consulta', async () => {
+      const { id } = insert('SCHEDULED');
+      const first = await confirm(id);
+      clock.set('2026-12-11T10:00');
+      const second = await confirm(id);
+
+      expect(second.status).toBe(200);
+      expect(second.body).toEqual(first.body);
+    });
+
+    it.each([
+      ['cancelada', 'CANCELLED', '2026-12-10T09:00', 409, 'cancelada'],
+      ['no horário de início', 'SCHEDULED', '2026-12-15T14:00', 422, 'já passou'],
+    ] as const)('recusa consulta %s sem alterar', async (_caso, status, agora, code, trecho) => {
+      const { id } = insert(status);
+      clock.set(agora);
+      const response = await confirm(id);
+
+      expect(response.status).toBe(code);
+      expect(response.body.message).toContain(trecho);
+      expect(app.get(AppointmentsRepository).findById(id)?.status).toBe(status);
+    });
+
+    it.each([
+      [99, 404],
+      ['abc', 400],
+    ])('responde ao identificador %s com %i', async (id, code) => {
+      expect((await confirm(id)).status).toBe(code);
+    });
+
+    it('exige a chave de API', async () => {
+      expect((await http().post('/appointments/1/confirm')).status).toBe(401);
+    });
+  });
+
   describe('GET /appointments', () => {
     beforeEach(() => {
       const repository = app.get(AppointmentsRepository);
