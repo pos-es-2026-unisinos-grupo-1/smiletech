@@ -41,4 +41,34 @@ Cada regra diz como é verificada. Regra sem verificação automática é verifi
 
 ## Comandos
 
-Ainda não há código. Esta seção será preenchida quando a base da API entrar.
+Rode sempre a partir da raiz do repositório. O projeto é o workspace npm `app`.
+
+| Para | Comando |
+|---|---|
+| Instalar | `npm ci -w app` |
+| Checar tipos | `npm run typecheck -w app` |
+| Testes | `npm test -w app` |
+| Testes com cobertura (piso de 70%) | `npm run test:cov -w app` |
+| Criar `app/.env` com chave aleatória | `npm run setup -w app` |
+| Subir a API (porta 3100) | `npm start -w app` |
+
+Antes de dizer que terminou: checagem de tipos e testes com cobertura precisam passar.
+
+## Mapa do código
+
+| Pasta | O que tem |
+|---|---|
+| `app/src/config/` | leitura do ambiente, pipes e OpenAPI |
+| `app/src/common/` | guard da chave de API e utilitários |
+| `app/src/database/` | `DatabaseService`, esquema e carga inicial |
+| `tests/unit/`, `tests/e2e/` | testes Jest; `tests/support/test-app.ts` sobe a API com banco em memória |
+
+## Convenções de código
+
+- Só `app/src/database/database.service.ts` importa `node:sqlite`. O resto usa o `DatabaseService`.
+- SQL sempre com parâmetros (`?`), nunca com valores concatenados.
+- Toda rota exige chave de API. Rota pública precisa de `@Public()` e de justificativa no PR.
+- Tipos usados só como tipo em construtores com decorators entram com `import type` (o projeto usa `isolatedModules`).
+- Testes não abrem porta e usam banco `:memory:` por `createTestApp()`. Única exceção: o teste de reabertura do banco em `tests/unit/database.service.spec.ts`, que grava num diretório temporário e o apaga no fim.
+- `DatabaseService.transaction` só aceita função síncrona.
+- Toda resposta de erro sai pelo `AllExceptionsFilter` no formato `{ statusCode, error, message }`, em português. Não monte corpo de erro à mão em controller.
